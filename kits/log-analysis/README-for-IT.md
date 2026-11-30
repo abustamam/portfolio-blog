@@ -56,12 +56,25 @@ nothing. Please read them before anyone runs them.
 
 ## What the scrub does not catch
 
-The rules replace bearer tokens and JWTs, `api_key=` values, email addresses,
-card-like numbers, IPv4 addresses and user IDs in the `usr_...` format. They
-do **not** catch names or addresses in free text, phone numbers, IPv6
-addresses, session cookies, or IDs in any other format. Regexes are a first
-pass, not a guarantee: look at your own logs, add the rules they need to both
-scripts, and keep reading samples.
+The rules replace tokens that follow the word `Bearer`, JWTs, `api_key=` and
+`api-key=` values, email addresses, card-like numbers of 13 to 19 digits
+(plain, in groups of four, or in American Express 4-6-5 groups), IPv4
+addresses and user IDs in the `usr_...` format. They do **not** catch:
+
+- names or addresses in free text, phone numbers, IPv6 addresses or session
+  cookies;
+- a 19-digit card number written in groups (`4-4-4-4-3`): the last three
+  digits are left behind;
+- a token that does not follow the word `Bearer`, or a key under any other
+  name (`apikey=`, `X-Api-Key:`, a `"api_key": "..."` JSON field);
+- IDs in any other format.
+
+Numbers that only look like cards, such as a 13-digit timestamp, are replaced
+too. Regexes are a first pass, not a guarantee: look at your own logs, add the
+rules they need to both scripts, and keep reading samples.
+
+The scripts stop without writing anything when the output file is the same as
+the input file.
 
 Every user ID becomes the same `<USER_ID>`, so the AI cannot tell users apart.
 If you need to count distinct users, that is a change to make on purpose (for
