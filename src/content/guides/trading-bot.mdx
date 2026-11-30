@@ -1,0 +1,215 @@
+---
+title: Build a trading bot with Claude Code
+description: "Build a bot that places stock orders on its own: first with fake money on a paper account, following a rule you write, then letting the AI decide within limits, then, if you choose, with a small amount of real money."
+lead: "This bot really trades. You build it on Alpaca's paper account, where the money is fake and the orders are real, so you can watch it work and break before anything is at stake. First it follows a rule you write. Then you let the AI choose its own trades inside limits you set. Going live with real money is the last step, and it's optional."
+step: 8
+minutes: 20
+ctaLine: "The Build track goes from a bot like this to agents that gather, decide and act, with your approval wherever a mistake costs money."
+updatedDate: '2026-11-30'
+draft: true
+---
+import Term from '../../components/guides/Term.astro';
+
+{/*
+Draft. Facts were read on the companies' own pages on 2026-11-30 and each links its source.
+Before removing `draft: true`, run every step on a real paper account and fix what differs:
+- Alpaca sign-up: whether a paper-only account needs anything beyond an email, and whether you can pick a smaller starting balance.
+- The `claude mcp add alpaca ...` command as written, on a Mac with uv installed; `/mcp` shows it connected.
+- Tool names: the guide's settings use mcp__alpaca__place_stock_order, close_position, close_all_positions, cancel_all_orders (from Alpaca's tool list, ASSUMED to keep these names under the mcp__alpaca__ prefix). Confirm with /mcp.
+- That "ask" and "deny" rules in the folder's .claude/settings.json apply to a desktop scheduled task run in that folder, and what an "ask" does in an unattended run (waits? fails?).
+- Stage 1 and Stage 2 prompts: run each by hand on paper, then for a week on a schedule; record what it got wrong.
+- Pattern day trader rules as Alpaca applies them today, for paper and live (not stated on the pages read).
+- Live: minimum deposit and identity checks (not stated on the pages read).
+*/}
+
+<p><strong>Read this first.</strong> This guide teaches you how to build a bot that trades. It doesn't teach you how to make money, and the bot you build here probably won't. Once it trades real money, you can lose all of the money you put in its account. Nothing here is financial advice. The guide sticks to buying and selling stocks and funds with cash: no borrowing (margin), no options, no betting against a stock (shorting), no crypto. Whether any trading is permissible for you is a question for a scholar you trust.</p>
+
+## What you'll build
+
+<div class="guide-wide">
+
+| | Stage 1: a rule bot | Stage 2: an <Term>AI</Term> bot | Stage 3: live (optional) |
+| --- | --- | --- | --- |
+| Money | Fake (paper account) | Fake (paper account) | Real, a small amount |
+| Who decides | A rule you wrote | The AI, inside your limits | Whichever stage you trust |
+| What can go wrong | It misreads a number | It makes a bad call | You lose real money |
+
+</div>
+
+It's the same machine as the [watcher](/ai-guides/watcher-bot/): watch, decide, act. The difference is the last step. A watcher sends you a message. This one places an order.
+
+## What it costs
+
+<p class="ai-label" data-last-checked="2026-11-30">Last checked <time datetime="2026-11-30">November 30, 2026</time>. Each line links the company's own page.</p>
+
+<div class="guide-wide">
+
+| What | Cost |
+| --- | --- |
+| Claude Code | Needs a paid Claude <Term id="plan">plan</Term> (Pro or above) ([setup](https://code.claude.com/docs/en/setup)) |
+| Alpaca paper account | Free. "Anyone globally can create an Alpaca Paper Only Account" with an email ([Alpaca](https://docs.alpaca.markets/docs/paper-trading)) |
+| Alpaca's connection for Claude | Free and open source ([GitHub](https://github.com/alpacahq/alpaca-mcp-server)) |
+| Trades on a live account | US stocks and funds are "commission-free" ([Alpaca](https://alpaca.markets/stocks)); the real cost is what you put at risk |
+| ntfy phone alerts | Free, no sign-up ([ntfy.sh](https://ntfy.sh/)) |
+
+</div>
+
+## Why Alpaca, and why paper first
+
+Alpaca is a broker built for programs. It runs an official connection that lets Claude read your account, get prices and place orders ([Alpaca](https://docs.alpaca.markets/us/docs/alpaca-mcp-server)). It starts in paper trading unless you switch it, and a paper account starts with "$100k" of fake money ([Alpaca](https://docs.alpaca.markets/docs/paper-trading)).
+
+Paper trading matters because a bot's first mistakes are boring ones: it reads the wrong price, buys twice, runs when the market's closed. On paper those cost nothing. Alpaca is clear that it's "only a simulation": real orders can fill at worse prices than paper ones.
+
+Robinhood also has a connection that can trade, but it only trades real money, from the first order ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)). Learn on paper, then decide where to go live.
+
+## Before you start: write your limits
+
+Fill this in before you connect anything. The bot follows these; you'll put them in its instructions and in Claude Code's settings.
+
+<div class="guide-wide">
+
+| | Example | Yours |
+| --- | --- | --- |
+| What it may trade | VTI, a fund that holds most of the US stock market | |
+| Biggest single order | $500 | |
+| Most orders in a day | 2 | |
+| When it runs | Weekdays, 10:30 a.m. Eastern | |
+| What it may never do | Borrow, short, options, sell everything at once | |
+| What it tells me | A phone message after every run | |
+| Where it keeps a record | A file called trades.md | |
+
+</div>
+
+VTI is just an example. If you only want to hold shariah-screened funds, put one of those in instead; the steps don't change.
+
+## 1. Install Claude Code and uv
+
+Install Claude Code as in the [watcher guide](/ai-guides/watcher-bot/), then sign in.
+
+Alpaca's connection runs on your computer and needs Python 3.10 or newer and a tool called uv ([Alpaca](https://docs.alpaca.markets/us/docs/alpaca-mcp-server)). Install uv with the one-line command on [uv's install page](https://docs.astral.sh/uv/getting-started/installation/).
+
+Make a folder for the bot, for example `trading-bot`, and do everything below from inside it.
+
+## 2. Get a paper account and keys
+
+1. Sign up at [alpaca.markets](https://alpaca.markets/) with your email.
+2. Open the paper dashboard and generate API keys: a key and a secret. These are a username and password for programs.
+3. Keep them somewhere safe, like your password manager. Alpaca's docs say never to paste API keys where an AI can read them, and that includes Claude. Anyone with them can trade in the account.
+
+Paper and live accounts have different keys ([Alpaca](https://docs.alpaca.markets/docs/paper-trading)). Everything in Stages 1 and 2 uses the paper ones.
+
+## 3. Connect Claude Code to Alpaca
+
+In your terminal, inside your bot folder, with your paper keys in place of the placeholders ([Alpaca](https://docs.alpaca.markets/us/docs/alpaca-mcp-server)):
+
+<pre><code>{`claude mcp add alpaca --scope user --transport stdio uvx alpaca-mcp-server --env ALPACA_API_KEY=your_paper_key --env ALPACA_SECRET_KEY=your_paper_secret`}</code></pre>
+
+Start `claude` and type `/mcp`. You should see **alpaca** connected. Then ask:
+
+<pre><code>{`Using the alpaca tools: what's my account balance, and is the market open right now?`}</code></pre>
+
+It should report about $100,000 and the market's hours. If it does, the bot can see the account.
+
+## 4. Put hard limits in Claude Code's settings
+
+Your instructions to the AI are requests. It usually follows them, but it can misread or skip one. Claude Code's settings are different: a "deny" rule blocks a tool no matter what the AI decides, and an "ask" rule makes it stop and ask you first ([Anthropic](https://code.claude.com/docs/en/permissions)).
+
+In your bot folder, create `.claude/settings.json`:
+
+<pre><code>{`{
+  "permissions": {
+    "ask": ["mcp__alpaca__place_stock_order"],
+    "deny": [
+      "mcp__alpaca__close_all_positions",
+      "mcp__alpaca__cancel_all_orders"
+    ]
+  }
+}`}</code></pre>
+
+With this, every order needs your yes, and the bot can never sell everything or cancel every order in one go. You'll loosen the "ask" rule in Stage 2, once you trust it.
+
+## 5. Stage 1: a bot that follows your rule
+
+Here the rule decides, and the <Term>agent</Term> (Claude, using Alpaca's tools) only does the work. A simple rule to start: buy a little of the fund when it has dropped, and never more than your limits.
+
+Run this <Term>prompt</Term> by hand first, in `claude`, inside your bot folder:
+
+<pre><code>{`You run my paper trading bot. Use only the alpaca tools. Follow these steps exactly.
+
+1. Check the market clock. If the market is closed, write "closed, no trade" to trades.md with today's date and stop.
+2. Get VTI's daily bars for the last 20 trading days and its latest price.
+3. Work out the average closing price of those 20 days. Show the number.
+4. Rule: if the latest price is more than 2% below that average, buy $500 of VTI with a market order. Otherwise don't trade.
+5. Never place more than one order in this run. Never sell. Never trade anything except VTI.
+6. Append one line to trades.md: date, latest price, 20-day average, the decision, and the order ID if you placed one.`}</code></pre>
+
+Claude Code will stop and ask before it places the order. That's your "ask" rule working. Check the numbers it showed against the chart on Alpaca's dashboard before you say yes.
+
+Whether the rule is any good isn't the point here. The point is a bot that does exactly what you wrote, and a record you can check.
+
+## 6. Put it on a schedule
+
+Claude's desktop app can run a Claude Code task on a schedule ([Anthropic](https://code.claude.com/docs/en/desktop-scheduled-tasks)). Create a task for weekdays at 10:30 a.m. Eastern, in your bot folder, with the Stage 1 prompt. Add one line at the end so you hear about every run, using an [ntfy](https://ntfy.sh/) topic as in the watcher guide:
+
+<pre><code>{`7. Finally run: curl -d "Trading bot: [the decision, and the order if any]" ntfy.sh/your-long-random-topic`}</code></pre>
+
+What to know:
+
+- **It only runs while the desktop app is open and your computer is awake.** A missed run happens once when it wakes, which may be after the market closes. That's why step 1 checks the clock.
+- **With the "ask" rule on, a scheduled run waits for you** before it orders. Leave it on for the first week and answer each one.
+- **It uses your <Term id="usage-limit">usage limits</Term>**, like any Claude Code session.
+
+## 7. Stage 2: let the AI decide
+
+Now the AI chooses. It can read prices, look at the news, and decide to buy, sell or do nothing, inside your limits. This is what most people mean by an "AI trading bot", and it's where the risk changes: you can't predict what it'll do, only bound it.
+
+<pre><code>{`You manage my paper trading account. Use the alpaca tools, and web search for news.
+
+Limits. Breaking any of these is a failure, not a judgment call:
+- Only trade these: VTI, VXUS.
+- No order bigger than $500. No more than 2 orders today.
+- Market orders only, while the market is open. No borrowing, no shorting, no options.
+- Before any order, write your reasoning to trades.md: what you looked at, what you decided, and why.
+
+Each run:
+1. Check the market clock. If it's closed, log that and stop.
+2. Get my positions and cash, and each fund's last 20 days of prices.
+3. Decide: buy, sell part of a position, or do nothing. Doing nothing is a fine answer.
+4. Log your reasoning, then place any orders, then log the order IDs.
+5. Send me a summary: curl -d "[summary]" ntfy.sh/your-long-random-topic`}</code></pre>
+
+Run it by hand a few times, with the "ask" rule still on, and read why it wants each order before you say yes. When you've watched it for a week and want it to run without you, remove `"ask"` from the settings and keep `"deny"`.
+
+Then read trades.md every day for a couple of weeks, next to the orders on Alpaca's dashboard. Look for:
+
+- an order that broke a limit (the AI ignored your instructions; tighten them, or stop);
+- an explanation that doesn't match the numbers (it misread a price);
+- two orders where you expected one (a run happened twice).
+
+## 8. Stage 3: going live (optional)
+
+Only go live once the paper bot has run for weeks without breaking a limit. Then:
+
+1. **Open a live Alpaca account** and fund it with only what you're prepared to lose entirely. That deposit is the one limit the AI can't talk its way past.
+2. **Generate live keys.** They're different from the paper ones.
+3. **Add the live connection under a different name**, so you always know which one you're using. Alpaca's setting `ALPACA_PAPER_TRADE=false` switches it to live ([Alpaca](https://docs.alpaca.markets/us/docs/alpaca-mcp-server)):
+
+<pre><code>{`claude mcp add alpaca-live --scope user --transport stdio uvx alpaca-mcp-server --env ALPACA_API_KEY=your_live_key --env ALPACA_SECRET_KEY=your_live_secret --env ALPACA_PAPER_TRADE=false`}</code></pre>
+
+4. **Copy your settings for the new name** (`mcp__alpaca-live__...`) and turn the "ask" rule back on for the first live week.
+5. **Change the prompt** to use the alpaca-live tools, and lower the order size to fit your deposit.
+
+## 9. Turn it off
+
+- **Stop the bot:** delete the scheduled task.
+- **Cut the connection:** `claude mcp remove alpaca` (and `alpaca-live`).
+- **Kill the keys:** delete them in Alpaca's dashboard. Do this if you ever think someone else has seen them.
+- **Open positions stay open.** Turning off the bot doesn't sell anything. Close positions yourself in Alpaca's dashboard if you want out.
+
+## The risks, in plain words
+
+- **The AI isn't a strategy.** It can read prices and news and explain them. It doesn't know which way a price will go.
+- **Your instructions are requests.** The settings file and the money in the account are the only limits it can't ignore.
+- **Paper isn't real.** Real orders can fill at worse prices than paper ones, and paper money doesn't make you nervous.
+- **Your computer is part of the bot.** If it sleeps, the bot doesn't run, or runs late.
+- **You're responsible for every order it places.** Not Claude, not Alpaca.

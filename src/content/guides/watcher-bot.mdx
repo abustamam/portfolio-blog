@@ -192,14 +192,14 @@ To stop the watcher, delete the scheduled task. To cut the connection, remove it
 
 <pre><code>{`claude mcp remove robinhood-trading`}</code></pre>
 
-## Why it shouldn't trade for you
+## When you want it to trade
 
-The connection in Part 2 can place real orders. Connecting it to place orders is a few clicks. Making money with it is not.
+The connection in Part 2 can place real orders, and this watcher deliberately doesn't. If you want a bot that trades, build it in the [trading bot guide](/ai-guides/trading-bot/): it starts with fake money on a paper account, so its first mistakes cost nothing.
 
-- **The AI isn't a strategy.** It can read your positions, summarize the news on a holding and explain what happened. It doesn't know which way a price will go. Rules you can test against past prices beat "let the AI decide".
+If you do let a Robinhood agent trade, know two things first:
+
 - **"Trade approvals" off means no one asks you.** Robinhood turns approvals off by default for the account an outside agent trades in. With approvals on, the agent proposes and you place the trade in the app ([Robinhood](https://robinhood.com/us/en/support/articles/trading-with-your-agent/)).
-- **The only limit is the money in that account.** An outside agent trades only in a separate account, using what you deposit there. Robinhood's pages list no daily or per-order cap ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)). Robinhood also says you are responsible for your agent's trades.
-- **Whether options, margin or crypto are permissible for you** is a question for a scholar you trust. This guide doesn't recommend any of them, and it isn't financial advice.
+- **The only limit is the money in that account.** Robinhood's pages list no daily or per-order cap ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)), and Robinhood says you are responsible for your agent's trades.
 
 ## Why there's no Amazon version of Part 2
 
@@ -228,4 +228,4 @@ Before you build anything, fill this in for your own idea. If you can't fill in 
 
 </div>
 
-For a trading idea, the last two rows carry all the weight: "every order needs my yes" and "never more than the money in the agent account".
+For a trading idea, the last two rows carry all the weight. The [trading bot guide](/ai-guides/trading-bot/) shows how to enforce them.
