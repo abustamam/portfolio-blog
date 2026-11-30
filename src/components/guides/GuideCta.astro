@@ -2,7 +2,10 @@
 // The one call to action under every free guide: the quiz first, the
 // training page second. The line above the links is the guide's `ctaLine`.
 // Under the links, the optional "not ready to reserve?" form.
+// While TRAINING.open is false (sign-ups closed), every guide shows CLOSED_LINE
+// instead of its own `ctaLine`, since those pitch the training as running.
 import NotifyForm from './NotifyForm.astro';
+import { TRAINING } from '../../consts/aiCohort';
 
 interface Props {
   line?: string;
@@ -12,15 +15,18 @@ interface Props {
 
 const DEFAULT_LINE =
   'This guide explains the habit. In the hands-on training we practice it on a task from your own week.';
-const line = Astro.props.line ?? DEFAULT_LINE;
+const CLOSED_LINE =
+  "Try it on a task from your own week. The quiz suggests which guides to read next. The hands-on training is closed while I rework it.";
+const open = TRAINING.open;
+const line = open ? (Astro.props.line ?? DEFAULT_LINE) : CLOSED_LINE;
 ---
 
 <section class="ai-seal guide-cta" data-guide-cta aria-label="Next step">
   <div>
     <p class="guide-cta__line">{line}</p>
     <div class="guide-cta__links">
-      <a class="cohort-cta" href="/ai-quiz/">Find your track: take the quiz</a>
-      <a class="ai-link" href="/ai-training/">See the hands-on training →</a>
+      <a class="cohort-cta" href="/ai-quiz/">{open ? 'Find your track: take the quiz' : 'Take the 4-minute quiz'}</a>
+      <a class="ai-link" href="/ai-training/">{open ? 'See the hands-on training →' : 'What the training covers →'}</a>
     </div>
     <div class="guide-cta__notify">
       <NotifyForm source={`guide:${Astro.props.guideId}`} />

@@ -196,6 +196,18 @@ test.describe('links in', () => {
     await expect(page.locator('.training-actions a[href="/ai-quiz/"]').first()).toBeVisible();
   });
 
+  test('the hub training card matches the sign-up state', async ({ page }) => {
+    await page.goto('/ai-guides/');
+    const card = page.locator('[data-hub-link="training"]');
+    await expect(card).toHaveAttribute('href', '/ai-training/');
+    const { TRAINING_OPEN } = await import('./training-flag');
+    if (TRAINING_OPEN) await expect(card.locator('.hub-card__meta')).toHaveText('Paid training');
+    else {
+      await expect(card.locator('.hub-card__meta')).toHaveText('Closed for now');
+      await expect(card).not.toContainText('Paid training');
+    }
+  });
+
   test('the quiz result screen links the hub, after the reserve link', async ({ page }) => {
     await page.goto('/ai-quiz/');
     const guides = page.locator('#result-guides');
