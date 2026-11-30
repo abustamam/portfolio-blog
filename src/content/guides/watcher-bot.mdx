@@ -13,7 +13,7 @@ import Term from '../../components/guides/Term.astro';
 {/*
 Draft. Facts were read on the companies' own pages on 2026-11-30 and each links its source.
 Before removing `draft: true`, run every step on a real account and fix what differs:
-- camelcamelcamel: the target-price and "Start Tracking" steps, and whether an account is needed.
+- camelcamelcamel: the exact button that opens the "Set Your Desired Price" form. (No account needed, only an email: seen by the author 2026-11-30.)
 - Robinhood: whether read-only use still makes you open the agent account, and where "Trade approvals" sits for an outside agent.
 - Claude desktop app: the exact clicks to create a scheduled Claude Code task, and that it sees the robinhood-trading connection.
 - ntfy: a scheduled run reaches the phone.
@@ -51,7 +51,7 @@ One more thing before you build. In most good watchers the rule is plain logic y
 
 | What | Cost | Used in |
 | --- | --- | --- |
-| camelcamelcamel price alerts | No price shown; email alerts when a price drops ([how-to](https://izer.camelcamelcamel.com/support/first_price_watch)) | Part 1 |
+| camelcamelcamel price alerts | No price shown and no account needed; you give it an email address ([how-to](https://izer.camelcamelcamel.com/support/first_price_watch)) | Part 1 |
 | Keepa browser extension | "No account required to start tracking" ([listing](https://chromewebstore.google.com/detail/keepa-amazon-price-tracke/neebplgakaahbhdphmkckjjcegoiijjo)) | Part 1 |
 | Claude Code | Needs a paid Claude <Term>plan</Term> (Pro or above); not on the free plan ([setup](https://code.claude.com/docs/en/setup)) | Part 2 |
 | Robinhood's connection for AI tools | No connection fee stated; normal brokerage fees apply ([billing](https://robinhood.com/us/en/support/articles/token-usage-billing/)) | Part 2 |
@@ -80,15 +80,18 @@ Suggest a target price that's realistic, not the all-time low. Explain in two li
 
 Check the number against the chart yourself. AI apps misread charts, and a target price that has never happened means you never get an alert.
 
+Here's what that looks like on a real chart. A subwoofer I looked at listed at $199.99 most of the year, its average was $182.29, and it dropped to $149.99 a handful of times. A target of $150 would have caught each of those drops. A target of $120 would never have fired.
+
 ### 2. Set the watch
 
 On the camelcamelcamel product page ([its own steps](https://izer.camelcamelcamel.com/support/first_price_watch)):
 
-1. Find the row for the price type you care about. Usually that's Amazon itself.
-2. Enter your target price.
-3. Click **Start Tracking** in the same row and give it your email.
+1. Open the **Set Your Desired Price** form.
+2. Pick the **Price Type**. This is the step people get wrong. It starts on **Amazon**, meaning the price when Amazon sells the item itself. Plenty of products are only sold by other sellers. The subwoofer above was: the form said "Not in Stock" for Amazon, and every price on its chart was **3rd Party New**. Pick the type that actually has prices on the chart, or the watch never fires.
+3. Enter your target as the **Desired Price**.
+4. Enter your email and click **Save**.
 
-It emails you when the price drops below your number. That's a working watcher: it watches, decides with your rule, and acts by emailing you.
+You don't need an account. The form says it will "notify you when the price drops", by email. That's a working watcher: it watches, decides with your rule, and acts by emailing you.
 
 If you'd rather work from the Amazon page itself, the Keepa browser extension adds a chart of past prices under each product and lets you set a watch there ([listing](https://chromewebstore.google.com/detail/keepa-amazon-price-tracke/neebplgakaahbhdphmkckjjcegoiijjo)).
 
