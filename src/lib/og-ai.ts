@@ -2,6 +2,7 @@
 // the page (track list, quiz question, form...) in a panel on the right.
 import sharp from 'sharp';
 import type { AiCard } from '../consts/aiCards';
+import { TRAINING } from '../consts/aiCohort';
 import { C, OG_HEIGHT, OG_WIDTH, black, esc, footer, mono, serif, textPath, width, wrap } from './og-card';
 
 const S = { surface: '#ffffff', faint: '#686d76', soft: '#e8e6dd', accentBg: '#dbeadf', accentInk: '#0f3f23', danger: '#b4432b' };
@@ -51,10 +52,11 @@ const IR = PX + PW - 32; // panel content right
 const IW = IR - IX;
 
 function tracks() {
+  // Prices and the deposit pill show only while sign-ups are open (TRAINING.open).
   const rows = [
-    ['Everyday AI', '4 sessions', 'No code'],
-    ['Connect', '4 sessions', 'Email + calendar'],
-    ['Build', '4 sessions', 'Code + agents'],
+    ['Everyday AI', '$79', 'No code'],
+    ['Connect', '$99', 'Email + calendar'],
+    ['Build', '$149', 'Code + agents'],
   ];
   const out = [label('Three tracks', IX, PY + 52)];
   rows.forEach(([name, price, tag], i) => {
@@ -62,11 +64,11 @@ function tracks() {
     out.push(rect(IX, y, IW, 66, i === 0 ? S.accentBg : C.bg, `rx="10"`));
     out.push(t(serif, name, IX + 20, y + 32, 28, C.ink));
     out.push(t(mono, tag, IX + 20, y + 54, 15, C.mute));
-    out.push(right(mono, price, IR - 20, y + 42, 24, i === 0 ? S.accentInk : C.ink));
+    if (TRAINING.open) out.push(right(mono, price, IR - 20, y + 42, 24, i === 0 ? S.accentInk : C.ink));
   });
   const by = PY + PH - 66;
   out.push(rect(IX, by, IW, 42, C.accent, 'rx="21"'));
-  const cta = 'SIGN-UPS CLOSED FOR NOW';
+  const cta = TRAINING.open ? 'RESERVE WITH $25' : 'SIGN-UPS CLOSED FOR NOW';
   out.push(t(mono, cta, IX + (IW - width(mono, cta, 16, 2.5)) / 2, by + 27, 16, S.surface, 2.5));
   return out.join('');
 }

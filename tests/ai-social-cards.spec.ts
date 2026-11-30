@@ -34,8 +34,10 @@ test.describe('AI page social cards', () => {
     // Static copy, not driven by TRAINING.open: restore it by hand if sign-ups reopen.
     const subtitle = AI_CARDS.find((c) => c.id === 'training')!.subtitle;
     expect(subtitle).not.toMatch(/reserve|\$\d/i);
+    // The card image draws prices and the deposit pill only while TRAINING.open is true.
     const og = readFileSync(fileURLToPath(new URL('../src/lib/og-ai.ts', import.meta.url)), 'utf8');
-    expect(og).not.toMatch(/RESERVE WITH|\$79|\$99|\$149/);
+    expect(og).toContain('if (TRAINING.open) out.push(right(mono, price');
+    expect(og).toContain("TRAINING.open ? 'RESERVE WITH $25' : 'SIGN-UPS CLOSED FOR NOW'");
   });
 
   test('every AI page has a card', () => {
