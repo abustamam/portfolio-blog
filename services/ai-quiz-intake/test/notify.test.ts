@@ -98,9 +98,9 @@ describe('createTelegramNotifier', () => {
   test('throws on a non-2xx reply without leaking the token', async () => {
     const notify = createTelegramNotifier({
       token: 'T0K3N', chatId: '42',
-      fetch: (async () => new Response('nope', { status: 401 })) as typeof fetch,
+      fetch: (async () => new Response('nope', { status: 401 })) as unknown as typeof fetch,
     });
-    const err = await notify(row).catch((e) => e as Error);
+    const err = (await notify(row).catch((e) => e)) as Error;
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toContain('401');
     expect(err.message).not.toContain('T0K3N');

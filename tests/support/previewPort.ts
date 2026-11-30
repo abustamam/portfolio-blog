@@ -27,7 +27,7 @@ export function isLinkedWorktree(dir: string): boolean {
  * else gets 4321. Two worktrees can land on the same port; the run then
  * fails, because the Playwright config never reuses a running server.
  */
-export function previewPort(dir: string, env: { PORT?: string }, linked = isLinkedWorktree(dir)): number {
+export function previewPort(dir: string, env: Record<string, string | undefined>, linked = isLinkedWorktree(dir)): number {
   const fromEnv = Number(env.PORT);
   if (Number.isInteger(fromEnv) && fromEnv > 0 && fromEnv < 65536) return fromEnv;
   if (!linked) return DEFAULT_PORT;

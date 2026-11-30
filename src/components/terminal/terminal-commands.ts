@@ -239,7 +239,7 @@ export function runCommandLine(
 		let cwd = state.cwd;
 		if (pathArg) {
 			const next = resolveCd(cwd, pathArg);
-			if (!isValidCwd(next, data)) {
+			if (next === null || !isValidCwd(next, data)) {
 				return { next: state, lines: [`ls: cannot access '${pathArg}': No such file or directory`] };
 			}
 			cwd = next;
@@ -250,7 +250,7 @@ export function runCommandLine(
 	if (alias === 'cd') {
 		const target = args.join(' ') || '~';
 		const next = resolveCd(state.cwd, target);
-		if (!isValidCwd(next, data)) {
+		if (next === null || !isValidCwd(next, data)) {
 			return {
 				next: state,
 				lines: [`cd: no such file or directory: ${target}`],
@@ -264,7 +264,7 @@ export function runCommandLine(
 		let cwd = state.cwd;
 		if (pathArg) {
 			const next = resolveCd(state.cwd, pathArg);
-			if (!isValidCwd(next, data)) {
+			if (next === null || !isValidCwd(next, data)) {
 				return { next: state, lines: [`open: ${pathArg}: No such file or directory`] };
 			}
 			cwd = next;

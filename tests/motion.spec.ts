@@ -135,7 +135,8 @@ test.describe('view transitions', () => {
     await recordViewTransitions(page);
     await page.goto('/');
     for (let i = 0; i < 4; i++) {
-      const used = await navigate(page, ...(i % 2 ? CASE_STUDY_TO_HOME : HOME_TO_CASE_STUDY));
+      const [selector, url] = i % 2 ? CASE_STUDY_TO_HOME : HOME_TO_CASE_STUDY;
+      const used = await navigate(page, selector, url);
       expect(used, `navigation ${i + 1} should be a view transition`).toBe(true);
       await expect.poll(async () => (await viewTransition(page)).animations).not.toBeNull();
       expect((await viewTransition(page)).animations!.length).toBeGreaterThan(0);
@@ -173,7 +174,8 @@ test.describe('reduced motion', () => {
     await page.goto('/');
     const transitions: boolean[] = [];
     for (let i = 0; i < 4; i++) {
-      transitions.push(await navigate(page, ...(i % 2 ? CASE_STUDY_TO_HOME : HOME_TO_CASE_STUDY)));
+      const [selector, url] = i % 2 ? CASE_STUDY_TO_HOME : HOME_TO_CASE_STUDY;
+      transitions.push(await navigate(page, selector, url));
     }
     expect(transitions).toEqual([false, false, false, false]);
   });

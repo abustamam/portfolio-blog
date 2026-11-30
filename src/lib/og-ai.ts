@@ -82,7 +82,7 @@ function quiz() {
     const y = PY + 176 + i * 48;
     const on = i === 1;
     out.push(rect(IX, y, IW, 38, on ? S.accentBg : S.surface, `rx="8" stroke="${on ? C.accent : C.line}" stroke-width="2"`));
-    out.push(`<circle cx="${IX + 20}" cy="${y + 19}" r="8" fill="none" stroke="${on ? C.accent : C.faint}" stroke-width="2"/>`);
+    out.push(`<circle cx="${IX + 20}" cy="${y + 19}" r="8" fill="none" stroke="${on ? C.accent : S.faint}" stroke-width="2"/>`);
     if (on) out.push(`<circle cx="${IX + 20}" cy="${y + 19}" r="4" fill="${C.accent}"/>`);
     out.push(t(mono, o, IX + 40, y + 25, 15, on ? S.accentInk : C.ink));
   });
@@ -145,7 +145,7 @@ function hub() {
     const y = PY + 76 + i * 58;
     out.push(`<circle cx="${IX + 14}" cy="${y + 20}" r="14" fill="${done ? C.accent : S.surface}" stroke="${done ? C.accent : C.line}" stroke-width="2"/>`);
     if (done) out.push(`<path d="M${IX + 8} ${y + 20} l4 5 l9 -10" fill="none" stroke="${S.surface}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
-    out.push(label(n, IX + 44, y + 12, C.faint, 13));
+    out.push(label(n, IX + 44, y + 12, S.faint, 13));
     out.push(t(serif, title, IX + 44, y + 38, 24, C.ink));
     if (i < items.length - 1) out.push(rect(IX + 13, y + 36, 2, 26, C.line));
   });
@@ -185,7 +185,7 @@ function neverPaste() {
 
 function handOff() {
   const secs = ['The task', 'Steps', 'How I check the output', 'When it breaks'];
-  const out = [t(serif, 'My weekly report', IX, PY + 56, 28, C.ink), label('One page · updated Feb 1', IX, PY + 82, C.faint, 13)];
+  const out = [t(serif, 'My weekly report', IX, PY + 56, 28, C.ink), label('One page · updated Feb 1', IX, PY + 82, S.faint, 13)];
   out.push(rect(IX, PY + 98, IW, 2, C.line));
   secs.forEach((s, i) => {
     const y = PY + 140 + i * 62;

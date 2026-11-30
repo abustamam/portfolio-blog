@@ -37,6 +37,12 @@ jobs:
       - name: Check nginx redirects
         run: sh scripts/check-nginx.sh
 
+      - name: Check brand metadata in dist
+        run: node scripts/verify-brand-metadata.mjs
+
+      - name: Typecheck
+        run: bun run check
+
       - name: Test the quiz intake service
         run: bun test services/ai-quiz-intake
 
