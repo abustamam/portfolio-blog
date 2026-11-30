@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // Copy that points at the AI training from outside the sales page must agree
-// with it: three tracks (one of them teaches coding), and reserving is open.
+// with it: three tracks (one of them teaches coding), and whether sign-ups are open.
 // Run after `bun run build`.
 
 test.describe('AI training: copy that points at the offer', () => {
@@ -13,12 +13,22 @@ test.describe('AI training: copy that points at the offer', () => {
     await expect(line).toContainText('build');
   });
 
-  test('the announcement post links straight to reserving and no longer says the quiz takes contact details', async ({ page }) => {
+  test('the announcement post links to the training and no longer says the quiz takes contact details', async ({ page }) => {
     await page.goto('/writing/hands-on-ai-cohort/');
     const article = page.locator('article');
-    await expect(article.getByRole('link', { name: /Reserve a seat/ })).toHaveAttribute('href', '/ai-training/');
-    await expect(article).toContainText('Reserving is open now');
     await expect(article).not.toContainText('Your name and contact details are optional');
     await expect(article).not.toContainText('tell you when it opens');
+    // Static content, not driven by TRAINING.open: flipping the flag back does not restore the old post.
+    {
+      await expect(article).toContainText('Update, November 30, 2026');
+      await expect(article).toContainText('Sign-ups are closed while I rework the training');
+      await expect(article.locator('a[href="/ai-guides/"]').first()).toBeVisible();
+      await expect(article.locator('a[href="/ai-quiz"]').first()).toBeVisible();
+      await expect(article).not.toContainText('Reserve a seat');
+      await expect(article).not.toContainText('Reserving is open now');
+      await expect(article).not.toContainText('December 21');
+      await expect(article).not.toContainText('$79');
+      await expect(article.locator('a[href*="buy.stripe.com"]')).toHaveCount(0);
+    }
   });
 });

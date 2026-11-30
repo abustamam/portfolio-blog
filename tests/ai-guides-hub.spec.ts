@@ -192,7 +192,7 @@ test.describe('links in', () => {
     await page.goto('/');
     await expect(page.locator('section a[href="/ai-guides/"]').first()).toBeVisible();
     await page.goto('/ai-training/');
-    await expect(page.locator('.training-actions a[href="/ai-guides/"]')).toBeVisible();
+    await expect(page.locator('.training-actions a[href="/ai-guides/"]').first()).toBeVisible();
     await expect(page.locator('.training-actions a[href="/ai-quiz/"]').first()).toBeVisible();
   });
 

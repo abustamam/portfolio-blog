@@ -25,7 +25,7 @@ export const AI_CARDS: AiCard[] = [
     path: '/ai-training/',
     eyebrow: 'Hands-on AI training',
     title: 'Get AI doing real work for you',
-    subtitle: 'Small online cohorts · reserve with $25',
+    subtitle: 'Small online cohorts · sign-ups closed for now',
     motif: 'tracks',
   },
   {

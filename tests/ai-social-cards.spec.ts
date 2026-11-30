@@ -30,6 +30,14 @@ test.describe('AI page social cards', () => {
     });
   }
 
+  test('the training card does not pitch a deposit or prices', () => {
+    // Static copy, not driven by TRAINING.open: restore it by hand if sign-ups reopen.
+    const subtitle = AI_CARDS.find((c) => c.id === 'training')!.subtitle;
+    expect(subtitle).not.toMatch(/reserve|\$\d/i);
+    const og = readFileSync(fileURLToPath(new URL('../src/lib/og-ai.ts', import.meta.url)), 'utf8');
+    expect(og).not.toMatch(/RESERVE WITH|\$79|\$99|\$149/);
+  });
+
   test('every AI page has a card', () => {
     const pages = ['ai-training/', 'ai-quiz/'];
     for (const dir of readdirSync(`${DIST}ai-cohort`, { withFileTypes: true })) {

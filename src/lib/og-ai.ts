@@ -52,9 +52,9 @@ const IW = IR - IX;
 
 function tracks() {
   const rows = [
-    ['Everyday AI', '$79', 'No code'],
-    ['Connect', '$99', 'Email + calendar'],
-    ['Build', '$149', 'Code + agents'],
+    ['Everyday AI', '4 sessions', 'No code'],
+    ['Connect', '4 sessions', 'Email + calendar'],
+    ['Build', '4 sessions', 'Code + agents'],
   ];
   const out = [label('Three tracks', IX, PY + 52)];
   rows.forEach(([name, price, tag], i) => {
@@ -66,7 +66,7 @@ function tracks() {
   });
   const by = PY + PH - 66;
   out.push(rect(IX, by, IW, 42, C.accent, 'rx="21"'));
-  const cta = 'RESERVE WITH $25';
+  const cta = 'SIGN-UPS CLOSED FOR NOW';
   out.push(t(mono, cta, IX + (IW - width(mono, cta, 16, 2.5)) / 2, by + 27, 16, S.surface, 2.5));
   return out.join('');
 }
