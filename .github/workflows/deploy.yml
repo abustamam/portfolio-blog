@@ -19,6 +19,11 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  # The full test job from ci.yml, on this commit. `deploy` needs it, so a
+  # commit that fails its tests is built but never deployed.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
     runs-on: ubuntu-latest
     permissions:
@@ -114,6 +119,7 @@ jobs:
   # come up healthy and report this commit. This replaced wud's hourly poll of
   # :latest: a merge is live in minutes, a failed deploy is a red run instead of
   # nothing, and the newest green run names the commit that is live.
+  # It waits for the ci job, so only a commit that passed its tests is deployed.
   #
   # The key is locked server-side to a forced command,
   # `command="/usr/local/sbin/deploy-blog",restrict`, which accepts only a
@@ -124,7 +130,7 @@ jobs:
   # Missing secret or variables FAIL the run rather than skip it: with wud no
   # longer watching the blog, a quiet skip would mean merges that never deploy.
   deploy:
-    needs: [build-and-push, build-and-push-quiz-intake]
+    needs: [ci, build-and-push, build-and-push-quiz-intake]
     # `workflow_dispatch` can run on any branch; only main deploys.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
