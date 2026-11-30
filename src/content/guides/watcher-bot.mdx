@@ -1,0 +1,208 @@
+---
+title: Build a bot that watches prices for you
+description: "Every watcher bot is three steps: watch, decide, act. Set one up for an Amazon price with no code, then build one on your stock portfolio with Claude Code that alerts you but never trades."
+lead: "A price-tracking bot and a trading bot are the same machine: something checks a number on a schedule, a rule decides whether it matters, and something happens. Part 1 sets one up for an Amazon price with no code. Part 2 builds one on a stock portfolio with Claude Code, and stops it from trading."
+step: 7
+minutes: 14
+ctaLine: "The Build track goes from a watcher like this to an agent that gathers, decides and acts, and stops for your approval before anything goes out."
+updatedDate: '2026-11-30'
+draft: true
+---
+import Term from '../../components/guides/Term.astro';
+
+{/*
+Draft. Facts were read on the companies' own pages on 2026-11-30 and each links its source.
+Before removing `draft: true`, run every step on a real account and fix what differs:
+- camelcamelcamel: the target-price and "Start Tracking" steps, and whether an account is needed.
+- Robinhood: whether read-only use still makes you open the agent account, and where "Trade approvals" sits for an outside agent.
+- Claude desktop app: the exact clicks to create a scheduled Claude Code task, and that it sees the robinhood-trading connection.
+- ntfy: a scheduled run reaches the phone.
+- Amazon Conditions of Use: the quote was read on Amazon's Relay mirror of the US terms; confirm it on the amazon.com page linked.
+*/}
+
+## Every watcher is three steps
+
+Whatever it watches, a watcher bot does the same three things on a schedule:
+
+1. **Watch.** Get a number from somewhere: a price, a stock quote, a balance.
+2. **Decide.** Check it against a rule you wrote: "under $40", "down more than 5% today".
+3. **Act.** Do something: send you a message, add a row to a sheet, place an order.
+
+<div class="guide-wide">
+
+| | Amazon price watcher | Trading bot |
+| --- | --- | --- |
+| Watch | One product's price | A stock's price, your positions |
+| Decide | "Under $40" | "Down 5% since yesterday" |
+| Act | Message you | Message you, or place an order |
+| If it gets it wrong | You miss a deal | You lose money |
+
+</div>
+
+The plumbing is the same. What changes is the cost of a wrong answer, and that decides how much you let the bot do on its own. A watcher that only sends you messages can't hurt you. A bot that places orders can.
+
+One more thing before you build. In most good watchers the rule is plain logic you write yourself, not an <Term>AI</Term> judgment. "Under $40" is either true or false. The AI is useful around the rule: helping you pick the number, explaining how a price has moved, writing the message. It shouldn't be the thing deciding to spend your money.
+
+## What it costs
+
+<p class="ai-label" data-last-checked="2026-11-30">Last checked <time datetime="2026-11-30">November 30, 2026</time>. Each line links the company's own page.</p>
+
+<div class="guide-wide">
+
+| What | Cost | Used in |
+| --- | --- | --- |
+| camelcamelcamel price alerts | No price shown; email alerts when a price drops ([how-to](https://izer.camelcamelcamel.com/support/first_price_watch)) | Part 1 |
+| Keepa browser extension | "No account required to start tracking" ([listing](https://chromewebstore.google.com/detail/keepa-amazon-price-tracke/neebplgakaahbhdphmkckjjcegoiijjo)) | Part 1 |
+| Claude Code | Needs a paid Claude <Term>plan</Term> (Pro or above); not on the free plan ([setup](https://code.claude.com/docs/en/setup)) | Part 2 |
+| Robinhood's connection for AI tools | No connection fee stated; normal brokerage fees apply ([billing](https://robinhood.com/us/en/support/articles/token-usage-billing/)) | Part 2 |
+| ntfy phone alerts | "Try ntfy for free without sign-up" ([ntfy.sh](https://ntfy.sh/)) | Part 2 |
+| Keepa's data service for programs | From €49 a month, "for commercial and professional use" ([pricing](https://keepa.com/api/pricing)) | Not used; see below |
+
+</div>
+
+## Part 1: an Amazon price watcher, no code
+
+About 15 minutes. You need an Amazon product link and an email address.
+
+### Why not just ask an AI app to check the price every day?
+
+ChatGPT, Gemini and Claude can all run a <Term>prompt</Term> on a schedule now. It sounds like the obvious way to build this. For Amazon it isn't. Amazon blocks a lot of automated browsing, and the AI companies themselves warn about prices: Google says fast-changing data in a scheduled action "may be out of date" ([Google](https://support.google.com/gemini/answer/16316416)), and OpenAI says the first price its shopping research shows may not be the lowest ([OpenAI](https://help.openai.com/en/articles/12911370-using-shopping-research-in-chatgpt)).
+
+A price tracker is built for exactly this job. It already watches millions of products, so the "watch" step is done. You supply the rule.
+
+### 1. Pick your number with AI
+
+The rule is the part you think about. Open the product on [camelcamelcamel](https://camelcamelcamel.com/): paste the Amazon link into its search bar. It shows a chart of past prices. Take a screenshot of the chart, <Term>attach</Term> it in your <Term id="chat-app">AI app</Term>, and ask:
+
+<pre><code>{`This chart shows past prices of a product I want to buy. I'd pay up to $[your budget].
+What price has it dropped to more than once in the last year?
+Suggest a target price that's realistic, not the all-time low. Explain in two lines.`}</code></pre>
+
+Check the number against the chart yourself. AI apps misread charts, and a target price that has never happened means you never get an alert.
+
+### 2. Set the watch
+
+On the camelcamelcamel product page ([its own steps](https://izer.camelcamelcamel.com/support/first_price_watch)):
+
+1. Find the row for the price type you care about. Usually that's Amazon itself.
+2. Enter your target price.
+3. Click **Start Tracking** in the same row and give it your email.
+
+It emails you when the price drops below your number. That's a working watcher: it watches, decides with your rule, and acts by emailing you.
+
+If you'd rather work from the Amazon page itself, the Keepa browser extension adds a chart of past prices under each product and lets you set a watch there ([listing](https://chromewebstore.google.com/detail/keepa-amazon-price-tracke/neebplgakaahbhdphmkckjjcegoiijjo)).
+
+### 3. Decide when the alert comes
+
+When the email arrives, the decision is yours. A quick check before you buy: is it sold by Amazon or a third-party seller, and does the total with shipping still beat your number? If it's a big purchase, paste the alert into your AI app with your budget and ask what to check before buying. Don't paste your Amazon account details or past orders. [What's safe to paste into AI](/ai-guides/never-paste/) has the list.
+
+## Part 2: a watcher on your stocks, with Claude Code
+
+About 45 minutes. You need a paid Claude plan, a Robinhood account with some stocks in it, and a phone. You'll type a few commands; you don't need to know how to code.
+
+This watcher reads your holdings once a day and sends your phone a message if one of them falls more than 5%. It never trades. Here the <Term>agent</Term> (Claude, using tools Robinhood provides) does the watching and checks the rule, and a free alert service does the acting.
+
+### 1. Install Claude Code
+
+Claude Code is Anthropic's tool for building with Claude from your computer. Install it with one command from [Anthropic's setup page](https://code.claude.com/docs/en/setup). On a Mac:
+
+<pre><code>{`curl -fsSL https://claude.ai/install.sh | bash`}</code></pre>
+
+On Windows, in PowerShell:
+
+<pre><code>{`irm https://claude.ai/install.ps1 | iex`}</code></pre>
+
+Then type `claude` and sign in when your browser opens. The free Claude plan doesn't include Claude Code.
+
+### 2. Connect it to Robinhood
+
+Robinhood runs an official connection for AI tools. In your terminal ([Robinhood's steps](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)):
+
+<pre><code>{`claude mcp add robinhood-trading --transport http https://agent.robinhood.com/mcp/trading`}</code></pre>
+
+Then start `claude`, type `/mcp`, pick **robinhood-trading** and sign in to Robinhood in the browser.
+
+Two things to know before you approve it:
+
+- **It can read everything.** Robinhood says a connected agent can read all your Robinhood accounts, including account numbers, positions, balances and your past orders. Don't share screenshots of what it shows you.
+- **Robinhood asks you to open a separate agent account.** An outside agent can only trade in that account, with money you put in it. **Leave it empty.** With nothing in it, the agent has nothing to trade with, and your watcher stays read-only no matter what it's told. Robinhood doesn't offer a read-only switch, so the empty account is the switch.
+
+### 3. Ask it questions first
+
+Before you schedule anything, check that it reads your account correctly. In Claude Code:
+
+<pre><code>{`Read-only: don't place, change or cancel any orders.
+List my stock positions with today's change for each, in percent, since the previous close.`}</code></pre>
+
+Open the Robinhood app and compare. If any number is off, stop here: a watcher built on wrong numbers sends wrong alerts.
+
+### 4. Set up the phone alert
+
+[ntfy](https://ntfy.sh/) sends a message to your phone when a program asks it to. Install the ntfy app and subscribe to a topic. Anyone who knows the topic name can send you messages and read them, so make it long and random, like `watch-k3v9q2m7x`. ntfy says "the topic is essentially a password" ([ntfy docs](https://docs.ntfy.sh/publish/)).
+
+Test it from your terminal, with your topic in place of mine:
+
+<pre><code>{`curl -d "Test from my watcher" ntfy.sh/watch-k3v9q2m7x`}</code></pre>
+
+Your phone should buzz. If it doesn't, check the topic name in the app.
+
+### 5. Schedule it
+
+Claude's desktop app can run a Claude Code task on a schedule ([Anthropic](https://code.claude.com/docs/en/desktop-scheduled-tasks)). Create a daily task for after the market closes, with this prompt:
+
+<pre><code>{`Read-only check. Never place, change or cancel an order, and don't use any trading tool.
+1. Using the robinhood-trading tools, get my stock positions and each one's change since the previous close.
+2. If any position is down more than 5%, run this once, listing each one:
+   curl -d "Down more than 5% today: [symbol and percent for each]" ntfy.sh/watch-k3v9q2m7x
+3. If none is, do nothing.`}</code></pre>
+
+What to know about it:
+
+- **It only runs while the desktop app is open and your computer is awake.** If it sleeps through the time, the task runs once when it wakes, for the most recent missed day ([Anthropic](https://code.claude.com/docs/en/desktop-scheduled-tasks)).
+- **It uses your Claude plan's <Term>usage limit</Term>**, like any other session. Once a day is small.
+- **Read the first week's runs.** Here Claude is checking the rule, not a line of code, so read each run for a week and confirm it alerted when it should have and stayed quiet when it should have.
+- **Claude's cloud scheduled tasks run with your computer off,** but they don't see the connection you added in step 2, and by default they can't reach ntfy. Setting that up is more work; the [docs](https://code.claude.com/docs/en/routines) explain it.
+
+### 6. Turn it off
+
+To stop the watcher, delete the scheduled task. To cut the connection, remove it in Claude Code:
+
+<pre><code>{`claude mcp remove robinhood-trading`}</code></pre>
+
+## Why it shouldn't trade for you
+
+The connection in Part 2 can place real orders. Connecting it to place orders is a few clicks. Making money with it is not.
+
+- **The AI isn't a strategy.** It can read your positions, summarize the news on a holding and explain what happened. It doesn't know which way a price will go. Rules you can test against past prices beat "let the AI decide".
+- **"Trade approvals" off means no one asks you.** Robinhood turns approvals off by default for the account an outside agent trades in. With approvals on, the agent proposes and you place the trade in the app ([Robinhood](https://robinhood.com/us/en/support/articles/trading-with-your-agent/)).
+- **The only limit is the money in that account.** An outside agent trades only in a separate account, using what you deposit there. Robinhood's pages list no daily or per-order cap ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)). Robinhood also says you are responsible for your agent's trades.
+- **Whether options, margin or crypto are permissible for you** is a question for a scholar you trust. This guide doesn't recommend any of them, and it isn't financial advice.
+
+## Why there's no Amazon version of Part 2
+
+Part 2 watches stocks instead of an Amazon price because there's no free, permitted way for a program to read Amazon prices:
+
+- **Amazon's own data service** is only for members of its affiliate program with "at least 10 qualifying sales within the past 30 days" ([Amazon](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction)).
+- **Reading Amazon pages with a program** conflicts with Amazon's Conditions of Use, which bar "robots, or similar data gathering and extraction tools" ([Amazon](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM)).
+- **camelcamelcamel** prohibits automated collection from its site and its emails ([terms](https://camelcamelcamel.com/tos)).
+- **Keepa** sells a data service with an official connection for AI tools ([Keepa](https://keepa.com/api-docs/mcp.html)). It starts at €49 a month and is labeled "for commercial and professional use" ([pricing](https://keepa.com/api/pricing)). If you sell on Amazon, that's the route. For one blender, Part 1 is.
+
+## Write your own watcher
+
+Before you build anything, fill this in for your own idea. If you can't fill in the last two rows, don't connect anything yet.
+
+<div class="guide-wide">
+
+| | Example: a price watcher | Yours |
+| --- | --- | --- |
+| What I'm watching | One blender on Amazon | |
+| Where the number comes from | camelcamelcamel | |
+| How often | Whenever it changes | |
+| The rule | Under $40 | |
+| What happens | An email to me | |
+| What needs my yes first | Buying it | |
+| What it may never do | Buy anything on its own | |
+
+</div>
+
+For a trading idea, the last two rows carry all the weight: "every order needs my yes" and "never more than the money in the agent account".
