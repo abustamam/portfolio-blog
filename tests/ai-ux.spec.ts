@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { TRAINING_OPEN } from './training-flag';
 
 const AI_PAGES = ['/ai-training/', '/ai-quiz/', '/ai-cohort/', '/ai-cohort/prompt/', '/ai-cohort/intake/', '/ai-cohort/waitlist/'];
 
@@ -59,8 +60,10 @@ test.describe('AI pages: letterhead and layout', () => {
     await page.goto('/ai-training/');
     const tops = await page.locator('.training-track').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
+    // The Reserve footers exist only while sign-ups are open.
     const feet = await page.locator('.track-foot').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(feet).size).toBe(1);
+    if (TRAINING_OPEN) expect(new Set(feet).size).toBe(1);
+    else expect(feet).toEqual([]);
   });
 
   test('cohort home: pre-work ticks persist on the device', async ({ page }) => {

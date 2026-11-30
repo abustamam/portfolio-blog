@@ -5,6 +5,7 @@ import { EXAMPLE_CARDS, TIME_SAVED_FIGURE, cardText, toPresets, visibleCardIds }
 import { FIELDS } from '../src/utils/startHere';
 import { PROMPT_FIELDS } from '../src/utils/promptBuilder';
 import { GUIDE_STORE_KEY } from '../src/utils/guideStore';
+import { TRAINING_OPEN } from './training-flag';
 
 // "One weekly task, by profession" (#78). Run after `bun run build`: the page
 // tests read dist/ through the preview server.
@@ -110,7 +111,9 @@ test.describe('example cards: built page', () => {
   });
 
   test('the call-to-action line makes no promise about working without me', () => {
-    expect(text).toContain('In the hands-on training I work through one task from your own week with you.');
+    // While sign-ups are closed, GuideCta shows its closed line instead of the guide's ctaLine.
+    if (TRAINING_OPEN) expect(text).toContain('In the hands-on training I work through one task from your own week with you.');
+    else expect(text).toContain('The hands-on training is closed while I rework it.');
     expect(text).not.toContain('until you can do it without me');
   });
 

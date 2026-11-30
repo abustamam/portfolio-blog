@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { GUIDE_STORE_KEY, createGuideStore, parseGuideStore, type StorageLike } from '../src/utils/guideStore';
+import { TRAINING_OPEN } from './training-flag';
 
 // Covers every guide found in dist/ai-guides/, so a new guide is tested with
 // no edit here. Run after `bun run build`.
@@ -81,6 +82,11 @@ test.describe('free AI guides: pages', () => {
       const cta = page.locator('[data-guide-cta]');
       await expect(cta).toHaveCount(1);
       await expect(cta.locator('a').first()).toHaveAttribute('href', '/ai-quiz/');
+      if (!TRAINING_OPEN) {
+        // Sign-ups closed: no guide pitches the training as running.
+        await expect(cta.locator('.guide-cta__line')).toContainText('closed while I rework it');
+        await expect(cta).not.toContainText(/In the hands-on training|Find your track|See the hands-on training/);
+      }
       await expect(cta.locator('a[href="/ai-training/"]')).toHaveCount(1);
 
       const more = page.locator('[data-more-guides]');

@@ -2,12 +2,14 @@
 title: "I'm Running a Small, Hands-On AI Cohort"
 description: "Bring one real task, leave with AI handling it and a way to check its work. A small online AI cohort, up to 8 people per track. Take the quiz to find your track."
 pubDate: '2026-11-22'
-updatedDate: '2026-11-26'
+updatedDate: '2026-11-30'
 dek: "Not a course about AI. A few sessions where you point AI at your actual work and leave with something that runs."
 tag: "AI"
 audience: "general"
 kind: "Announcement"
 ---
+
+**Update, November 30, 2026:** Sign-ups are closed while I rework the training. The [free guides](/ai-guides/) stay free, and the [quiz](/ai-quiz) still works. The rest of this post is as I wrote it in November.
 
 A few people in my community have asked me some version of the same question: *can you just teach us this stuff?*
 
@@ -17,7 +19,7 @@ So I'm running a small, hands-on AI cohort. The [quiz](/ai-quiz) tells me who's 
 
 **[Take the quiz →](/ai-quiz)** It's ten questions and takes about four minutes.
 
-Already know which track you want? **[Reserve a seat →](/ai-training/)** Reserving is open now: a $25 deposit, fully refundable, holds your place, and Everyday AI is confirmed to start Monday, January 11, 2027.
+Want to see what each track covers? **[See the training →](/ai-training/)** Sign-ups are closed for now.
 
 ---
 
@@ -57,13 +59,13 @@ The quiz points you to a track. It measures what you actually do with AI, not ho
 
 People have asked both. It's online, on Google Meet, in the evening (6:30–8:00pm Pacific).
 
-Everyday AI is $79, Connect is $99 and Build is $149. You hold a seat with a $25 deposit that counts toward the price and is fully refundable. Everyday AI is confirmed: it runs Mondays, January 11 – February 1, 2027, and the last day to join is Monday, December 21. Connect and Build launch once 5 people reserve them. The first to reach 5 by Sunday, January 31 takes the slot after Ramadan (late March 2027). If the other reaches 5 too, it takes May 2027. The full details are on the [training page](/ai-training/).
+I'm not selling seats right now, so there is no price to quote. If that changes, the [training page](/ai-training/) will say so first.
 
 ---
 
 ## Take the quiz
 
-It takes about four minutes, and you get a result at the end: your track, what it covers, and what you'd build, based on the task you tell me you want back. The quiz doesn't ask for your name or contact details. On the result screen you can reserve a seat, or leave an email or WhatsApp number if you'd rather hear from me later.
+It takes about four minutes, and you get a result at the end: your track, what it covers, and what you'd build, based on the task you tell me you want back. The quiz doesn't ask for your name or contact details. On the result screen you can leave an email or WhatsApp number if you'd like to hear from me when the training reopens.
 
 Not ready for a quiz? The [free guides](/ai-guides/) cover the same habits in a few minutes each, starting with [what's safe to paste](/ai-guides/never-paste/) and [the five-part prompt](/ai-guides/prompt/).
 

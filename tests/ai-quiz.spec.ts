@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TRAINING_OPEN } from './training-flag';
 import { test, expect, type Page } from '@playwright/test';
 import {
   OFFER_NAMES,
@@ -165,12 +166,15 @@ test.describe('AI quiz', () => {
   });
 
   test('a beginner who wants help with email lands on Connect, with its price and the spring slot', async ({ page }) => {
-    // What /ai-training/ says about Connect is what the result must repeat.
-    await page.goto('/ai-training/');
-    const price = (await page.locator('#connect .track-price').innerText()).trim();
-    const slot = (await page.locator('.training-slots li strong').nth(1).innerText()).trim();
-    expect(price).toMatch(/^\$\d+$/);
-    expect(slot).toContain('After Ramadan');
+    let price = '';
+    if (TRAINING_OPEN) {
+      // What /ai-training/ says about Connect is what the result must repeat.
+      await page.goto('/ai-training/');
+      price = (await page.locator('#connect .track-price').innerText()).trim();
+      const slot = (await page.locator('.training-slots li strong').nth(1).innerText()).trim();
+      expect(price).toMatch(/^\$\d+$/);
+      expect(slot).toContain('After Ramadan');
+    }
 
     await page.goto('/ai-quiz');
     await page.evaluate(() => {
@@ -186,15 +190,23 @@ test.describe('AI quiz', () => {
     await expect(page.locator('.track-glyph[data-glyph="connect"]')).toBeVisible();
     await expect(page.locator('.track-glyph[data-glyph="everyday"]')).toBeHidden();
     await expect(page.locator('.track-glyph[data-glyph="build"]')).toBeHidden();
-    // Price, deposit and dates for this track only.
-    const offer = page.locator('[data-result-offer]:visible');
-    await expect(offer).toHaveCount(1);
-    await expect(offer).toHaveAttribute('data-result-offer', 'connect');
-    await expect(offer).toContainText(price);
-    await expect(offer).toContainText('$25');
-    await expect(offer).toContainText('late March 2027');
-    await expect(offer).toContainText('Sunday, January 31');
-    await expect(offer).not.toContainText('December 21');
+    if (TRAINING_OPEN) {
+      // Price, deposit and dates for this track only.
+      const offer = page.locator('[data-result-offer]:visible');
+      await expect(offer).toHaveCount(1);
+      await expect(offer).toHaveAttribute('data-result-offer', 'connect');
+      await expect(offer).toContainText(price);
+      await expect(offer).toContainText('$25');
+      await expect(offer).toContainText('late March 2027');
+      await expect(offer).toContainText('Sunday, January 31');
+      await expect(offer).not.toContainText('December 21');
+    } else {
+      // Sign-ups closed: no price block, and the link only says what the track covers.
+      await expect(page.locator('[data-result-offer]')).toHaveCount(0);
+      await expect(page.locator('#result-reserve')).toHaveText('See what Connect covers →');
+      const text = await result.innerText();
+      expect(text).not.toMatch(/reserve your seat|price and dates|\$25|\$99|December 21|January 31|Ramadan/i);
+    }
   });
 
   test('routes on what the person wants, and falls back on what they already do', () => {
@@ -270,8 +282,14 @@ test.describe('AI quiz', () => {
 
     const notify = page.locator('#result-notify');
     await expect(notify).toBeVisible();
-    await expect(notify).toContainText('Build');
-    await expect(notify).not.toContainText('opens');
+    if (TRAINING_OPEN) {
+      await expect(notify).toContainText('Build');
+      await expect(notify).not.toContainText('opens');
+    } else {
+      await expect(notify.locator('.font-serif').first()).toHaveText('Want to hear when the training reopens?');
+      await expect(notify.locator('[data-notify-promise]')).toContainText('one message when the training reopens');
+      await expect(notify).not.toContainText(/reserve|next .* cohort has dates/i);
+    }
     await expect(page.locator('#result-whatsapp')).toHaveAttribute('href', '/api/ai-quiz/whatsapp');
     await expect(page.locator('#result-whatsapp')).toHaveAttribute('target', '_blank');
     await notify.getByRole('button', { name: 'Tell me' }).click();
@@ -282,6 +300,7 @@ test.describe('AI quiz', () => {
     await page.locator('#result-notify-contact').fill('test@example.com');
     await notify.getByRole('button', { name: 'Tell me' }).click();
     await expect(page.locator('#result-notify-status')).toContainText('Thank you');
+    if (!TRAINING_OPEN) await expect(page.locator('#result-notify-status')).toContainText('training reopens');
     await expect(page.locator('#result-notify-contact')).toBeHidden();
     expect(notifyBody).toEqual({ name: 'Test Person', contact: 'test@example.com', source: 'quiz:build', website: '' });
   });

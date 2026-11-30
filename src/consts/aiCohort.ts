@@ -84,7 +84,8 @@ export const SESSIONS: CohortSession[] = [
 ];
 
 
-// Everyday AI is confirmed: it runs on these dates whatever the headcount.
+// The Everyday AI run that was confirmed before sign-ups closed (2026-11-30). Kept so flipping
+// TRAINING.open back to true restores the page. The two people already enrolled are handled one to one.
 const EVERYDAY_RUN = {
   when: 'Mondays, January 11 – February 1, 2027',
   joinBy: 'Monday, December 21',
@@ -92,13 +93,18 @@ const EVERYDAY_RUN = {
 } as const;
 
 // The public /ai-training/ page: three tracks, each reserved with a $25
-// deposit. Everyday AI (the `confirmed` track) is already on the calendar and
-// takes the first slot. Connect and Build launch at `launchAt` deposits and
+// deposit while `open` is true. Everyday AI (the `confirmed` track) was on the
+// calendar and took the first slot. Connect and Build launch at `launchAt` deposits and
 // compete for the slot after Ramadan: the first to reach `launchAt` by
 // `launchBy` takes it, and if both do, the other takes May 2027. Tracks never
 // run at the same time. Live counts come from GET TRACKS_ENDPOINT (the
 // ai-quiz-intake service reads Stripe; see docs/ai-quiz-setup.md).
 export const TRAINING = {
+  /**
+   * Sign-ups closed 2026-11-30 while the training is reworked. Flip to `true` to restore the
+   * sales page (Reserve buttons, deposit links, dates, live counters) everywhere.
+   */
+  open: false,
   deposit: '$25',
   launchAt: 5,
   /** Connect and Build need `launchAt` reservations by this date to take the spring slot. */

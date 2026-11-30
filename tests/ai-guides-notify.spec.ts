@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
+import { TRAINING_OPEN } from './training-flag';
 
 // "Tell me when the next cohort opens" on the guides hub and under every
 // guide (#108). Run after `bun run build`: the pages come from dist/.
@@ -30,12 +31,20 @@ test.describe('guides: tell me when the next cohort opens', () => {
       await expect(form(page)).toHaveCount(1);
       await expect(form(page)).toHaveAttribute('data-source', source);
       await expect(form(page)).toHaveAttribute('data-endpoint', '/api/ai-quiz/waitlist');
-      // Reserving is open now, so the form must not read as if nothing is on sale yet.
-      await expect(form(page).locator('.notify__title')).toHaveText('Not ready to reserve?');
-      await expect(form(page).locator('[data-notify-open]')).toContainText('Reserving is open now');
-      await expect(form(page).locator('[data-notify-open] a')).toHaveAttribute('href', '/ai-training/#tracks');
-      await expect(form(page)).not.toContainText('next cohort opens');
-      await expect(form(page).locator('[data-notify-promise]')).toContainText('one message when the next cohort has dates');
+      if (TRAINING_OPEN) {
+        // Reserving is open, so the form must not read as if nothing is on sale yet.
+        await expect(form(page).locator('.notify__title')).toHaveText('Not ready to reserve?');
+        await expect(form(page).locator('[data-notify-open]')).toContainText('Reserving is open now');
+        await expect(form(page).locator('[data-notify-open] a')).toHaveAttribute('href', '/ai-training/#tracks');
+        await expect(form(page)).not.toContainText('next cohort opens');
+        await expect(form(page).locator('[data-notify-promise]')).toContainText('one message when the next cohort has dates');
+      } else {
+        // Sign-ups closed: ask to hear when the training reopens, and sell nothing.
+        await expect(form(page).locator('.notify__title')).toHaveText('Want to hear when the training reopens?');
+        await expect(form(page).locator('[data-notify-open]')).toHaveCount(0);
+        await expect(form(page)).not.toContainText(/Reserving is open|Everyday AI is confirmed|December 21/);
+        await expect(form(page).locator('[data-notify-promise]')).toContainText('one message when it reopens');
+      }
       // One field: no name, no track.
       await expect(form(page).locator('input:not([name="website"]), textarea, select')).toHaveCount(1);
     });
@@ -63,7 +72,9 @@ test.describe('guides: tell me when the next cohort opens', () => {
     await form(page).locator('input[name="contact"]').fill('  reader@example.com ');
     await form(page).getByRole('button', { name: 'Tell me' }).click();
     await expect(form(page).locator('[data-notify-status]')).toHaveText(
-      "Thank you. I'll message you once when the next cohort has dates.",
+      TRAINING_OPEN
+        ? "Thank you. I'll message you once when the next cohort has dates."
+        : "Thank you. I'll message you once when the training reopens.",
     );
     await expect(form(page).locator('input[name="contact"]')).toBeHidden();
     expect(body).toEqual({ contact: 'reader@example.com', source: 'guide:prompt', website: '' });

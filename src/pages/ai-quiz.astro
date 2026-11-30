@@ -331,7 +331,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       </p>
 
       <!-- One per track, rendered hidden; the script shows the recommended track's. -->
-      {OFFERS.map((t) => (
+      {TRAINING.open && OFFERS.map((t) => (
         <div class="result-offer mb-6" data-result-offer={t.id} hidden>
           <div class="font-mono text-12 text-faint tracking-caps uppercase mb-3">price and dates</div>
           <p class="font-serif text-base leading-[1.6] text-ink m-0 mb-2">
@@ -348,15 +348,21 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       ))}
 
       <p class="m-0 mb-8">
-        <a id="result-reserve" href="/ai-training/#tracks" class="cohort-cta">See the tracks and reserve your seat →</a>
+        <a id="result-reserve" href="/ai-training/#tracks" class="cohort-cta" data-sales={TRAINING.open ? 'true' : 'false'}>{TRAINING.open ? 'See the tracks and reserve your seat →' : 'See what the training covers →'}</a>
       </p>
 
       <!-- Asked here, after the result, not inside the quiz: by now people know what they'd be signing up for. -->
       <form id="result-notify" method="post" class="ai-card p-5 sm:p-6 mb-8 grid gap-3" novalidate data-endpoint={notifyEndpoint} aria-labelledby="result-notify-title">
-        <h2 id="result-notify-title" class="font-serif text-xl font-medium text-ink m-0">Not ready to reserve?</h2>
+        <h2 id="result-notify-title" class="font-serif text-xl font-medium text-ink m-0">{TRAINING.open ? 'Not ready to reserve?' : 'Want to hear when the training reopens?'}</h2>
         <p class="font-serif text-base leading-[1.6] text-mute m-0" data-notify-promise>
-          Leave your email or WhatsApp number and I'll send you one message when the next
-          <span id="result-notify-track">training</span> cohort has dates. Nothing else.
+          {TRAINING.open ? (
+            <>
+              Leave your email or WhatsApp number and I'll send you one message when the next
+              <span id="result-notify-track">training</span> cohort has dates. Nothing else.
+            </>
+          ) : (
+            <>Leave your email or WhatsApp number and I'll send you one message when the training reopens. Nothing else.</>
+          )}
         </p>
         <div class="grid gap-2 [&[hidden]]:hidden" data-notify-fields>
           <label class="sr-only" for="result-notify-name">Your name (optional)</label>
@@ -566,12 +572,14 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     // The result names one /ai-training/ track: link to it, and show its price and dates.
     const reserve = document.getElementById('result-reserve') as HTMLAnchorElement;
     reserve.href = `/ai-training/#${result.recommend}`;
-    reserve.textContent = `See ${t.name} and reserve your seat →`;
+    reserve.textContent =
+      reserve.dataset.sales === 'true' ? `See ${t.name} and reserve your seat →` : `See what ${t.name} covers →`;
     for (const el of document.querySelectorAll<HTMLElement>('[data-result-offer]')) {
       el.hidden = el.dataset.resultOffer !== result.recommend;
     }
     document.getElementById('result-privacy')!.hidden = !(result.privacyGap && result.track !== 'foundations');
-    document.getElementById('result-notify-track')!.textContent = t.name;
+    const notifyTrack = document.getElementById('result-notify-track'); // only rendered while sign-ups are open
+    if (notifyTrack) notifyTrack.textContent = t.name;
     // Tagged with the recommended track, so a sign-up says which cohort to message them about.
     notify.dataset.source = `quiz:${result.recommend}`;
 
@@ -653,7 +661,12 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
       notifyFields.hidden = true;
-      say("Thank you. I'll message you once when it opens.", 'ok');
+      say(
+        document.getElementById('result-reserve')?.dataset.sales === 'true'
+          ? "Thank you. I'll message you once when it opens."
+          : "Thank you. I'll message you once when the training reopens.",
+        'ok',
+      );
     } catch (err) {
       console.error('quiz notify sign-up failed', err);
       say("That didn't send. Check your connection and try again.", 'error');
