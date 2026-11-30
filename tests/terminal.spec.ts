@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
-async function clearTerminalState(page) {
+async function clearTerminalState(page: Page) {
   await page.evaluate(() => {
     localStorage.removeItem('terminal:open');
     localStorage.removeItem('terminal:cwd');

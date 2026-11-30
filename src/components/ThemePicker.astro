@@ -94,26 +94,26 @@
       const suffix = document.createElement('span');
       suffix.className = 'hidden sm:inline';
       suffix.textContent = ` · ${color}`;
-      label.replaceChildren(`${icon} ${brightness}`, suffix);
+      label!.replaceChildren(`${icon} ${brightness}`, suffix);
 
-      root.querySelectorAll<HTMLElement>('[data-brightness]').forEach(opt => {
+      root!.querySelectorAll<HTMLElement>('[data-brightness]').forEach(opt => {
         const check = opt.querySelector<HTMLElement>('.theme-picker-check');
         if (check) check.style.opacity = opt.dataset.brightness === brightness ? '1' : '0';
       });
-      root.querySelectorAll<HTMLElement>('[data-color]').forEach(opt => {
+      root!.querySelectorAll<HTMLElement>('[data-color]').forEach(opt => {
         const check = opt.querySelector<HTMLElement>('.theme-picker-check');
         if (check) check.style.opacity = opt.dataset.color === color ? '1' : '0';
       });
     }
 
     function open() {
-      popover.removeAttribute('hidden');
-      btn.setAttribute('aria-expanded', 'true');
+      popover!.removeAttribute('hidden');
+      btn!.setAttribute('aria-expanded', 'true');
       syncUI();
     }
     function close() {
-      popover.setAttribute('hidden', '');
-      btn.setAttribute('aria-expanded', 'false');
+      popover!.setAttribute('hidden', '');
+      btn!.setAttribute('aria-expanded', 'false');
     }
 
     btn.addEventListener('click', () => {

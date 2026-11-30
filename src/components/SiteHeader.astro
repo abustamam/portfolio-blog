@@ -103,37 +103,37 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
     const panel = document.getElementById('site-nav-panel');
     const backdrop = document.getElementById('site-nav-backdrop');
     const closeBtn = document.querySelector('.site-nav-panel__close');
-    const navInput = document.getElementById('nav-search-input');
-    const mainSearch = document.getElementById('search-input');
+    const navInput = document.getElementById('nav-search-input') as HTMLInputElement | null;
+    const mainSearch = document.getElementById('search-input') as HTMLInputElement | null;
     if (!btn || !panel || !backdrop) return;
 
     function focusables() {
       return Array.from(
-        panel.querySelectorAll(
+        panel!.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
       );
     }
 
     function openNav() {
-      btn.setAttribute('aria-expanded', 'true');
-      backdrop.removeAttribute('hidden');
-      panel.removeAttribute('hidden');
+      btn!.setAttribute('aria-expanded', 'true');
+      backdrop!.removeAttribute('hidden');
+      panel!.removeAttribute('hidden');
       document.documentElement.classList.add('nav-open');
       const first = focusables()[0];
       if (first) first.focus();
     }
 
     function closeNav() {
-      btn.setAttribute('aria-expanded', 'false');
-      backdrop.setAttribute('hidden', '');
-      panel.setAttribute('hidden', '');
+      btn!.setAttribute('aria-expanded', 'false');
+      backdrop!.setAttribute('hidden', '');
+      panel!.setAttribute('hidden', '');
       document.documentElement.classList.remove('nav-open');
-      btn.focus();
+      btn!.focus();
     }
 
     function isOpen() {
-      return btn.getAttribute('aria-expanded') === 'true';
+      return btn!.getAttribute('aria-expanded') === 'true';
     }
 
     btn.addEventListener('click', () => {
