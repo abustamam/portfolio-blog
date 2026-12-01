@@ -6,6 +6,8 @@ import { defineConfig } from 'astro/config';
 
 import tailwindcss from '@tailwindcss/vite';
 
+import remarkSmartypantsHeadings from './src/plugins/remark-smartypants-headings.mjs';
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://bustamam.tech',
@@ -20,6 +22,9 @@ export default defineConfig({
     }),
   ],
   markdown: {
+    // Replaced by remarkSmartypantsHeadings (see the plugin for why).
+    smartypants: false,
+    remarkPlugins: [remarkSmartypantsHeadings],
     shikiConfig: {
       themes: {
         light: 'github-light',

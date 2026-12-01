@@ -155,7 +155,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
 ---
 
 <BaseLayout
-  title="AI training quiz — Rasheed Bustamam"
+  title="Which AI track fits you? — Rasheed Bustamam"
   description="Ten short questions to find the right track for a small, hands-on AI cohort, online."
   chromePath="/ai-quiz"
   chrome="letterhead"
@@ -177,7 +177,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     </header>
 
     <noscript>
-      <p class="quiz-status" data-state="warn">This quiz needs JavaScript. If you can't turn it on, email admin@bustamam.tech and I'll send the questions.</p>
+      <p class="quiz-status" data-state="warn">This page needs JavaScript. If you can't turn it on, email admin@bustamam.tech and I'll send the questions.</p>
     </noscript>
 
     <form id="ai-quiz" method="post" class="quiz" data-rise style="--i:3" novalidate data-endpoint={AI_QUIZ_ENDPOINT}>
@@ -294,12 +294,29 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
         <input type="text" name="website" tabindex="-1" autocomplete="off" class="quiz-trap" aria-hidden="true" />
       </fieldset>
 
+      <!-- Not a question: an optional ask, right before the result, with a skip as big as the send.
+           The result screen asks again (#result-notify) for anyone who skips here. -->
+      <fieldset class="quiz-step" data-step="contact">
+        <legend class="quiz-legend">Want me to follow up?</legend>
+        <p class="font-serif text-base leading-[1.6] text-ink m-0 mb-4">
+          Leave your email or WhatsApp number and I'll message you about the task you described, and once when the
+          training reopens. Nothing else, and it's optional: your result is on the next screen either way.
+        </p>
+        <div class="grid gap-2">
+          <label class="sr-only" for="quiz-contact-name">Your name (optional)</label>
+          <input id="quiz-contact-name" type="text" name="name" autocomplete="name" placeholder="Name (optional)" class="quiz-input" maxlength={WAITLIST_LIMITS.name} />
+          <label class="sr-only" for="quiz-contact">Your email or WhatsApp number</label>
+          <input id="quiz-contact" type="text" name="contact" autocomplete="email" inputmode="email" placeholder="Email or WhatsApp number" class="quiz-input" maxlength={WAITLIST_LIMITS.contact} />
+        </div>
+      </fieldset>
+
       <p id="quiz-error" class="quiz-error" role="alert" hidden></p>
 
       <div class="quiz-nav">
         <button type="button" id="quiz-back" class="quiz-btn quiz-btn-ghost" hidden>Back</button>
         <button type="button" id="quiz-next" class="quiz-btn">Next</button>
-        <button type="submit" id="quiz-submit" class="quiz-btn" hidden>See my track</button>
+        <button type="submit" id="quiz-submit" class="quiz-btn" hidden>Send and show my result</button>
+        <button type="button" id="quiz-skip" class="quiz-btn quiz-btn-ghost quiz-skip" hidden>No thanks, show my result</button>
       </div>
     </form>
 
@@ -351,7 +368,14 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
         <a id="result-reserve" href="/ai-training/#tracks" class="cohort-cta" data-sales={TRAINING.open ? 'true' : 'false'}>{TRAINING.open ? 'See the tracks and reserve your seat →' : 'See what the training covers →'}</a>
       </p>
 
-      <!-- Asked here, after the result, not inside the quiz: by now people know what they'd be signing up for. -->
+      <!-- Shown instead of the form below when the last quiz step already has their contact. -->
+      <div id="result-contact-thanks" class="ai-card p-5 sm:p-6 mb-8" hidden>
+        <p class="font-serif text-base leading-[1.6] text-ink m-0">
+          Thanks for leaving your contact. I'll message you at <strong id="result-contact-echo"></strong> about your task.
+        </p>
+      </div>
+
+      <!-- Asked again here for people who skipped the last quiz step: by now they know what they'd be signing up for. -->
       <form id="result-notify" method="post" class="ai-card p-5 sm:p-6 mb-8 grid gap-3" novalidate data-endpoint={notifyEndpoint} aria-labelledby="result-notify-title">
         <h2 id="result-notify-title" class="font-serif text-xl font-medium text-ink m-0">{TRAINING.open ? 'Not ready to reserve?' : 'Want to hear when the training reopens?'}</h2>
         <p class="font-serif text-base leading-[1.6] text-mute m-0" data-notify-promise>
@@ -408,6 +432,11 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
 </BaseLayout>
 
 <style>
+  /* The skip gets its own full-width row under Back / Send, as big as the send. */
+  .quiz-nav { flex-wrap: wrap; }
+  .quiz-skip { flex: 1 0 100%; }
+  /* Two rows of buttons would sit on top of the contact fields on a phone, so the last step's nav scrolls with the page. */
+  #ai-quiz[data-last] .quiz-nav { position: static; }
   .quiz-guides { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .75rem; }
   .quiz-guides li[hidden] { display: none; }
   .quiz-guide {
@@ -432,6 +461,11 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
   const bar = document.getElementById('quiz-bar')!;
   const seal = document.getElementById('quiz-seal')!;
   const error = document.getElementById('quiz-error')!;
+  const skip = document.getElementById('quiz-skip') as HTMLButtonElement;
+  const contactInput = document.getElementById('quiz-contact') as HTMLInputElement;
+  const nameInput = document.getElementById('quiz-contact-name') as HTMLInputElement;
+  // The contact step is last and is not counted as a question.
+  const questions = steps.filter((s) => s.dataset.step !== 'contact').length;
   let current = 0;
   let lastPayload: Record<string, unknown> | null = null;
 
@@ -439,13 +473,17 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
 
   function show(i: number) {
     current = i;
+    const last = i === steps.length - 1;
     steps.forEach((s, j) => (s.hidden = j !== i));
     back.hidden = i === 0;
-    next.hidden = i === steps.length - 1;
-    submit.hidden = i !== steps.length - 1;
-    label.textContent = `question ${i + 1} of ${steps.length}`;
-    bar.style.width = `${((i + 1) / steps.length) * 100}%`;
-    seal.style.setProperty('--p', String((i + 1) / steps.length));
+    next.hidden = last;
+    submit.hidden = !last;
+    skip.hidden = !last;
+    form.toggleAttribute('data-last', last);
+    const done = Math.min(i + 1, questions);
+    label.textContent = i < questions ? `question ${i + 1} of ${questions}` : 'done: your result is next';
+    bar.style.width = `${(done / questions) * 100}%`;
+    seal.style.setProperty('--p', String(done / questions));
     error.hidden = true;
   }
 
@@ -484,6 +522,8 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       payer: one('payer'),
       followUp: many('followUp'),
       website: one('website'),
+      // Only sent when given: the service stores an empty contact as "no contact".
+      ...(one('contact').trim() ? { name: one('name').trim(), contact: one('contact').trim() } : {}),
     };
   }
 
@@ -582,6 +622,11 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     if (notifyTrack) notifyTrack.textContent = t.name;
     // Tagged with the recommended track, so a sign-up says which cohort to message them about.
     notify.dataset.source = `quiz:${result.recommend}`;
+    // Contact already given in the quiz: thank them instead of asking twice.
+    const given = typeof a.contact === 'string' ? a.contact : '';
+    notify.hidden = !!given;
+    document.getElementById('result-contact-thanks')!.hidden = !given;
+    document.getElementById('result-contact-echo')!.textContent = given;
 
     // Show the suggested guides, in suggestion order.
     const guideList = document.getElementById('result-guide-list')!;
@@ -622,7 +667,23 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
   back.addEventListener('click', () => show(current - 1));
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (requireStep()) showResult();
+    // Enter in an earlier step submits the form: treat it as Next.
+    if (current < steps.length - 1) {
+      if (requireStep()) show(current + 1);
+      return;
+    }
+    if (!contactInput.value.trim()) {
+      error.textContent = 'Add your email or WhatsApp number, or choose "No thanks" below.';
+      error.hidden = false;
+      contactInput.focus();
+      return;
+    }
+    showResult();
+  });
+  skip.addEventListener('click', () => {
+    contactInput.value = '';
+    nameInput.value = '';
+    showResult();
   });
   retry.addEventListener('click', () => lastPayload && send(lastPayload));
 

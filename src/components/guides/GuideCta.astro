@@ -16,7 +16,7 @@ interface Props {
 const DEFAULT_LINE =
   'This guide explains the habit. In the hands-on training we practice it on a task from your own week.';
 const CLOSED_LINE =
-  "Try it on a task from your own week. The quiz suggests which guides to read next. The hands-on training is closed while I rework it.";
+  "Try it on a task from your own week. The track finder suggests which guides to read next. The hands-on training is closed while I rework it.";
 const open = TRAINING.open;
 const line = open ? (Astro.props.line ?? DEFAULT_LINE) : CLOSED_LINE;
 ---
@@ -25,7 +25,7 @@ const line = open ? (Astro.props.line ?? DEFAULT_LINE) : CLOSED_LINE;
   <div>
     <p class="guide-cta__line">{line}</p>
     <div class="guide-cta__links">
-      <a class="cohort-cta" href="/ai-quiz/">{open ? 'Find your track: take the quiz' : 'Take the 4-minute quiz'}</a>
+      <a class="cohort-cta" href="/ai-quiz/">{open ? 'Find your track' : 'See which track fits you (4 minutes)'}</a>
       <a class="ai-link" href="/ai-training/">{open ? 'See the hands-on training →' : 'What the training covers →'}</a>
     </div>
     <div class="guide-cta__notify">

@@ -57,7 +57,20 @@ const next = (page: Page) => page.locator('#quiz-next').click();
 const skillRows = (page: Page) =>
   page.locator('#result-skills li').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.points));
 
-async function complete(page: Page, p: Path) {
+// The last step asks for contact. Skip it unless a contact is given.
+async function complete(page: Page, p: Path, contact?: { name?: string; contact: string }) {
+  await answerAll(page, p);
+  if (contact) {
+    if (contact.name) await page.locator('#quiz-contact-name').fill(contact.name);
+    await page.locator('#quiz-contact').fill(contact.contact);
+    await page.locator('#quiz-submit').click();
+  } else {
+    await page.getByRole('button', { name: 'No thanks, show my result' }).click();
+  }
+}
+
+// Every question answered; stops on the contact step.
+async function answerAll(page: Page, p: Path) {
   await pick(page, 'frequency', p.frequency);
   await next(page);
   for (const t of p.tools) await pick(page, 'tools', t);
@@ -80,7 +93,7 @@ async function complete(page: Page, p: Path) {
   await pick(page, 'payer', 'organization');
   await pick(page, 'followUp', 'team-workshop');
   await pick(page, 'followUp', 'done-for-you');
-  await page.locator('#quiz-submit').click();
+  await next(page);
 }
 
 test.describe('AI quiz', () => {
@@ -262,7 +275,54 @@ test.describe('AI quiz', () => {
     expect(scoreQuiz(mixed).score).toBe(8);
   });
 
-  test('asks for contact on the result screen, not in the quiz, and tags it with the track', async ({ page }) => {
+  test('the last step asks for contact, with a skip as big as the send', async ({ page }) => {
+    await page.goto('/ai-quiz');
+    await page.evaluate(() => {
+      document.getElementById('ai-quiz')!.dataset.endpoint = '';
+    });
+    await expect(page.locator('#ai-quiz .quiz-step')).toHaveCount(11);
+    await answerAll(page, beginner);
+    // Not counted as a question: the counter still says ten, and the bar is full.
+    await expect(page.locator('#quiz-step-label')).toHaveText('done: your result is next');
+    await expect(page.locator('#quiz-next')).toBeHidden();
+    const send = page.locator('#quiz-submit');
+    const skip = page.locator('#quiz-skip');
+    await expect(send).toHaveText('Send and show my result');
+    await expect(skip).toHaveText('No thanks, show my result');
+    const height = async (l: typeof send) => (await l.boundingBox())!.height;
+    expect(await height(skip)).toBeGreaterThanOrEqual(await height(send));
+    // Send with nothing filled in points at the skip instead of showing the result.
+    await send.click();
+    await expect(page.locator('#quiz-error')).toContainText('No thanks');
+    await expect(page.locator('#quiz-result')).toBeHidden();
+    // Back from the contact step returns to logistics.
+    await page.locator('#quiz-back').click();
+    await expect(page.locator('#quiz-step-label')).toHaveText('question 10 of 10');
+  });
+
+  test('contact left in the quiz goes with the answers, and the result thanks them instead of asking again', async ({ page }) => {
+    let quizBody: Record<string, unknown> | null = null;
+    let notifyCalls = 0;
+    const ok = { status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) };
+    await page.route('**/api/ai-quiz', async (route) => {
+      quizBody = JSON.parse(route.request().postData() ?? '{}');
+      await route.fulfill(ok);
+    });
+    await page.route('**/api/ai-quiz/waitlist', async (route) => {
+      notifyCalls++;
+      await route.fulfill(ok);
+    });
+    await page.goto('/ai-quiz');
+    await complete(page, builder, { name: 'Test Person', contact: ' test@example.com ' });
+    await expect(page.locator('#result-status')).toContainText('answers were sent');
+    expect(quizBody).toMatchObject({ name: 'Test Person', contact: 'test@example.com', recommend: 'build' });
+    await expect(page.locator('#result-notify')).toBeHidden();
+    await expect(page.locator('#result-contact-thanks')).toBeVisible();
+    await expect(page.locator('#result-contact-echo')).toHaveText('test@example.com');
+    expect(notifyCalls).toBe(0);
+  });
+
+  test('skipping the contact step still asks on the result screen, and tags it with the track', async ({ page }) => {
     let quizBody: Record<string, unknown> | null = null;
     let notifyBody: Record<string, unknown> | null = null;
     const ok = { status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) };
@@ -275,10 +335,11 @@ test.describe('AI quiz', () => {
       await route.fulfill(ok);
     });
     await page.goto('/ai-quiz');
-    await expect(page.locator('#ai-quiz input[name="contact"], #ai-quiz input[name="name"]')).toHaveCount(0);
     await complete(page, builder);
     await expect(page.locator('#result-status')).toContainText('answers were sent');
     expect(quizBody).not.toHaveProperty('contact');
+    expect(quizBody).not.toHaveProperty('name');
+    await expect(page.locator('#result-contact-thanks')).toBeHidden();
 
     const notify = page.locator('#result-notify');
     await expect(notify).toBeVisible();

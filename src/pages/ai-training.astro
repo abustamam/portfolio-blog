@@ -66,13 +66,13 @@ const description = open
           {open ? (
             <p class="training-actions" data-rise style="--i:3">
               <a class="cohort-cta" href="#tracks">See the tracks</a>
-              <a class="ai-link" href="/ai-quiz/">Not sure? Take the 4-minute quiz →</a>
+              <a class="ai-link" href="/ai-quiz/">Not sure? Find your track in 4 minutes →</a>
               <a class="ai-link" href="/ai-guides/">Free guides →</a>
             </p>
           ) : (
             <p class="training-actions" data-rise style="--i:3">
               <a class="cohort-cta" href="/ai-guides/">Read the free guides</a>
-              <a class="ai-link" href="/ai-quiz/">Take the 4-minute quiz →</a>
+              <a class="ai-link" href="/ai-quiz/">See which track fits you (4 minutes) →</a>
             </p>
           )}
           {open && (
@@ -140,7 +140,7 @@ const description = open
       <h2 class="ai-h2" id="tracks">Pick your track</h2>
       <p class="ai-sub">
         Each is four sessions of {TRAINING.sessionLength}. Not sure which is yours?
-        <a class="training-inline" href="/ai-quiz/">The quiz takes four minutes.</a>
+        <a class="training-inline" href="/ai-quiz/">Find yours in four minutes.</a>
       </p>
       <div class="training-tracks" id="training-tracks" data-endpoint={TRACKS_ENDPOINT} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
         {TRACKS.map((t) => (
@@ -307,7 +307,7 @@ const description = open
         <details>
           <summary>Which track is right for me?</summary>
           <p>
-            <a href="/ai-quiz/">Take the 4-minute quiz.</a> It looks at what you do with AI now, not how confident you
+            <a href="/ai-quiz/">Find your track in 4 minutes.</a> It looks at what you do with AI now, not how confident you
             feel about it. Still unsure? <a {...messageMe}>Message me</a>.
           </p>
         </details>
@@ -323,7 +323,7 @@ const description = open
         <h2 class="ai-h2">Bring one task. Leave with it handled.</h2>
         <p class="training-actions">
           <a class="cohort-cta" href="#tracks">Pick your track</a>
-          <a class="ai-link" href="/ai-quiz/">Or take the quiz first →</a>
+          <a class="ai-link" href="/ai-quiz/">Or find your track first →</a>
         </p>
       </div>
     </section>
