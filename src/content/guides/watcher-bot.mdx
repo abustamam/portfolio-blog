@@ -51,8 +51,8 @@ One more thing before you build. In most good watchers the rule is plain logic y
 
 | What | Cost |
 | --- | --- |
-| Claude scheduled tasks | On <Term id="plan">paid plans</Term>: Pro, Max, Ultra, Team and Enterprise ([Anthropic](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)) |
-| Keepa's data service for programs | From €49 a month, "for commercial and professional use" ([pricing](https://keepa.com/api/pricing)). Not used; see below |
+| Claude scheduled tasks | On <Term id="plan">paid plans</Term>: [Pro, Max, Ultra, Team and Enterprise](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork) |
+| Keepa's data service for programs | [From €49 a month](https://keepa.com/api/pricing), "for commercial and professional use". Not used; see below |
 
 </div>
 
@@ -64,9 +64,9 @@ A price tracker can email you when one product hits one number, and it doesn't n
 
 ### What it's good at, and what it isn't
 
-An <Term>AI</Term> search is good at breadth and judgment: finding the same item at five stores, spotting a newer version, explaining a trade-off. It's bad at exact, up-to-the-minute prices. Amazon blocks a lot of automated browsing, and the AI companies warn about this themselves: Google says fast-changing data in a scheduled action "may be out of date" ([Google](https://support.google.com/gemini/answer/16316416)), and OpenAI says the first price its shopping research shows may not be the lowest ([OpenAI](https://help.openai.com/en/articles/12911370-using-shopping-research-in-chatgpt)).
+An <Term>AI</Term> search is good at breadth and judgment: finding the same item at five stores, spotting a newer version, explaining a trade-off. It's bad at exact, up-to-the-minute prices. Amazon blocks a lot of automated browsing, and the AI companies warn about this themselves: Google says fast-changing data in a scheduled action ["may be out of date"](https://support.google.com/gemini/answer/16316416), and OpenAI says [the first price its shopping research shows may not be the lowest](https://help.openai.com/en/articles/12911370-using-shopping-research-in-chatgpt).
 
-Amazon also says no in writing. Its Conditions of Use leave out "any collection and use of any product listings, descriptions, or prices" from what you're allowed to do with the site ([Amazon](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM)). So don't count on the scout for Amazon prices. Let it cover the other stores, and check Amazon yourself in your own browser.
+Amazon also says no in writing. Its [Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM) leave out "any collection and use of any product listings, descriptions, or prices" from what you're allowed to do with the site. So don't count on the scout for Amazon prices. Let it cover the other stores, and check Amazon yourself in your own browser.
 
 So the rule for this watcher: it tells you where to look, and you confirm the price on the store's page before you buy. It never buys anything.
 
@@ -101,13 +101,13 @@ Now check its work. Click every link marked BUY NOW and compare the price on the
 
 ### 3. Put it on a schedule
 
-Once a manual run checks out, have Claude run it every week ([Anthropic](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)):
+Once a manual run checks out, [have Claude run it every week](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork):
 
 1. In a conversation, tell Claude what to run and how often, for example "Run my deal scout every Monday at 8am", with the prompt and list.
 2. Answer its questions, check the name, schedule and instructions it proposes, and click **Schedule**.
 3. Each week, open **Scheduled** in the sidebar to read the results.
 
-Scheduled tasks are on Claude's paid plans and run even when your computer is asleep. ChatGPT has the same idea: its free plan can run a task once a day ([OpenAI](https://help.openai.com/en/articles/10291617-tasks-in-chatgpt)), but OpenAI's page doesn't say whether a task can search the web, so test one run before you rely on it.
+Scheduled tasks are on Claude's paid plans and run even when your computer is asleep. ChatGPT has the same idea: [its free plan can run a task once a day](https://help.openai.com/en/articles/10291617-tasks-in-chatgpt), but OpenAI's page doesn't say whether a task can search the web, so test one run before you rely on it.
 
 ### 4. Decide when it says BUY NOW
 
@@ -117,19 +117,19 @@ The decision is still yours. Open the link, confirm the price, the seller and th
 
 The deal scout never buys anything. If you want a bot that places orders, on stocks rather than a shopping list, build it in the [trading bot guide](/ai-guides/trading-bot/). It starts with fake money on a free paper account, so its first mistakes cost nothing.
 
-You may also see Robinhood's connection for AI tools ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)). It needs a real Robinhood account, which means signing up with your Social Security number and other identity details, like any US brokerage. If you connect an <Term>agent</Term> there, know two things first:
+You may also see [Robinhood's connection for AI tools](https://robinhood.com/us/en/support/articles/agentic-trading-overview/). It needs a real Robinhood account, which means signing up with your Social Security number and other identity details, like any US brokerage. If you connect an <Term>agent</Term> there, know two things first:
 
-- **"Trade approvals" off means no one asks you.** Robinhood turns approvals off by default for the account an outside agent trades in. With approvals on, the agent proposes and you place the trade in the app ([Robinhood](https://robinhood.com/us/en/support/articles/trading-with-your-agent/)).
-- **The only limit is the money in that account.** Robinhood's pages list no daily or per-order limit ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)), and Robinhood says you are responsible for your agent's trades.
+- **"Trade approvals" off means no one asks you.** Robinhood turns approvals off by default for the account an outside agent trades in. With approvals on, the agent proposes and [you place the trade in the app](https://robinhood.com/us/en/support/articles/trading-with-your-agent/).
+- **The only limit is the money in that account.** [Robinhood's pages](https://robinhood.com/us/en/support/articles/agentic-trading-overview/) list no daily or per-order limit, and Robinhood says you are responsible for your agent's trades.
 
 ## Why the scout doesn't read Amazon directly
 
 There's no free, permitted way for a program of your own to read Amazon prices:
 
-- **Amazon's own data service** is only for members of its affiliate program with "at least 10 qualifying sales within the past 30 days" ([Amazon](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction)).
-- **Reading Amazon pages with a program** conflicts with Amazon's Conditions of Use, which bar "robots, or similar data gathering and extraction tools" ([Amazon](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM)).
-- **camelcamelcamel** prohibits automated collection from its site and its emails ([terms](https://camelcamelcamel.com/tos)).
-- **Keepa** sells a data service with an official connection for AI tools ([Keepa](https://keepa.com/api-docs/mcp.html)). It starts at €49 a month and is labeled "for commercial and professional use" ([pricing](https://keepa.com/api/pricing)). If you sell on Amazon, that's the route. For a personal wishlist, the deal scout is.
+- **Amazon's own data service** is only for members of its affiliate program with ["at least 10 qualifying sales within the past 30 days"](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction).
+- **Reading Amazon pages with a program** conflicts with [Amazon's Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM), which bar "robots, or similar data gathering and extraction tools".
+- **camelcamelcamel** [prohibits automated collection](https://camelcamelcamel.com/tos) from its site and its emails.
+- **Keepa** sells [a data service with an official connection for AI tools](https://keepa.com/api-docs/mcp.html). It [starts at €49 a month](https://keepa.com/api/pricing) and is labeled "for commercial and professional use". If you sell on Amazon, that's the route. For a personal wishlist, the deal scout is.
 
 ## Write your own watcher
 
