@@ -11,6 +11,7 @@ import TaskLists from '../components/guides/TaskLists.astro';
 import { guidePath, type Guide } from '../pages/ai-guides/_guides';
 import { nextGuide } from '../utils/startHere';
 import { curlQuotes } from '../utils/typography';
+import { h2Headings } from '../utils/headings';
 import '../styles/ai.css';
 
 /**
@@ -36,19 +37,7 @@ const updatedIso = updatedDate.toISOString().slice(0, 10);
 // render(guide).headings leaves out headings from imported partials (prompt.mdx
 // imports ai-partials/prompt.md), so the output HTML is the only complete list.
 const body = await Astro.slots.render('default');
-const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-const decode = (t: string) =>
-  t.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g, (m, dec, hex, name) => {
-    if (dec || hex) {
-      const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
-      return cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
-    }
-    return NAMED[name] ?? m;
-  });
-const headings = [...body.matchAll(/<h2\b([^>]*)>([\s\S]*?)<\/h2>/g)].flatMap((m) => {
-  const id = /\bid="([^"]*)"/.exec(m[1])?.[1];
-  return id ? [{ depth: 2, slug: id, text: decode(m[2].replace(/<[^>]*>/g, '')).trim() }] : [];
-});
+const headings = h2Headings(body);
 const showToc = headings.length >= GUIDE_TOC_MIN_SECTIONS;
 ---
 
