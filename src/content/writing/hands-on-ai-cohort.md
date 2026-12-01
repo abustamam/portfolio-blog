@@ -19,8 +19,6 @@ So I'm running a small, hands-on AI cohort. The [quiz](/ai-quiz) tells me who's 
 
 **[Take the quiz →](/ai-quiz)** It's ten questions and takes about four minutes.
 
-Want to see what each track covers? **[See the training →](/ai-training/)** Sign-ups are closed for now.
-
 ---
 
 ## Who it's for

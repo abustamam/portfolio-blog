@@ -1,19 +1,30 @@
 import { test, expect } from '@playwright/test';
+import { TRAINING_OPEN } from './training-flag';
 
 // Copy that points at the AI training from outside the sales page must agree
 // with it: three tracks (one of them teaches coding), and whether sign-ups are open.
 // Run after `bun run build`.
 
 test.describe('AI training: copy that points at the offer', () => {
-  test('the homepage line does not say every cohort is for people who do not code', async ({ page }) => {
-    await page.goto('/');
-    const line = page.locator('p', { has: page.locator('a[href="/ai-training/"]') }).last();
-    await expect(line).toContainText('hands-on AI cohorts');
-    await expect(line).not.toContainText("for people who don't code");
-    await expect(line).toContainText('build');
-  });
+  if (TRAINING_OPEN) {
+    test('the homepage line does not say every cohort is for people who do not code', async ({ page }) => {
+      await page.goto('/');
+      const line = page.locator('p', { has: page.locator('a[href="/ai-training/"]') }).last();
+      await expect(line).toContainText('hands-on AI cohorts');
+      await expect(line).not.toContainText("for people who don't code");
+      await expect(line).toContainText('build');
+    });
+  } else {
+    test('the homepage line points to the free guides and does not pitch the training', async ({ page }) => {
+      await page.goto('/');
+      const line = page.locator('p', { has: page.locator('a[href="/ai-guides/"]') }).last();
+      await expect(line).toContainText('free, plain-English guides');
+      await expect(line).not.toContainText('cohort');
+      await expect(page.locator('a[href="/ai-training/"]')).toHaveCount(0);
+    });
+  }
 
-  test('the announcement post links to the training and no longer says the quiz takes contact details', async ({ page }) => {
+  test('the announcement post says sign-ups are closed and no longer says the quiz takes contact details', async ({ page }) => {
     await page.goto('/writing/hands-on-ai-cohort/');
     const article = page.locator('article');
     await expect(article).not.toContainText('Your name and contact details are optional');
@@ -29,6 +40,7 @@ test.describe('AI training: copy that points at the offer', () => {
       await expect(article).not.toContainText('December 21');
       await expect(article).not.toContainText('$79');
       await expect(article.locator('a[href*="buy.stripe.com"]')).toHaveCount(0);
+      await expect(article).not.toContainText('See the training');
     }
   });
 });

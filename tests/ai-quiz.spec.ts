@@ -415,8 +415,13 @@ test.describe('AI quiz', () => {
   });
 
   test('every result names tracks that exist on /ai-training/', async ({ page }) => {
-    await page.goto('/ai-training/');
-    const offered = await page.locator('.training-track .track-name').allInnerTexts();
+    // While sign-ups are closed the page lists no tracks, so check against the track names in the source it
+    // renders from (read as text: aiCohort.ts uses import.meta.env, which only loads inside Astro).
+    let offered = [...readFileSync(new URL('../src/consts/aiCohort.ts', import.meta.url), 'utf8').matchAll(/^\s+name: '([^']+)',$/gm)].map((m) => m[1]);
+    if (TRAINING_OPEN) {
+      await page.goto('/ai-training/');
+      offered = await page.locator('.training-track .track-name').allInnerTexts();
+    }
     expect(offered.length).toBeGreaterThan(0);
     // One track per result: no "Connect or Build".
     for (const o of Object.keys(OFFER_NAMES) as Offer[]) {

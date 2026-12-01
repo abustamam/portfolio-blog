@@ -3,7 +3,9 @@
 // here, and so do the Stripe payment link's sold-out message and the WhatsApp
 // group. The other tracks may still be open, so the copy says "track", not
 // "cohort", and links back to them. Unlisted like the other
-// /ai-cohort/ pages: noindex, out of the sitemap, not in the nav.
+// /ai-cohort/ pages: noindex, out of the sitemap, not in the nav. While sign-ups
+// are closed (TRAINING.open is false) it doesn't point to the other tracks.
+import { TRAINING } from '../../consts/aiCohort';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Rosette from '../../components/ai/Rosette.astro';
 import '../../styles/ai.css';
@@ -30,7 +32,7 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
       <p class="ai-lead" data-rise style="--i:2">
         All 8 seats in this track are taken. Leave your name and I'll message you first if a seat opens up or when its
         next cohort is scheduled. It takes under a minute, and joining doesn't commit you to anything.
-        The <a href="/ai-training/#tracks" class="text-accent">other tracks</a> may still have seats.
+        {TRAINING.open && <>The <a href="/ai-training/#tracks" class="text-accent">other tracks</a> may still have seats.</>}
       </p>
     </header>
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { TRAINING_OPEN } from './training-flag';
 
 // Which primary-nav item is marked as the section the page belongs to.
 // null: the page belongs to none of them, so nothing is marked.
@@ -12,9 +13,10 @@ const CASES: [path: string, label: string | null, exact: boolean][] = [
   ['/contact/', 'contact', true],
   ['/ai-guides/', 'ai guides', true],
   ['/ai-guides/prompt/', 'ai guides', false],
-  ['/ai-training/', 'ai training', true],
-  ['/ai-quiz/', 'ai training', false],
-  ['/ai-cohort/', 'ai training', false],
+  // While sign-ups are closed the nav has no training item, so these pages mark nothing.
+  ['/ai-training/', TRAINING_OPEN ? 'ai training' : null, true],
+  ['/ai-quiz/', TRAINING_OPEN ? 'ai training' : null, false],
+  ['/ai-cohort/', TRAINING_OPEN ? 'ai training' : null, false],
 ];
 
 test.describe('site header: current section', () => {

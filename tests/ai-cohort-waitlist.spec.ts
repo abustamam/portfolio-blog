@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
+import { TRAINING_OPEN } from './training-flag';
 
 const PATH = '/ai-cohort/waitlist';
 const ENDPOINT = '**/api/ai-quiz/waitlist';
@@ -12,12 +13,16 @@ test.describe('cohort waitlist', () => {
     expect(html).toContain('<meta name="robots" content="noindex">');
   });
 
-  test('says the track is full, points to the other tracks, and shows no email address or phone number', async ({ page }) => {
+  test('says the track is full, points to the other tracks only while sign-ups are open, and shows no email address or phone number', async ({ page }) => {
     await page.goto(PATH);
     // A full track sends people here while the other tracks may still have seats.
     await expect(page.locator('h1')).toHaveText('This track is full');
     await expect(page.locator('#waitlist-intro')).not.toContainText('All 8 seats are taken');
-    await expect(page.locator('#waitlist-intro a')).toHaveAttribute('href', '/ai-training/#tracks');
+    if (TRAINING_OPEN) await expect(page.locator('#waitlist-intro a')).toHaveAttribute('href', '/ai-training/#tracks');
+    else {
+      await expect(page.locator('#waitlist-intro a')).toHaveCount(0);
+      await expect(page.locator('#waitlist-intro')).not.toContainText('other tracks');
+    }
     const text = await page.locator('body').innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/);
     expect(text).not.toMatch(/\+?\d[\d\s().-]{7,}\d/);

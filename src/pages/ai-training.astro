@@ -1,8 +1,9 @@
 ---
 // Public page for every track. While TRAINING.open is false (sign-ups closed 2026-11-30 while the
-// training is reworked) it shows what the training covers, the free guides and a "tell me when it
-// reopens" form, and renders no price, Reserve button, deposit link or live counter. When true it is
-// the sign-up page: each track is reserved with a $25 deposit.
+// training is reworked) it is a short notice: sign-ups are closed, a "tell me when it reopens" form,
+// and links to the free guides and the quiz. No curriculum, price, Reserve button, deposit link or
+// live counter, since a full course outline with no way to join reads as a broken sales page.
+// When true it is the sign-up page: each track is reserved with a $25 deposit.
 // Everyday AI is confirmed (TRACKS[].confirmed) and takes the first slot. Connect and
 // Build launch at TRAINING.launchAt deposits and compete for the spring slot by
 // TRAINING.launchBy. Counters come from TRACKS_ENDPOINT and stay hidden if it doesn't answer.
@@ -28,11 +29,11 @@ const fromPrice = Math.min(...TRACKS.map((t) => Number(t.price.replace(/[^\d.]/g
 const open = TRAINING.open;
 const description = open
   ? 'Hands-on AI training in small online cohorts: Everyday AI, Connect (AI in your email and calendar) and Build (coding with AI and agents). Reserve with a refundable $25 deposit.'
-  : 'Hands-on AI training in small online cohorts: Everyday AI, Connect (AI in your email and calendar) and Build (coding with AI and agents). Sign-ups are closed while I rework the training. The free guides stay free.';
+  : 'Sign-ups for the hands-on AI training are closed while I rework it. Leave your email to hear when it reopens. The free guides stay free.';
 ---
 
 <BaseLayout
-  title="Get AI doing real work for you — Hands-on AI cohort"
+  title={open ? 'Get AI doing real work for you — Hands-on AI cohort' : 'AI training: closed for now — Rasheed Bustamam'}
   description={description}
   chromePath="/ai-training/"
   chrome="letterhead"
@@ -40,16 +41,28 @@ const description = open
   <main class="training">
     <!-- Hero -->
     <section class="training-hero">
-      <div class="ai-wide training-hero__grid">
+      <div class={open ? 'ai-wide training-hero__grid' : 'ai-wide training-hero__grid training-hero__grid--solo'}>
         <div>
           <p class="ai-kicker" data-rise style="--i:0">
             {open ? `Hands-on AI training · online · ${TRAINING.maxSeats} people at most` : 'Hands-on AI training · sign-ups closed for now'}
           </p>
-          <h1 class="ai-title" data-rise style="--i:1">Get AI doing <em>real work</em> for you</h1>
-          <p class="ai-lead" data-rise style="--i:2">
-            Small, live cohorts where you bring a task from your own week and leave with AI doing it, checked and
-            repeatable. Taught by a software engineer who uses AI every day.
-          </p>
+          {open ? (
+            <>
+              <h1 class="ai-title" data-rise style="--i:1">Get AI doing <em>real work</em> for you</h1>
+              <p class="ai-lead" data-rise style="--i:2">
+                Small, live cohorts where you bring a task from your own week and leave with AI doing it, checked and
+                repeatable. Taught by a software engineer who uses AI every day.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 class="ai-title" data-rise style="--i:1">The training is <em>closed</em> for now</h1>
+              <p class="ai-lead" data-rise style="--i:2">
+                I'm reworking it, so there's nothing to sign up for. Leave your email below and I'll send one message
+                when it reopens. In the meantime, the free guides cover a lot of the same ground.
+              </p>
+            </>
+          )}
           {open ? (
             <p class="training-actions" data-rise style="--i:3">
               <a class="cohort-cta" href="#tracks">See the tracks</a>
@@ -62,26 +75,25 @@ const description = open
               <a class="ai-link" href="/ai-quiz/">See which track fits you (4 minutes) →</a>
             </p>
           )}
-          {open ? (
+          {open && (
             <ul class="training-assure" data-rise style="--i:4">
               <li>From ${fromPrice} a track</li>
               <li>{TRAINING.deposit} deposit, fully refundable</li>
               <li>4 live sessions on Google Meet</li>
               <li>Your own task, every session</li>
             </ul>
-          ) : (
-            <p class="training-closed-note" data-rise style="--i:4">
-              Sign-ups are closed while I rework the training. The free guides stay free.
-            </p>
           )}
         </div>
-        <div class="training-hero__piece" data-rise style="--i:3">
-          <WorkedExample />
-        </div>
+        {open && (
+          <div class="training-hero__piece" data-rise style="--i:3">
+            <WorkedExample />
+          </div>
+        )}
       </div>
     </section>
 
     <!-- A note from the teacher -->
+    {open && (
     <section class="training-band" id="who-teaches" aria-labelledby="who-heading">
       <div class="ai-wide training-note">
         <Image src={profilePic} alt="Rasheed Bustamam" width={176} height={176} class="training-note__photo" loading="eager" />
@@ -97,12 +109,13 @@ const description = open
           </p>
           <p class="training-note__sign">
             <span>Rasheed Bustamam</span>
-            <a class="ai-link" href="/writing/hands-on-ai-cohort/">{open ? "Why I'm running this →" : 'Why I started this →'}</a>
+            <a class="ai-link" href="/writing/hands-on-ai-cohort/">Why I'm running this →</a>
             <a class="ai-link" href="/about">More about me →</a>
           </p>
         </div>
       </div>
     </section>
+    )}
 
     <!-- Included -->
     {open && (
@@ -120,27 +133,28 @@ const description = open
     </section>
     )}
 
-    <!-- Tracks -->
+    <!-- Tracks: the sign-up page only. -->
+    {open && (
     <section class="ai-wide training-section" aria-labelledby="tracks">
       <p class="ai-kicker">Three tracks</p>
-      <h2 class="ai-h2" id="tracks">{open ? 'Pick your track' : 'What the training covers'}</h2>
+      <h2 class="ai-h2" id="tracks">Pick your track</h2>
       <p class="ai-sub">
-        {open ? `Each is four sessions of ${TRAINING.sessionLength}.` : 'Each track is four sessions.'} Not sure which is yours?
+        Each is four sessions of {TRAINING.sessionLength}. Not sure which is yours?
         <a class="training-inline" href="/ai-quiz/">Find yours in four minutes.</a>
       </p>
-      <div class="training-tracks" id="training-tracks" data-endpoint={open ? TRACKS_ENDPOINT : undefined} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
+      <div class="training-tracks" id="training-tracks" data-endpoint={TRACKS_ENDPOINT} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
         {TRACKS.map((t) => (
           <section class="training-track ai-card" id={t.id} data-reveal>
             <header class="track-head">
-              {open && <div class="track-kicker"><span class="track-price">{t.price}</span><span class="track-meta"> · 4 sessions</span></div>}
-              <h3 class={open ? 'track-name' : 'track-name track-name--closed'}>{t.name}</h3>
+              <div class="track-kicker"><span class="track-price">{t.price}</span><span class="track-meta"> · 4 sessions</span></div>
+              <h3 class="track-name">{t.name}</h3>
               <p class="track-tagline">{t.tagline}</p>
-              {open && t.confirmed && (
+              {t.confirmed && (
                 <p class="track-confirmed">
                   <strong>Confirmed.</strong> {t.confirmed.when}, {COHORT.time}. Last day to join: {t.confirmed.joinBy}.
                 </p>
               )}
-              {open && <p class="track-count" data-track={t.id} data-confirmed={t.confirmed ? 'true' : undefined} hidden></p>}
+              <p class="track-count" data-track={t.id} data-confirmed={t.confirmed ? 'true' : undefined} hidden></p>
             </header>
 
             <h4 class="ai-label">It's for you if</h4>
@@ -163,7 +177,6 @@ const description = open
             </div>
             <p class="track-needs"><strong>You'll need:</strong> {t.needs}</p>
 
-            {open && (
             <footer class="track-foot">
               <a class="cohort-cta" href={t.depositUrl} data-track={t.id}>Reserve {t.name} · {TRAINING.deposit}</a>
               {t.confirmed ? (
@@ -175,11 +188,11 @@ const description = open
                 <p class="track-small">{TRAINING.deposit} now, counted toward the {t.price} price. Fully refundable.</p>
               )}
             </footer>
-            )}
           </section>
         ))}
       </div>
     </section>
+    )}
 
     {!open && (
       <section class="ai-wide training-section training-notify" aria-label="Hear when the training reopens" data-reveal>
@@ -303,28 +316,18 @@ const description = open
     )}
 
     <!-- Close -->
+    {open && (
     <section class="training-close" data-reveal>
       <div class="ai-wide">
         <Rosette draw="scroll" size={56} />
-        {open ? (
-          <>
-            <h2 class="ai-h2">Bring one task. Leave with it handled.</h2>
-            <p class="training-actions">
-              <a class="cohort-cta" href="#tracks">Pick your track</a>
-              <a class="ai-link" href="/ai-quiz/">Or find your track first →</a>
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 class="ai-h2">Start with the free guides.</h2>
-            <p class="training-actions">
-              <a class="cohort-cta" href="/ai-guides/">Read the free guides</a>
-              <a class="ai-link" href="/ai-quiz/">Or see which track fits you →</a>
-            </p>
-          </>
-        )}
+        <h2 class="ai-h2">Bring one task. Leave with it handled.</h2>
+        <p class="training-actions">
+          <a class="cohort-cta" href="#tracks">Pick your track</a>
+          <a class="ai-link" href="/ai-quiz/">Or find your track first →</a>
+        </p>
       </div>
     </section>
+    )}
   </main>
 </BaseLayout>
 
@@ -336,7 +339,7 @@ const description = open
   const launchAt = Number(box?.dataset.launchAt ?? 5);
   const max = Number(box?.dataset.max ?? 8);
   const waitlist = box?.dataset.waitlist ?? '/ai-cohort/waitlist/';
-  // No data-endpoint while sign-ups are closed (TRAINING.open is false), so nothing is fetched.
+  // The tracks box isn't rendered while sign-ups are closed (TRAINING.open is false), so nothing is fetched.
   if (box && endpoint) {
     fetch(endpoint)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -384,15 +387,14 @@ const description = open
     padding-top: clamp(2.5rem, 7vw, 5.5rem); padding-bottom: clamp(2.5rem, 7vw, 5.5rem);
   }
   @media (min-width: 1024px) { .training-hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: 4rem; } }
+  @media (min-width: 1024px) { .training-hero__grid--solo { grid-template-columns: minmax(0, 46rem); } }
   .training-hero__piece { min-width: 0; }
   .training-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin: 2rem 0 0; }
   .training-assure {
     list-style: none; padding: 0; margin: 2rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem;
     font-family: var(--font-mono); font-size: var(--text-13); color: var(--color-mute);
   }
-  .training-closed-note { font-family: var(--font-mono); font-size: var(--text-13); color: var(--color-mute); margin: 2rem 0 0; }
   .training-notify__card { padding: clamp(1.25rem, 2.4vw, 1.75rem); max-width: 40rem; }
-  .track-name--closed { margin-top: 0; }
   .training-assure li { display: inline-flex; align-items: center; gap: .5rem; }
   .training-assure li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--color-accent); }
 

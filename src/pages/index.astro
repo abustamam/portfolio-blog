@@ -6,6 +6,7 @@ import AvailabilityCard from '../components/AvailabilityCard.astro';
 import TerminalWidget from '../components/TerminalWidget.astro';
 import profilePic from '../assets/profile-pic.jpeg';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { TRAINING } from '../consts/aiCohort';
 
 const featuredWork = (await getCollection('work', ({ data }) => data.featured && !data.draft))
   .sort((a, b) => {
@@ -165,11 +166,19 @@ const offers = [
         </li>
       ))}
     </ol>
-    <p class="mt-10 pt-5 border-t border-line-soft font-serif text-base text-mute m-0">
-      Not hiring an engineer? I also teach small, hands-on AI cohorts: two tracks with no code, and one for people who want to build.
-      <a href="/ai-training/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">see the training →</a>
-      <a href="/ai-guides/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">or read the free guides →</a>
-    </p>
+    <!-- The training pitch shows only while sign-ups are open (TRAINING.open). -->
+    {TRAINING.open ? (
+      <p class="mt-10 pt-5 border-t border-line-soft font-serif text-base text-mute m-0">
+        Not hiring an engineer? I also teach small, hands-on AI cohorts: two tracks with no code, and one for people who want to build.
+        <a href="/ai-training/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">see the training →</a>
+        <a href="/ai-guides/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">or read the free guides →</a>
+      </p>
+    ) : (
+      <p class="mt-10 pt-5 border-t border-line-soft font-serif text-base text-mute m-0">
+        Not hiring an engineer? I also write free, plain-English guides to getting real work out of AI tools.
+        <a href="/ai-guides/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">read the free guides →</a>
+      </p>
+    )}
   </section>
 
   <!-- Selected Work -->
