@@ -37,4 +37,26 @@ test.describe('h2Headings', () => {
   test('a > inside a quoted attribute of the h2 itself does not end its opening tag', () => {
     expect(h2Headings('<h2 data-x="a > b" id="s">T</h2>')).toEqual([{ depth: 2, slug: 's', text: 'T' }]);
   });
+
+  test('reads the id attribute, not data-id or id= inside another value', () => {
+    expect(h2Headings('<h2 data-id="wrong" id="right">T</h2>')[0]?.slug).toBe('right');
+    expect(h2Headings('<h2 title="x id=&quot;no&quot;" id="yes">T</h2>')[0]?.slug).toBe('yes');
+  });
+
+  test('decodes entities in the slug so it matches the DOM id', () => {
+    expect(h2Headings('<h2 id="q&amp;a">Q</h2>')[0]?.slug).toBe('q&a');
+  });
+
+  test('ignores commented-out headings and comment text', () => {
+    expect(h2Headings('<!-- <h2 id="draft">Draft</h2> --><h2 id="a">A</h2>')).toEqual([{ depth: 2, slug: 'a', text: 'A' }]);
+    expect(one('Hello<!-- a > b --> world')).toBe('Hello world');
+  });
+
+  test('leaves unknown and inherited-property names alone', () => {
+    expect(one('&constructor; &toString; &bogus;')).toBe('&constructor; &toString; &bogus;');
+  });
+
+  test('leaves an out-of-range code point as written instead of throwing', () => {
+    expect(one('a&#1114112;b')).toBe('a&#1114112;b');
+  });
 });
