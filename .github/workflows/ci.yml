@@ -32,6 +32,9 @@ jobs:
       - name: Check internal links in dist
         run: node scripts/check-links.mjs dist
 
+      - name: Check headings do not start with a closing quote
+        run: node scripts/check-heading-quotes.mjs dist
+
       # Serves nginx.conf from a container and requests its redirects, so a
       # redirect that echoes part of the URL cannot ship unchecked.
       - name: Check nginx redirects
