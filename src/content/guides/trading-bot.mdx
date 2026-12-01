@@ -166,11 +166,11 @@ Run this <Term>prompt</Term> by hand first, in a new chat:
 2. Get today's orders. If there is already a VTI order today, say "Already traded today" and stop.
 3. Get VTI's closing price for each of the last 20 trading days, and its latest price.
 4. Work out the average of those 20 closing prices. Show the number.
-5. Rule: if the latest price is more than 2% below that average, buy $500 of VTI with a market order. Otherwise don't trade.
+5. Rule: if the latest price is more than 2% below that average, buy $500 of VTI with a market order. Otherwise don't trade. Right before you place the order, get today's orders again; if there is a VTI order now, don't place yours.
 6. Never place more than one order in this run. Never sell. Never trade anything except VTI.
 7. End with one line: date, latest price, 20-day average, the decision, and the order ID if you placed one.`}</code></pre>
 
-A market order buys right away at whatever the price is at that moment. Step 2 means a manual run and a scheduled run on the same day can't both buy.
+A market order buys right away at whatever the price is at that moment. Steps 2 and 5 check today's orders so a manual run and a scheduled run on the same day don't both buy. That check is a request too, so if two runs are ever waiting for your yes at the same time, approve only one.
 
 Most days the answer is "no trade": the fund rarely drops 2% below its average. That's fine. Check its arithmetic against the chart on Alpaca's dashboard. If the rule does fire, Claude stops and asks before the order, because Place Stock Order is set to Always ask.
 
@@ -205,7 +205,7 @@ Each run:
 3. Get my positions and cash, each fund's last 20 days of prices, and today's news on them.
 4. Decide: buy, sell part of a position, or do nothing. Doing nothing is a fine answer.
 5. Before any order, write what you looked at, what you decided, and why.
-6. Place any orders, then end with a short summary and the order IDs.`}</code></pre>
+6. Right before each order, get today's orders again; if there are already 2, stop. Then place it, and end with a short summary and the order IDs.`}</code></pre>
 
 Run it by hand a few times with Place Stock Order still on Always ask, and read why it wants each order before you say yes.
 
