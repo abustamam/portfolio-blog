@@ -11,6 +11,8 @@ updatedDate: '2026-11-25'
 ---
 import Term from '../../components/guides/Term.astro';
 import ChatScreen from '../../components/guides/ChatScreen.astro';
+import { Image } from 'astro:assets';
+import claudePhone from '../../assets/guides/first-ten-minutes/claude-phone.png';
 import { APPS, APP_FACT_LABELS, APP_FACT_ORDER, oldestChecked, formatChecked } from '../../consts/guides/chatScreen';
 
 export const lastChecked = oldestChecked(APPS);
@@ -21,7 +23,7 @@ export const lastChecked = oldestChecked(APPS);
 
 Pick the <Term>AI app</Term> that matches the email you already use. A Gmail address points to Gemini. A Microsoft or Outlook address points to Copilot. Anything else, start with ChatGPT or Claude. They all do the same everyday jobs, and you can change your mind next week.
 
-I used ChatGPT at home for a long time, then switched to Claude in one afternoon. Now I use Claude at home for personal tasks and projects. For my programming work I use Claude, ChatGPT and a few other AI apps side by side.
+I used ChatGPT at home for a long time, then switched to Claude in one afternoon. I switched because I didn't agree with some corporate political decisions and I was given access to Claude Code at work so it seemed like a good opportunity for me to learn how that ecosystem worked. Neither reason was about which one gives better answers. Now I use Claude at home for personal tasks and projects. For my programming work I use Claude, ChatGPT and a few other AI apps side by side.
 
 If you want help choosing, [Which AI app should I use?](/ai-guides/which-tool/) has the details. Don't spend long on it. The first ten minutes teach you more than the choice does.
 
@@ -87,6 +89,11 @@ Every one of these apps looks different, and they change their looks often. Unde
 
 <ChatScreen />
 
+<figure class="guide-shot guide-shot-phone">
+  <Image src={claudePhone} alt="The Claude app on a phone, with four of the numbered parts marked: 5 on the menu button in the top left corner, 4 on the new-chat button in the top right, 3 on the answer, and 1 on the message box at the bottom. The chat is about a chess puzzle." width={360} densities={[1, 2]} />
+  <figcaption>The same parts on my phone, in Claude, December 2026. The Send button shows up once you start typing. Yours will look different.</figcaption>
+</figure>
+
 A few words I'll use from here on. A **message** is one thing you send, or one reply. A chat is a run of messages, and a **new chat** starts empty: your last chat isn't in front of it. Many apps do carry over some saved facts about you, and some can look back at earlier chats; [Does it remember me?](/ai-guides/does-it-remember/) covers that.
 
 The app keeps your <Term>past chats</Term> in that side list, so you can come back to one next week. On a phone, the list hides behind a menu button, usually three lines in a corner. Whether the app also remembers things between chats is a separate question.
@@ -113,7 +120,18 @@ A follow-up is your next message in the same chat. The app can see what came bef
 
 - "Make two of those vegetarian."
 
-You don't need to say which dinners, or for how many people. It's a conversation, and you pick up where you left off. If an answer is close but not right, say what's wrong with it. "Shorter." "Less formal." "Skip the pasta." That does more than asking the same question again.
+You don't need to say which dinners, or for how many people. It's a conversation, and you pick up where you left off. If an answer is close but not right, say what's wrong with it. That does more than asking the same question again. Some real ones I've sent:
+
+- "Too formal, rewrite"
+- "Too much jargon, rewrite for a layperson"
+- "Too long, more concise"
+- "The pasta burnt"
+- "That sounds very academic"
+
+And the ones I'm less proud of:
+
+- "Halp she's going crazy" (after about 3 hours of trying to put my toddler to bed and she started wailing)
+- "Bro that looks like me on meth" (after asking ChatGPT to generate a professional photo of me)
 
 ## Start a new chat for a new topic
 

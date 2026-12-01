@@ -349,3 +349,12 @@ a.term-card__more:focus-visible { outline: 2px solid var(--color-accent); outlin
 @media screen and (prefers-reduced-motion: no-preference) {
   .skill-pip[data-on] { transform-origin: left; animation: pip-on .45s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 1s); }
 }
+
+/* Real screenshots in the guides. */
+.guide-shot { margin: 1.5rem 0; }
+.guide-shot img { max-width: 100%; height: auto; border: 1px solid var(--color-line); border-radius: 8px; }
+.guide-shot figcaption { margin-top: .5rem; font-size: 14px; color: var(--color-mute); }
+.guide-shot-phone { max-width: 22.5rem; }
+.guide-shot-pair { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; margin: 1.5rem 0; }
+.guide-shot-pair .guide-shot { margin: 0; }
+@media (min-width: 40rem) { .guide-shot-pair { grid-template-columns: 1fr 1fr; } }

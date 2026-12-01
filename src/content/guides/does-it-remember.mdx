@@ -11,6 +11,9 @@ updatedDate: '2026-11-25'
 ---
 import ContextWindow from '../../components/guides/ContextWindow.astro';
 import Term from '../../components/guides/Term.astro';
+import { Image } from 'astro:assets';
+import memoryTopics from '../../assets/guides/does-it-remember/memory-topics.png';
+import memoryCat from '../../assets/guides/does-it-remember/memory-cat.png';
 import { COMPACTION_FACTS, COMPACTION_CHECKED, MEMORY_FACTS, MEMORY_CHECKED } from '../../consts/guides/contextWindow';
 import { formatChecked } from '../../utils/modelMenu';
 
@@ -43,6 +46,10 @@ Below is a made-up chat about a family road trip. In the first message, you say 
 <ContextWindow />
 
 Real apps keep far more than eight messages in view, often hundreds of pages' worth, and they tend to blur early details before losing them outright. The picture is scaled down to show the idea.
+
+When I code with AI, I used to just have one or two chats that would just be my interface between me and the code for the project. I would start with some context (like a business decision that had been made or a feature request) and go from there. After a long coding session, and when reviewing the code, sometimes I'd see that it missed one or two points I had brought up in the first message, so I would bring it up, and it would say something like "I missed that, adding it."
+
+This is why sometimes I'd start a new chat with my original intention and just point it at the code the previous chat wrote, just to make sure that it covers all of its bases. It's the same move as [getting a second pass](/ai-guides/when-ai-is-wrong/#build-the-check-in).
 
 The same rereading is why long chats use up your <Term>usage limit</Term> faster: every new message makes the app send the whole chat again. [Why long chats use more](/ai-guides/usage-limits/) has the detail.
 
@@ -110,6 +117,19 @@ Don't assume it's off. This is what each company's own page says.
 To see what yours has stored, open the app's settings and look for a section called memory or personalization. If it's there, it usually shows a list of what it saved. You can read each item and edit or delete it, and there's normally a switch to turn the whole thing off. If you can't find it, it may be tied to a type of account, so check the app's help page. On a work account your employer may have set it already.
 
 It's worth having on for facts that don't change and that you'd otherwise type again and again. It's the wrong place for anything private, or anything that was true only last week. A saved fact keeps shaping answers until you remove it, so look at the list now and then. If you're not sure you want it, turn it off. You can turn it back on later.
+
+This is the top of mine.
+
+<figure class="guide-shot">
+  <Image src={memoryTopics} alt="The top of Claude's memory page: a Preferences entry and a Profile entry under 'You', then a list of topics starting with Dev Practices. Each row has a one-line summary and the date it was last updated." width={680} />
+</figure>
+
+Further down I have some memory notes on my cats. It had saved their weights as "overweight" which is insulting! But they were overweight earlier this year.
+
+<figure class="guide-shot">
+  <Image src={memoryCat} alt="One memory entry, titled Shuri, last updated August 24, 2026, with a Delete button. The summary says 'Rasheed's cat' and the details say she is about 11 pounds, overweight, and on a managed diet." width={814} />
+  <figcaption>Saved in August, and out of date now. The Delete button is top right.</figcaption>
+</figure>
 
 ## What the company keeps
 

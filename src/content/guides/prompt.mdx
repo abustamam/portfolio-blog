@@ -1,7 +1,7 @@
 ---
 title: The five-part prompt
 description: "Build a clear AI prompt from five short parts, with examples to start from and a copy button."
-lead: "A good prompt is five short answers: who you are, what you want, what to work from, how it should look, and how it should check itself. Fill in the boxes and copy the result into any AI tool."
+lead: "Five short answers make a clear prompt: who you are, what you want, what to work from, how it should look, and how it should check itself. Fill in the boxes and copy the result into any AI tool."
 step: 2
 minutes: 4
 tool: Prompt builder
@@ -9,7 +9,20 @@ ctaLine: "Writing that one sentence is where the first session starts. The hands
 updatedDate: '2026-11-25'
 ---
 import PromptBuilder from '../../components/guides/PromptBuilder.astro';
+import Term from '../../components/guides/Term.astro';
 import { Content as PromptShared } from '../ai-partials/prompt.md';
+
+## Do I write prompts like this?
+
+No, I don't write five-part prompts. The <Term>AI</Term>'s <Term>memory</Term> already knows who I am and what I do. I almost always lead with the task and the input (if appropriate). I don't specify a format; if I don't like the output I will send a follow-up message to tweak the format more specifically. I do any checks myself and will send a follow-up message if anything was invented.
+
+All five parts still happen. They're just spread out:
+
+- **Situation:** memory already has it.
+- **Task and Input:** what I type.
+- **Format and Check:** follow-up messages.
+
+When you're starting out, the app has no memory of you, and you don't yet know which follow-ups to send. The five parts do that work until you don't need them. Think of them as training wheels.
 
 ## Build your prompt
 

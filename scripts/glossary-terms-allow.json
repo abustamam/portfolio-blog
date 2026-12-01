@@ -8,6 +8,12 @@
   {
     "guide": "when-ai-is-wrong",
     "term": "training",
+    "sentence": "my toddler's napping schedule and sleep training.",
+    "reason": "Sleep training a toddler, not the data a model learned from."
+  },
+  {
+    "guide": "when-ai-is-wrong",
+    "term": "training",
     "sentence": "and that's what we do in the hands-on training.",
     "reason": "The cohort's hands-on training session, not the data a model learned from."
   },
@@ -46,5 +52,35 @@
     "term": "history",
     "sentence": "won't have to re-read a long conversation history",
     "reason": "Inside a verbatim quotation from Google's help page, which can't be edited to carry a <Term>."
+  },
+  {
+    "guide": "does-it-remember",
+    "term": "project",
+    "sentence": "my interface between me and the code for the project.",
+    "reason": "A piece of software being worked on, not the saved-space feature."
+  },
+  {
+    "guide": "never-paste",
+    "term": "plan",
+    "sentence": "when trying to plan a family get-together",
+    "reason": "The verb in the everyday sense, not an account plan."
+  },
+  {
+    "guide": "photos-files-voice",
+    "term": "model",
+    "sentence": "asked Claude what model etc it was",
+    "reason": "The make and model of a play structure, not an AI model."
+  },
+  {
+    "guide": "prompt",
+    "term": "training",
+    "sentence": "Think of them as training wheels.",
+    "reason": "Training wheels on a bike, not the data a model learned from."
+  },
+  {
+    "guide": "what-is-ai",
+    "term": "plan",
+    "sentence": "It will tell me if it's a good plan",
+    "reason": "A plan for solving a chess puzzle, not an account plan."
   }
 ]

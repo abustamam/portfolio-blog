@@ -194,7 +194,7 @@ test.describe('which-model: voice', () => {
     await expect(answer.locator('a[href="/ai-guides/when-ai-is-wrong/"]')).toHaveCount(1);
   });
 
-  test('links the sister guide, and the thinking section has the medium-or-default line and the Opus paragraph', async ({ page }) => {
+  test('links the sister guide, and the thinking section has the medium-or-default line and the habit the author describes', async ({ page }) => {
     await page.goto(PAGE);
     await expect(page.locator('article a[href="/ai-guides/which-tool/"]')).toHaveCount(1);
     const h = page.locator('article h2', { hasText: /thinking/i });
@@ -205,6 +205,7 @@ test.describe('which-model: voice', () => {
       return out.join('\n');
     });
     expect(text).toContain('medium or the default');
-    expect(text).toContain('a large Claude model, Opus, even for quick questions, and let it hand the smaller pieces to Sonnet');
+    expect(text).toContain('Typically I use the large one (Opus) for all my non-work prompts');
+    expect(text).toContain('which is why this page says to start on the default');
   });
 });

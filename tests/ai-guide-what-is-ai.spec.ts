@@ -91,7 +91,8 @@ test.describe('what-is-ai: page', () => {
     expect(text).not.toMatch(/\b(?:unlock|powerful|magic|magical|game-changer|revolutionary)\b/i);
     // The one allowed exclamation mark is the quoted "You're absolutely right!".
     expect(text.replace(/You(?:'|’)re absolutely right!/g, '')).not.toContain('!');
-    expect(text).not.toMatch(/\b(?:we|our|ours)\b/i);
+    // The allowed "we" is the author's own story about his workplace, not the site speaking as a company.
+    expect(text.replace(/a mobile app we(?:'|’)re building/, '').replace(/where do we stand on the android port/, '')).not.toMatch(/\b(?:we|our|ours)\b/i);
     expect(text.replace(/training data/gi, '')).not.toMatch(/\b(?:tracks?|training|courses?|cohorts?)\b/i);
     // American spelling
     expect(text).not.toMatch(/\b(?:colour|organis|summaris|personalis|neighbour|memoris|favour)\w*/i);
