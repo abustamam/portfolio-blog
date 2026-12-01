@@ -27,12 +27,17 @@ test.describe('AI pages: letterhead and layout', () => {
     }
   });
 
-  test('the site header and homepage link to the training page', async ({ page }) => {
+  test('the site header, footer and homepage link to the training page only while sign-ups are open', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('nav[aria-label="Primary"] a[href="/ai-training/"]')).toBeVisible();
-    await expect(page.locator('main a[href="/ai-training/"], section a[href="/ai-training/"]').first()).toBeVisible();
+    const links = ['nav[aria-label="Primary"] a[href="/ai-training/"]', 'nav[aria-label="Mobile primary"] a[href="/ai-training/"]', 'footer a[href="/ai-training/"]', 'main a[href="/ai-training/"], section a[href="/ai-training/"]'];
+    for (const sel of links) {
+      if (TRAINING_OPEN) await expect(page.locator(sel).first(), sel).toBeAttached();
+      else await expect(page.locator(sel), sel).toHaveCount(0);
+    }
   });
 
+  // The worked example and the track cards are the sign-up page; the closed notice has neither.
+  if (TRAINING_OPEN) {
   test('the worked example steps through task, prompt and check', async ({ page }) => {
     await page.goto('/ai-training/');
     const wx = page.locator('[data-wx]');
@@ -60,11 +65,10 @@ test.describe('AI pages: letterhead and layout', () => {
     await page.goto('/ai-training/');
     const tops = await page.locator('.training-track').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
-    // The Reserve footers exist only while sign-ups are open.
     const feet = await page.locator('.track-foot').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    if (TRAINING_OPEN) expect(new Set(feet).size).toBe(1);
-    else expect(feet).toEqual([]);
+    expect(new Set(feet).size).toBe(1);
   });
+  }
 
   test('cohort home: pre-work ticks persist on the device', async ({ page }) => {
     await page.goto('/ai-cohort/');

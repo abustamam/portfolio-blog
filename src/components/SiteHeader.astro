@@ -1,11 +1,13 @@
 ---
 // SiteHeader.astro — responsive primary nav + drawer below lg
 import BrandLogo from './BrandLogo.astro';
+import { TRAINING } from '../consts/aiCohort';
 
 // The section the current page belongs to, so the nav marks the right item.
 // Series are groups of posts, so they belong to writing; the quiz and the
 // cohort pages belong to AI training. The home page and the colophon belong
-// to no section, so nothing is marked there.
+// to no section, so nothing is marked there. While sign-ups are closed
+// (TRAINING.open is false) the nav doesn't link the training at all.
 const NAV = [
   { href: '/writing', label: 'writing', match: ['/writing', '/series'] },
   { href: '/work', label: 'work', match: ['/work'] },
@@ -13,7 +15,7 @@ const NAV = [
   { href: '/ai-guides/', label: 'ai guides', match: ['/ai-guides'] },
   { href: '/ai-training/', label: 'ai training', match: ['/ai-training', '/ai-quiz', '/ai-cohort'] },
   { href: '/contact', label: 'contact', match: ['/contact'] },
-];
+].filter((item) => TRAINING.open || item.href !== '/ai-training/');
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const isCurrent = (match: string[]) => match.some((m) => path === m || path.startsWith(`${m}/`));
 // aria-current="page" is for the link to this very page; a link to the section

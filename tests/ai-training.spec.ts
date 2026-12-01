@@ -112,11 +112,10 @@ test.describe('AI training page', () => {
     test('says sign-ups are closed and points to the free guides and the quiz', async ({ page }) => {
       await page.goto(PAGE);
       await expect(page.locator('.ai-kicker').first()).toHaveText('Hands-on AI training · sign-ups closed for now');
-      await expect(page.locator('.training-closed-note')).toContainText('Sign-ups are closed while I rework the training');
-      await expect(page.locator('.training-closed-note')).toContainText('free guides stay free');
+      await expect(page.locator('h1')).toHaveText('The training is closed for now');
+      await expect(page.locator('.training-hero .ai-lead')).toContainText('one message when it reopens');
       await expect(page.locator('.training-hero a.cohort-cta')).toHaveAttribute('href', '/ai-guides/');
       await expect(page.locator('.training-hero a[href="/ai-quiz/"]')).toBeVisible();
-      await expect(page.locator('.training-close a.cohort-cta')).toHaveAttribute('href', '/ai-guides/');
     });
 
     test('has no prices, dates, deposit, launch rule or counters', async ({ page }) => {
@@ -136,16 +135,14 @@ test.describe('AI training page', () => {
       expect(html).not.toContain('/api/ai-quiz/tracks');
     });
 
-    test('still covers each track, and the anchors resolve', async ({ page }) => {
+    test('is a short notice: no curriculum, sales copy or teacher pitch', async ({ page }) => {
       await page.goto(PAGE);
-      await expect(page.locator('#tracks')).toHaveText('What the training covers');
-      for (const id of ['everyday', 'connect', 'build']) {
-        const card = page.locator(`#${id}`);
-        await expect(card.locator('.track-name')).toBeVisible();
-        await expect(card.locator('.track-sessions > li')).toHaveCount(4);
-        await expect(card.locator('.track-leave')).toBeVisible();
-        await expect(card.locator('.track-needs')).toBeVisible();
+      // A full course outline with no way to join reads as a broken sales page, so none of it renders.
+      for (const sel of ['#tracks', '.training-track', '#everyday', '#connect', '#build', '#who-teaches', '[data-wx]', '.training-close', '.training-assure']) {
+        await expect(page.locator(sel), sel).toHaveCount(0);
       }
+      await expect(page.locator('main')).not.toContainText('Get AI doing real work');
+      await expect(page).toHaveTitle(/closed for now/);
     });
 
     test('offers the notify form, tagged training, promising one message when it reopens', async ({ page }) => {
