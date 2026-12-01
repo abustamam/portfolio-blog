@@ -154,7 +154,7 @@ export const AI_TOOLS: AiTool[] = [
         confirmed: true,
       },
       work: {
-        text: 'Copilot Chat is available at no additional cost when you sign in with a work account that has an eligible Microsoft 365 subscription. Microsoft describes the no-cost version as web-grounded chat; more needs the paid Microsoft 365 Copilot license.',
+        text: 'Copilot Chat is available at no additional cost when you sign in with a work account that has an eligible Microsoft 365 subscription. Microsoft says the no-cost version is a chat that can search the web; more needs the paid Microsoft 365 Copilot license.',
         source: 'https://www.microsoft.com/en-us/copilot/features/chat',
         checked: CHECKED,
         confirmed: true,
@@ -199,7 +199,7 @@ export const AI_TOOLS: AiTool[] = [
         confirmed: true,
       },
       work: {
-        text: 'Separate plans, Claude Team and Enterprise, which an employer buys per seat. They do not come with a Google or Microsoft work account.',
+        text: 'Separate plans, Claude Team and Enterprise, which an employer buys for each person who uses it. They do not come with a Google or Microsoft work account.',
         source: 'https://claude.com/pricing',
         checked: CHECKED,
         confirmed: true,

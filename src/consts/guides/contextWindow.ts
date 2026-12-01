@@ -104,7 +104,7 @@ export interface CompactionFact extends Fact {
 export const COMPACTION_FACTS: CompactionFact[] = [
   {
     app: 'Claude',
-    text: 'When a long chat gets close to the limit, Claude summarizes the earlier messages and keeps going. This needs the code execution setting turned on, and it uses more of your usage limit. The full chat is still kept.',
+    text: 'When a long chat gets close to the limit, Claude summarizes the earlier messages and keeps going. It only does this if a setting called code execution is turned on, and it uses more of your usage limit. The full chat is still kept.',
     source: 'https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work',
     checked: '2026-11-25',
     confirmed: true,

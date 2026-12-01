@@ -22,7 +22,7 @@ export const FIND_TITLES: PromptPreset = {
   task:
     'Suggest six to eight job titles I could search for, based on my experience below. For each title, list the keywords that postings for that title often use. Do not look up or list open jobs. I will search the job boards myself.',
   input:
-    'My experience: office assistant at a dental practice from 2017 to 2021, answering phones, booking appointments and keeping patient files in order. Volunteer coordinator at a weekend school since 2022, where I build the monthly volunteer rota in Google Sheets for about 30 families.',
+    'My experience: office assistant at a dental practice from 2017 to 2021, answering phones, booking appointments and keeping patient files in order. Volunteer coordinator at a weekend school since 2022, where I build the monthly volunteer schedule in Google Sheets for about 30 families.',
   format:
     'A table with three columns: job title, keywords postings use, and the part of my experience that fits it.',
   check:
@@ -51,7 +51,7 @@ export const COVER_LETTER: PromptPreset = {
   task:
     'Arrange my notes below into a short cover letter. Use my facts and my words wherever you can. Your job is the order and the structure, not new content.',
   input:
-    'Why this job: I like being the first person people talk to, and the clinic is close to my home. What I bring: four years at the front desk of a dental practice, answering phones and booking appointments. These days I build the monthly volunteer rota for a weekend school in Google Sheets. The gap: I spent five years at home with my children and I am ready to come back. One thing from the posting I can do on day one: schedule appointments in a shared calendar.',
+    'Why this job: I like being the first person people talk to, and the clinic is close to my home. What I bring: four years at the front desk of a dental practice, answering phones and booking appointments. These days I build the monthly volunteer schedule for a weekend school in Google Sheets. The gap: I spent five years at home with my children and I am ready to come back. One thing from the posting I can do on day one: schedule appointments in a shared calendar.',
   format:
     'Under 200 words, three short paragraphs, plain words. No stock opening such as "I am writing to express my interest", and no words I did not use, such as "passionate" or "thrilled".',
   check:
