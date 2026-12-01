@@ -3,7 +3,9 @@
 // It looks like the `listed` cohort pages: the same shell, header and prose
 // classes from src/styles/ai.css, composed here rather than copied.
 // Below the article: one call to action, then the other guides.
+import { render } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
+import PostToc from '../components/PostToc.astro';
 import CopyButton from '../components/CopyButton.astro';
 import GuideCta from '../components/guides/GuideCta.astro';
 import TaskLists from '../components/guides/TaskLists.astro';
@@ -11,6 +13,13 @@ import { guidePath, type Guide } from '../pages/ai-guides/_guides';
 import { nextGuide } from '../utils/startHere';
 import { curlQuotes } from '../utils/typography';
 import '../styles/ai.css';
+
+/**
+ * A guide gets a "§ contents" sidebar only when it has at least this many h2
+ * sections. Fewer than four sections fit on about one screen, so a contents
+ * list would add chrome without helping anyone find anything.
+ */
+const GUIDE_TOC_MIN_SECTIONS = 4;
 
 interface Props {
   guide: Guide;
@@ -24,10 +33,14 @@ const others = guides.filter((g) => g.id !== guide.id);
 const next = nextGuide(guides.map((g) => ({ id: g.id, step: g.data.step, group: g.data.group, g })), guide.id)?.g;
 const updated = updatedDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const updatedIso = updatedDate.toISOString().slice(0, 10);
+// Count from the headings Astro renders (they include headings from imported
+// partials), not from the raw file.
+const { headings } = await render(guide);
+const showToc = headings.filter((h) => h.depth === 2).length >= GUIDE_TOC_MIN_SECTIONS;
 ---
 
 <BaseLayout title={`${title} — Free AI guides`} description={description} chromePath={guidePath(guide.id)} chrome="letterhead">
-  <div class="ai-shell" data-guide={guide.id}>
+  <div class="ai-shell" data-guide={guide.id} data-toc={showToc ? "" : undefined}>
     <header class="mb-10">
       <div class="ai-kicker" data-rise style="--i:0">
         <a href="/ai-guides/" class="guide-kicker-link">Free AI guides</a> · {minutes} min read
@@ -36,6 +49,8 @@ const updatedIso = updatedDate.toISOString().slice(0, 10);
       <p class="ai-lead" data-rise style="--i:2">{curlQuotes(lead)}</p>
       <p class="ai-label mt-4" data-rise style="--i:2" data-guide-updated={updatedIso}>Last updated <time datetime={updatedIso}>{updated}</time></p>
     </header>
+
+    {showToc && <PostToc headings={headings} readMin={minutes} />}
 
     <article class="post-prose cohort-prose" data-rise style="--i:3">
       <slot />
@@ -141,4 +156,20 @@ const updatedIso = updatedDate.toISOString().slice(0, 10);
   }
   .guide-more li a:hover { color: var(--color-accent); }
   .guide-more li .ai-label { flex-shrink: 0; }
+</style>
+
+<style is:global>
+  /* With a contents sidebar the shell grows by the rail's width, so the
+     reading column keeps its usual 46rem. Without one nothing changes. */
+  @media (min-width: 1024px) {
+    .ai-shell[data-toc] {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 46rem);
+      column-gap: clamp(1rem, 1.75vw, 1.5rem);
+      max-width: calc(46rem + 200px + 1.5rem + 2 * var(--spacing-gutter));
+      align-content: start;
+    }
+    .ai-shell[data-toc] > * { grid-column: 2; min-width: 0; }
+    .ai-shell[data-toc] > .post-toc-details { grid-column: 1; grid-row: 2 / span 20; }
+  }
 </style>
