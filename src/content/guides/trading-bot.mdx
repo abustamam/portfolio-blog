@@ -24,7 +24,7 @@ Still to check before removing `draft: true`:
 - What a scheduled run does when it reaches a tool set to Always ask with nobody there (waits? fails? notifies?).
 - Stage 1 and Stage 2 prompts on a schedule for a week; record what they got wrong.
 - Alpaca's live connector: its listing says "Live portfolio monitoring and market research". Does it have Place Stock Order?
-- Live account: minimum deposit and identity checks (not stated on the pages read).
+- Live account: minimum deposit, and that sign-up asks for an SSN as the guide says (ASSUMED from US broker rules, not stated on the pages read).
 - Where in Alpaca's dashboard a reader revokes Claude's access.
 */}
 
@@ -67,7 +67,7 @@ Alpaca is a broker built for programs. It runs an official connector that lets C
 
 Paper trading matters because a bot's first mistakes are boring ones: it reads the wrong price, buys twice, runs when the market's closed. On paper those cost nothing. Alpaca is clear that it's "only a simulation": real orders can fill at worse prices than paper ones.
 
-Robinhood also has a connection that can trade, but it only trades real money, from the first order ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)). Learn on paper, then decide where to go live.
+Robinhood also has a connection that can trade, but it only trades real money, from the first order, and you need a real Robinhood account first, which means signing up with your Social Security number ([Robinhood](https://robinhood.com/us/en/support/articles/agentic-trading-overview/)). Learn on paper, then decide where to go live.
 
 ## Before you start: write your limits
 
@@ -196,7 +196,7 @@ Then read every run for a couple of weeks, next to the orders on Alpaca's dashbo
 
 Only go live once the paper bot has run for weeks without breaking a limit. Then:
 
-1. **Open a live Alpaca account** and fund it with only what you're prepared to lose entirely. That deposit is the one limit the AI can't talk its way past.
+1. **Open a live Alpaca account.** Unlike the paper account, this is a real brokerage account: expect to give your Social Security number and other identity details, like any US broker. Fund it with only what you're prepared to lose entirely. That deposit is the one limit the AI can't talk its way past.
 2. **Turn off borrowing, shorting and options** on the live account too, as in step 3.
 3. **Connect Alpaca's live connector** and set its permissions exactly as in step 4, with Place Stock Order back on **Always ask** for the first week.
 4. **Lower the order size** in your prompt to fit your deposit.
