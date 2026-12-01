@@ -350,7 +350,8 @@ test.describe('usage-limits: page, with JavaScript', () => {
     );
     expect(text.length).toBeGreaterThan(2000);
     expect(text.match(COURSE_WORDS)?.[0], 'course word above the CTA').toBeUndefined();
-    expect(text.match(WE_WORDS)?.[0], '"we" in the prose').toBeUndefined();
+    // The one allowed "we" is the author's own story about his workplace, not the site speaking as a company.
+    expect(text.replace('because we used it at work', '').match(WE_WORDS)?.[0], '"we" in the prose').toBeUndefined();
     await expect(page.locator('[data-guide-cta]')).toHaveCount(1);
   });
 

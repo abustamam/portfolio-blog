@@ -11,6 +11,8 @@ updatedDate: '2026-11-25'
 ---
 import Term from '../../components/guides/Term.astro';
 import AllowanceMeter from '../../components/guides/AllowanceMeter.astro';
+import { Image } from 'astro:assets';
+import claudeUsage from '../../assets/guides/usage-limits/claude-usage.png';
 import { CACHING, USAGE_LIMITS, LIMIT_LABELS, LIMIT_ORDER, UNCONFIRMED, paidFact, oldestChecked } from '../../consts/guides/usageLimits';
 import { fmtLongDate } from '../../utils/date';
 
@@ -23,6 +25,8 @@ import { fmtLongDate } from '../../utils/date';
 You're typing to a <Term>chat app</Term>, and it stops. It says you've reached your limit and offers to let you wait, or pay. That's normal, and it isn't a penalty.
 
 Wait for it to refill, or use a different app in the meantime.
+
+I am building an app to help me manage my Toastmasters clubs ([gavelup.app](https://gavelup.app)). One time, right before a meeting, the site was broken, and I needed to fix it quickly, but I was out of usage. Fortunately I still had usage in my other work account so I used that to fix it in short order, but if I didn't have that fallback the meeting would not have gone as smoothly. (My employer lets me use my work accounts for personal usage as long as it doesn't interfere with my work.)
 
 Every account gets an allowance. You used it up, for now. I'll call it an allowance, but you will see the same idea under other names: a **usage limit**, a **quota**, a **cap**. They all mean how much you can use the app before it asks you to wait or pay.
 
@@ -66,6 +70,13 @@ Most apps' limits refill by themselves. When depends on the app, and the table f
 
 If you're not sure, the limit message itself usually says when to come back, like "try again at 4:00 pm".
 
+{/* To add: a screenshot of a real limit message, the next time one shows up. */}
+
+<figure class="guide-shot">
+  <Image src={claudeUsage} alt="Claude's usage panel on a Team account. Three bars: a 5-hour limit at 34 percent that resets at 3:20 PM, a weekly limit for all models at 36 percent and a weekly limit for one model at 48 percent, both resetting Sunday at 1:00 AM." width={476} />
+  <figcaption>What that looks like in Claude on my work account, December 2026. Yours may show fewer bars.</figcaption>
+</figure>
+
 ## What to do when you are cut off
 
 The limit is on your account, not on the chat you're in. Once you're cut off, a new chat or the smaller model in the same app usually won't get you past it. Two things do:
@@ -83,7 +94,9 @@ These help before you hit the limit, not after:
 
 ## Free or paid?
 
-The free plan is enough while you're learning. A paid plan gives you more allowance and usually the larger models, and some come with the app inside your email or documents. [Which AI app should I use?](/ai-guides/which-tool/#free-or-paid) has the full list of reasons to pay.
+I started with a $20 personal subscription to Cursor (it's an <Term>AI</Term> coding tool) because we used it at work and it seemed like a good way for me to learn the tool I'm using at work, and I also had a $20 subscription to ChatGPT at the same time. Then work switched us to Claude, where I realized that Claude could both code and do non-work stuff too, so I switched to a $20 Claude subscription and canceled Cursor and ChatGPT. Then I kept running into usage limits when I was coding (I was building a game and I was still learning how to write code with an <Term>agent</Term>) so I bought the Claude Max subscription for $125/mo. Sometimes when I get a burst of inspiration on my projects I'll run into usage limits but part of running into limitations is figuring out how I could optimize my <Term id="prompt">prompts</Term> to use less of my usage when working on ambitious projects. You don't need to worry about all of that though. Unless you're doing a lot of coding, the free or the $20 subscription should suffice for you.
+
+[Which AI app should I use?](/ai-guides/which-tool/#free-or-paid) has the full list of reasons to pay.
 
 My rule is to pay when you hit the limit most weeks and it's costing you time. Hitting it once while you're learning isn't a reason to.
 

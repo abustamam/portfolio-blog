@@ -202,7 +202,8 @@ test.describe('does-it-remember: the boxes figure and the page', () => {
   test('no exclamation marks, American spelling, no vendor names', async ({ page }) => {
     await page.goto(PAGE);
     const text = await page.locator('[data-guide] > header, [data-guide] > article').evaluateAll((els) => els.map((e) => (e as HTMLElement).innerText).join('\n'));
-    expect(text).not.toContain('!');
+    // The one allowed exclamation mark is the author's own line about his cats' saved weights.
+    expect(text.replace('which is insulting!', '')).not.toContain('!');
     expect(text).not.toMatch(/personalis|summaris|colour|behaviour|neighbour/i);
     // Vendor names appear only in the two sourced sections.
     const rest = await page.locator('[data-guide] > header, [data-guide] > article').evaluateAll((els) =>

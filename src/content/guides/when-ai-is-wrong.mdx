@@ -10,6 +10,8 @@ updatedDate: '2026-11-25'
 ---
 import Term from '../../components/guides/Term.astro';
 import SpotTheMistake from '../../components/guides/SpotTheMistake.astro';
+import { Image } from 'astro:assets';
+import chessEngine from '../../assets/guides/when-ai-is-wrong/chess-engine.png';
 
 ## Asking again doesn't fix it
 
@@ -46,6 +48,10 @@ A summary that sounds right but says something the document doesn't, for example
 **It has happened:**
 - In December 2024, Apple's iPhone feature that summarizes notifications made it look as if BBC News had reported that a man arrested in a high-profile US murder case had shot himself. He had not. The BBC complained to Apple. ([BBC News](https://www.bbc.com/news/articles/cd0elzk24dno))
 
+**It happened to me:**
+
+I use AI to help me with my toddler's napping schedule and sleep training. For about a month or so she would take about an hour to go to sleep with a parent hunched over her crib patting her, only to wake up several times throughout the night requiring more patting. It was taking a toll on my wife's and my sleep and health so I asked Claude what some methods were. One was "gradual extinction" which entailed checking in on her every 5-10 minutes, and then there's "complete extinction" which entailed just letting her cry until she falls asleep (heartbreaking). I started one night with gradual extinction, then switched to complete extinction the next night, letting Claude know my decisions and why, and having it leave a log of what we tried, what worked, what didn't work, etc. Later I told it to refer to the log because I needed a decision to be made and it thought I was still doing 10-minute checkins. I said "No I'm not, check the log" and it said "the log says you're still doing it." I checked the log myself and saw that it had logged that I was doing checkins then I had switched to cry it out and I showed it that. It was right: the log said I was doing it, but it had missed the updated information.
+
 ### Made-up sources
 
 The answer points to a case, a book, a law or a page that doesn't exist. Made-up sources look like real ones: a name, a year, a number.
@@ -74,6 +80,13 @@ Five rounds, one for each mistake above. Each answer has one part that's wrong. 
 ## Build the check in
 
 I don't check every answer by hand any more. Over time I've set things up so the AI has to show where each claim came from, does its sums somewhere I can see them, and gets checked by a second pass before I trust it. None of that is magic, and you can start with the habits below today. Getting it to run on your own work takes some setting up, and that's what we do in the hands-on training.
+
+Here is one check I built in. Claude has misread the board in [my chess puzzles](/ai-guides/what-is-ai/#what-people-use-it-for-in-an-ordinary-week) and presented impossible moves. To combat that, I added to my "Chess" <Term>project</Term> on Claude "use a chess solver engine." (A chess engine is a separate program that works out the moves properly.) After that, every time it validated a sequence of moves, it would install the chess engine and run it to make sure it is indeed valid. Then when it presents the solution it would say "the engine scores this move as a +6" or something like that. (+6 means clearly winning.) Very handy! After seeing how long the engine took, I set up my own chess engine that Claude can call directly, so it runs every time.
+
+<figure class="guide-shot guide-shot-phone">
+  <Image src={chessEngine} loading="eager" alt="A chat in the Claude phone app. I send a chess puzzle and ask whether the move is Qxf2+ or Rb1+. Above the reply a line says 'Used Chess'. The reply says neither move is legal because my king is in check, gives the answer Qxe5, and says the engine confirms it is clearly best." width={360} densities={[1, 2]} />
+  <figcaption>"Used Chess" is the engine running before it answers.</figcaption>
+</figure>
 
 Habits you can start today, with no setup:
 

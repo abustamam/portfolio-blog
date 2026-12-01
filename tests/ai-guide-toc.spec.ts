@@ -59,7 +59,7 @@ test.describe('guide table of contents', () => {
   test('includes headings from imported partials (prompt, never-paste)', async ({ page }) => {
     await page.goto('/ai-guides/prompt/');
     const links = page.locator('details.post-toc-details a.toc-link');
-    await expect(links).toHaveCount(5);
+    await expect(links).toHaveCount(6);
     await expect(links.locator('xpath=self::*[@href="#worked-example"]')).toHaveCount(1);
     await page.goto('/ai-guides/never-paste/');
     await expect(page.locator('details.post-toc-details')).toHaveCount(1);

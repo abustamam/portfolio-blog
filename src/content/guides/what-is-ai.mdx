@@ -11,6 +11,9 @@ updatedDate: '2026-11-25'
 ---
 import NextWord from '../../components/guides/NextWord.astro';
 import Term from '../../components/guides/Term.astro';
+import { Image } from 'astro:assets';
+import chessFirstAnswer from '../../assets/guides/what-is-ai/chess-first-answer.png';
+import chessCorrection from '../../assets/guides/what-is-ai/chess-correction.png';
 
 ## You type, it writes back
 
@@ -59,6 +62,8 @@ It feels like talking to someone, so it's easy to treat it that way. A few thing
 - **It has no opinions of its own.** If you ask what it thinks, it writes what a thoughtful person might say. Ask it again with different wording and you may get the opposite.
 - **It doesn't know you the way a person does.** A new chat starts empty: the chat you just left isn't in front of it. Many apps now keep some saved facts about you, a setting called <Term>memory</Term> that is often on from the start, and some can look back at earlier chats. If something matters, say it again instead of assuming it remembers. [Does it remember me?](/ai-guides/does-it-remember/) covers what each app keeps.
 - **It sounds sure either way.** A right answer and a wrong one come out in the same calm tone. Tone tells you nothing about whether it's right.
+
+  At work, I needed to make some progress on the Android port of a mobile app we're building (the Android version of it). I asked it "where do we stand on the android port?" and it answered that it hadn't been started. I pushed back: I know it was started because I had the build, a working copy of the app, on my phone. Then it said "oh actually my codebase is out of date, let me update it." Its copy of the code was out of date.
 - **It's usually agreeable.** Push back and you'll often get "You're absolutely right!", even when its first answer was fine.
 
 You decide what's true and what to do with the answer.
@@ -76,10 +81,23 @@ The [glossary](/ai-guides/glossary/) has these and the other words you'll meet, 
 I keep these small, because that's where it helps most:
 
 - **A week of dinners for four from what's in the fridge.** You list what you have and who is eating. If your app takes photos, you can photograph the inside of your fridge instead of listing it ([Photos, files, voice and your phone](/ai-guides/photos-files-voice/) covers how). It suggests meals and a shopping list for what's missing. You check that nobody on the list is allergic to anything it suggested.
-- **A plain-words explanation of a letter from an insurer.** You paste in the letter, with your name and policy number taken out first. It tells you what the letter is asking you to do and by when. You check the date and the amount against the letter itself.
+- **Feedback on my chess puzzles.** This one is mine. I play chess casually. I do 3-4 chess puzzles every day. I will often take a screenshot of a puzzle and send it to Claude with my top move, and what I think the solution to the puzzle will be. It will tell me if it's a good plan or if it needs work and nudge me in the right direction. Then every week or month or so I'll ask it how I'm improving in my chess. Claude has misread the board and presented impossible moves, so I don't take its word for it. [When AI gets it wrong](/ai-guides/when-ai-is-wrong/#build-the-check-in) has what I did about that.
 - **A first draft of a note to a child's teacher.** You say what happened and how you want to sound. It gives you something to edit, which is easier than staring at a blank page.
 
 In each one, it does the first pass and you do the check.
+
+Here is one of those puzzles. First its answer, then what it said when I asked one question.
+
+<div class="guide-shot-pair">
+<figure class="guide-shot">
+  <Image src={chessFirstAnswer} alt="A chat in the Claude phone app. I send a chess puzzle and the word Help. The reply starts 'Answer: 1...Qxc2+!' and explains in confident detail why the move works." width={360} densities={[1, 2]} />
+  <figcaption>Its first answer, with an exclamation mark.</figcaption>
+</figure>
+<figure class="guide-shot">
+  <Image src={chessCorrection} alt="Further down the same chat. I ask 'Couldn't white do Qxc2 after?' The reply says 'You're right, and my answer was wrong. Sorry about that. The real answer is 1...Qxc5! (I checked this one with an engine.)'" width={360} densities={[1, 2]} />
+  <figcaption>The same chat, one question later.</figcaption>
+</figure>
+</div>
 
 ## Where to go next
 
