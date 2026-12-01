@@ -21,8 +21,10 @@ export default function remarkSmartypantsHeadings(options) {
 			headings.push(node);
 		});
 		for (const h of headings) h.type = 'paragraph';
+		// The stock transformer is synchronous and returns nothing. Not returning
+		// its value keeps this plugin's type a plain RemarkPlugin for astro check.
 		try {
-			return stock(tree, file);
+			stock(tree, file);
 		} finally {
 			for (const h of headings) h.type = 'heading';
 		}
