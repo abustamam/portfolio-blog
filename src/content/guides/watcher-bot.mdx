@@ -1,0 +1,148 @@
+---
+title: Build a bot that watches prices for you
+description: "Every watcher bot is three steps: watch, decide, act. Set up an AI deal scout for your wishlist with no code: it checks several stores and tells you what to buy now and what to wait on."
+lead: "A price-tracking bot and a trading bot are the same machine: something checks a number on a schedule, a rule decides whether it matters, and something happens. This guide builds the gentle kind, an AI deal scout for your shopping list, with no code. The trading kind has its own guide."
+step: 7
+minutes: 20
+ctaLine: "The Build track goes from a watcher like this to an agent that gathers, decides and acts, and stops for your approval before anything goes out."
+updatedDate: '2026-11-30'
+draft: true
+---
+import Term from '../../components/guides/Term.astro';
+
+{/*
+Draft. Facts were read on the companies' own pages on 2026-11-30 and each links its source.
+Before removing `draft: true`, run every step on a real account and fix what differs:
+- Deal scout: run the prompt by hand on a real wishlist; record which stores' prices it got right, and whether it can read Amazon at all.
+- Subwoofer example (step 1): replace the camelcamelcamel homepage link with the Edifier T5s chart page, and recheck the $199.99 / $182.29 / $149.99 figures on it.
+- Claude scheduled tasks: the exact steps, and whether a weekly run notifies you or only shows under Scheduled.
+- Amazon Conditions of Use: DONE 2026-11-30. The founder confirmed the quote on amazon.com (MEASURED).
+  The same page shows an AI browser agent an "Access restricted" notice instead of the terms (MEASURED 2026-11-30),
+  so expect the deal scout's Amazon results to be thin when you test it above.
+*/}
+
+## Every watcher is three steps
+
+Whatever it watches, a watcher bot does the same three things on a schedule:
+
+1. **Watch.** Get a number from somewhere: a price, a stock quote, a balance.
+2. **Decide.** Check it against a rule you wrote: "under $40", "down more than 5% today".
+3. **Act.** Do something: send you a message, add a row to a sheet, place an order.
+
+<div class="guide-wide">
+
+| | Deal scout | Trading bot |
+| --- | --- | --- |
+| Watch | Prices for your wishlist | A stock's price, your positions |
+| Decide | "At or under my target" | "Down 5% since yesterday" |
+| Act | A weekly list for you | Message you, or place an order |
+| If it gets it wrong | You miss a deal | You lose money |
+
+</div>
+
+The plumbing is the same. What changes is the cost of a wrong answer, and that decides how much you let the bot do on its own. A watcher that only sends you messages can't hurt you. A bot that places orders can.
+
+One more thing before you build. In most good watchers the rule is plain logic you write yourself, not an <Term>AI</Term> judgment. "Under $40" is either true or false. The AI is useful around the rule: helping you pick the number, explaining how a price has moved, writing the message. It shouldn't be the thing deciding to spend your money.
+
+## What it costs
+
+<p class="ai-label" data-last-checked="2026-11-30">Last checked <time datetime="2026-11-30">November 30, 2026</time>. Each line links the company's own page.</p>
+
+<div class="guide-wide">
+
+| What | Cost |
+| --- | --- |
+| Claude scheduled tasks | On <Term id="plan">paid plans</Term>: [Pro, Max, Ultra, Team and Enterprise](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork) |
+| Keepa's data service for programs | [From €49 a month](https://keepa.com/api/pricing), "for commercial and professional use". Not used; see below |
+
+</div>
+
+## Build a deal scout for your wishlist, no code
+
+About 20 minutes. You need a paid Claude plan and a short list of things you want to buy.
+
+A price tracker can email you when one product hits one number, and it doesn't need AI for that. This watcher does the part a tracker can't: it checks several stores, looks for comparable products you'd also accept, and tells you which items to buy now and which to wait on, with its reason.
+
+### What it's good at, and what it isn't
+
+An <Term>AI</Term> search is good at breadth and judgment: finding the same item at five stores, spotting a newer version, explaining a trade-off. It's bad at exact, up-to-the-minute prices, and the AI companies say so themselves: Google says fast-changing data in a scheduled action ["may be out of date"](https://support.google.com/gemini/answer/16316416), and OpenAI says [the first price its shopping research shows may not be the lowest](https://help.openai.com/en/articles/12911370-using-shopping-research-in-chatgpt).
+
+Amazon is harder still. It blocks a lot of automated browsing, and it says no in writing: its [Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM) leave out "any collection and use of any product listings, descriptions, or prices" from what you're allowed to do with the site. So the scout skips Amazon. Let it cover the other stores, and check Amazon yourself in your own browser.
+
+The rule for this watcher: it tells you where to look, and you confirm the price on the store's page before you buy. It never buys anything.
+
+### 1. Write your wishlist
+
+One line per item, with four things: what it is, what it's for, your target price, and whether alternatives are OK. The "what it's for" line is what lets it suggest a comparable product.
+
+<pre><code>{`- Edifier T5s subwoofer. For: adding bass to my desk speakers. Target: $155. Alternatives: yes.
+- A 2-slice toaster. For: a small kitchen, plain toast only. Target: $40. Alternatives: yes.
+- Brother HL-L2350DW printer toner, standard yield. Target: $45. Alternatives: no, has to fit that printer.`}</code></pre>
+
+Pick targets from real past prices, not hope. The subwoofer in that list has a full year of prices on [camelcamelcamel](https://camelcamelcamel.com/), a free price-history site. When this guide was written, its chart showed the subwoofer at $199.99 most of the past year, averaging $182.29 and dropping to $149.99 several times. A target of $155 is realistic. A target of $120 didn't happen once that year.
+
+### 2. Run it once by hand
+
+Start a new <Term id="conversation">chat</Term> in Claude, turn on web search, and paste this <Term>prompt</Term> with your wishlist at the bottom:
+
+<pre><code>{`You're my deal scout. Check each item on my wishlist below.
+
+For each item:
+1. Search current prices at major US stores: Best Buy, Walmart, Target and the maker's own store. Skip Amazon; I'll check it myself. For each price you find, give the store and the link.
+2. If I said alternatives are OK, name up to two comparable products with their prices, and one line on how each differs.
+3. Decide with this rule: BUY NOW if a new, in-stock offer sold by the store itself or the maker is at or under my target. Otherwise WAIT. Say which offer met the rule.
+4. If you couldn't see a store's price, say so. Never guess a price.
+
+Put BUY NOW items first. Keep it under 20 lines.
+
+Wishlist:
+[paste your list]`}</code></pre>
+
+Now check its work. Click every link marked BUY NOW and compare the price on the page with what it reported. Do the same for two or three WAIT items. If it reports prices that aren't on the page, tighten the prompt or drop that store, before you put it on a schedule.
+
+### 3. Put it on a schedule
+
+Once a manual run checks out, [have Claude run it every week](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork):
+
+1. In a conversation, tell Claude what to run and how often, for example "Run my deal scout every Monday at 8am", with the prompt and list. (In Cowork, open **Scheduled** in the sidebar, click **New task**, then **Create with Claude**.)
+2. Answer its questions, check the name, schedule and instructions it proposes, and click **Schedule**.
+3. Each week, open **Scheduled** in the sidebar to read the results.
+
+Scheduled tasks are on Claude's paid plans and run even when your computer is asleep. ChatGPT has the same idea: [its free plan can run a task once a day](https://help.openai.com/en/articles/10291617-tasks-in-chatgpt), but OpenAI's page doesn't say whether a task can search the web, so test one run before you rely on it.
+
+### 4. Decide when it says BUY NOW
+
+The decision is still yours. Open the link, confirm the price, the seller and the total with shipping, then buy it yourself. Edit the wishlist as you go: remove what you bought, and raise or lower targets as you learn what prices are real.
+
+## When you want it to trade
+
+The deal scout never buys anything. If you want a bot that places orders, on stocks rather than a shopping list, build it in the [trading bot guide](/ai-guides/trading-bot/). It starts with fake money on a free paper account, so its first mistakes cost nothing. That guide also covers Robinhood's connection for AI tools, and what to know before you use it.
+
+## Why the scout doesn't read Amazon directly
+
+There's no free, permitted way for a program of your own to read Amazon prices:
+
+- **Amazon's own data service** is only for members of its affiliate program with ["at least 10 qualifying sales within the past 30 days"](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction).
+- **Reading Amazon pages with a program** conflicts with [Amazon's Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM), which bar "robots, or similar data gathering and extraction tools".
+- **camelcamelcamel** [prohibits automated collection](https://camelcamelcamel.com/tos) from its site and its emails.
+- **Keepa** sells [a data service with an official connection for AI tools](https://keepa.com/api-docs/mcp.html). It [starts at €49 a month](https://keepa.com/api/pricing) and is labeled "for commercial and professional use". If you sell on Amazon, that's the route. For a personal wishlist, the deal scout is.
+
+## Write your own watcher
+
+Before you build anything, fill this in for your own idea. If you can't fill in the last two rows, don't connect anything yet.
+
+<div class="guide-wide">
+
+| | Example: the deal scout | Yours |
+| --- | --- | --- |
+| What I'm watching | Three things on my wishlist | |
+| Where the numbers come from | AI web search across four stores, plus Amazon by hand | |
+| How often | Every Monday | |
+| The rule | At or under my target, sold by the store or the maker | |
+| What happens | A BUY NOW / WAIT list I read | |
+| What needs my yes first | Buying it | |
+| What it may never do | Buy anything on its own | |
+
+</div>
+
+For a trading idea, the last two rows carry all the weight. The [trading bot guide](/ai-guides/trading-bot/) shows how to enforce them.
