@@ -23,12 +23,13 @@ function walk(dir) {
 // First visible character after the opening tag, skipping nested tags.
 // <h1-6> are headings; <a href="#..."> are the guide contents links.
 // ATTRS lets a quoted attribute value contain ">". The skip group never
-// consumes the matched element's own closing tag (</hN> or </a>), so an empty
-// heading cannot borrow the text of the next element. The first character may
-// be an entity, which is decoded below before comparing.
+// consumes the matched element's own closing tag (\1: </hN> or </a>), so an
+// empty heading cannot borrow the text of the next element, while a heading
+// that opens with an empty anchor (<h2><a id="x"></a>...) is still checked.
+// The first character may be an entity, which is decoded below before comparing.
 const ATTRS = `(?:[^>"']|"[^"]*"|'[^']*')*`;
 const startRe = new RegExp(
-	`<(h[1-6]|a)\\b(${ATTRS})>((?:\\s|<(?!/(?:h[1-6]|a)\\b)[^>]*>)*)(&#?\\w+;|[^<\\s])`,
+	`<(h[1-6]|a)\\b(${ATTRS})>((?:\\s|<(?!/\\1\\b)[^>]*>)*)(&#?\\w+;|[^<\\s])`,
 	'gi',
 );
 const CLOSING_QUOTE_ENTITY =
