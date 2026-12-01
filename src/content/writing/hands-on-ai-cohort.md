@@ -9,7 +9,7 @@ audience: "general"
 kind: "Announcement"
 ---
 
-**Update, November 30, 2026:** Sign-ups are closed while I rework the training. The [free guides](/ai-guides/) stay free, and the [quiz](/ai-quiz) still works. The rest of this post is as I wrote it in November.
+**Update, November 30, 2026:** Sign-ups are closed while I rework the training. The [free guides](/ai-guides/) stay free, and the [track finder](/ai-quiz) still works. The rest of this post is as I wrote it in November.
 
 A few people in my community have asked me some version of the same question: *can you just teach us this stuff?*
 
