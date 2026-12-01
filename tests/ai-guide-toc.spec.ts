@@ -2,10 +2,11 @@ import { test, expect } from '@playwright/test';
 
 // Guides with at least GUIDE_TOC_MIN_SECTIONS (4) h2 sections get the same
 // "§ contents" sidebar and progress bar as blog posts. job-search has 10 h2
-// sections; prompt and examples have fewer than four.
+// sections; examples and glossary have fewer than four. Headings are read from
+// the rendered article, so h2s from imported partials (prompt, never-paste) count.
 // (/ai-guides/trading-bot/ is not on main yet: PR #165.)
 const LONG = '/ai-guides/job-search/';
-const SHORT = ['/ai-guides/prompt/', '/ai-guides/examples/'];
+const SHORT = ['/ai-guides/examples/', '/ai-guides/glossary/'];
 const BLOG = '/writing/url-shortener-phase-1-baseline/';
 
 test.describe('guide table of contents', () => {
@@ -38,11 +39,37 @@ test.describe('guide table of contents', () => {
     for (const id of hrefs) expect(await page.locator(`h2[id="${id}"]`).count()).toBe(1);
   });
 
-  test('keeps the reading column width when it is present', async ({ page }) => {
+  test('is a left rail beside the reading column, which keeps its width', async ({ page }) => {
     await page.goto(LONG);
-    const w = await page.locator('article.post-prose').evaluate((el) => el.getBoundingClientRect().width);
-    expect(w).toBeGreaterThan(600);
-    expect(w).toBeLessThanOrEqual(46 * 16 + 1);
+    const toc = await page.locator('details.post-toc-details').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { right: r.right, top: r.top, bottom: r.bottom };
+    });
+    const art = await page.locator('article.post-prose').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, bottom: r.bottom, width: r.width };
+    });
+    expect(toc.right).toBeLessThanOrEqual(art.left);
+    expect(toc.top).toBeLessThan(art.bottom);
+    expect(art.top).toBeLessThan(toc.bottom);
+    expect(art.width).toBeGreaterThan(600);
+    expect(art.width).toBeLessThanOrEqual(46 * 16 + 1);
+  });
+
+  test('includes headings from imported partials (prompt, never-paste)', async ({ page }) => {
+    await page.goto('/ai-guides/prompt/');
+    const links = page.locator('details.post-toc-details a.toc-link');
+    await expect(links).toHaveCount(5);
+    await expect(links.locator('xpath=self::*[@href="#worked-example"]')).toHaveCount(1);
+    await page.goto('/ai-guides/never-paste/');
+    await expect(page.locator('details.post-toc-details')).toHaveCount(1);
+    expect(await page.locator('details.post-toc-details a.toc-link').count()).toBeGreaterThanOrEqual(4);
+  });
+
+  test('entry text has entities decoded once (curly quotes)', async ({ page }) => {
+    await page.goto('/ai-guides/prompt/');
+    const texts = await page.locator('details.post-toc-details a.toc-link').allTextContents();
+    expect(texts.join('|')).not.toMatch(/&(amp|#\d+|#x[0-9a-f]+|quot|lt|gt);/i);
   });
 
   for (const path of SHORT) {
@@ -62,6 +89,29 @@ test.describe('guide table of contents', () => {
     await expect.poll(width).toBeGreaterThan(5);
     await expect(page.locator('#progress-label')).toContainText('min remaining');
   });
+});
+
+test.describe('wide comparison tables stay in the reading column', () => {
+  for (const width of [1152, 1440]) {
+    test(`at ${width}px they neither cover the contents nor overflow`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/ai-guides/which-tool/');
+      const m = await page.evaluate(() => {
+        const toc = document.querySelector('details.post-toc-details')!.getBoundingClientRect();
+        const wide = [...document.querySelectorAll('.guide-wide')].map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right };
+        });
+        return { tocRight: toc.right, wide, iw: window.innerWidth, sw: document.documentElement.scrollWidth };
+      });
+      expect(m.wide.length).toBeGreaterThan(0);
+      for (const w of m.wide) {
+        expect(w.left).toBeGreaterThanOrEqual(m.tocRight);
+        expect(w.right).toBeLessThanOrEqual(m.iw);
+      }
+      expect(m.sw).toBeLessThanOrEqual(m.iw);
+    });
+  }
 });
 
 test.describe('guide table of contents on a phone', () => {

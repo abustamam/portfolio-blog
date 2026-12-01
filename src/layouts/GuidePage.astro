@@ -3,7 +3,6 @@
 // It looks like the `listed` cohort pages: the same shell, header and prose
 // classes from src/styles/ai.css, composed here rather than copied.
 // Below the article: one call to action, then the other guides.
-import { render } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import PostToc from '../components/PostToc.astro';
 import CopyButton from '../components/CopyButton.astro';
@@ -33,10 +32,24 @@ const others = guides.filter((g) => g.id !== guide.id);
 const next = nextGuide(guides.map((g) => ({ id: g.id, step: g.data.step, group: g.data.group, g })), guide.id)?.g;
 const updated = updatedDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const updatedIso = updatedDate.toISOString().slice(0, 10);
-// Count from the headings Astro renders (they include headings from imported
-// partials), not from the raw file.
-const { headings } = await render(guide);
-const showToc = headings.filter((h) => h.depth === 2).length >= GUIDE_TOC_MIN_SECTIONS;
+// Render the body once and read the h2 headings from the HTML itself. Astro's
+// render(guide).headings leaves out headings from imported partials (prompt.mdx
+// imports ai-partials/prompt.md), so the output HTML is the only complete list.
+const body = await Astro.slots.render('default');
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+const decode = (t: string) =>
+  t.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g, (m, dec, hex, name) => {
+    if (dec || hex) {
+      const cp = dec ? parseInt(dec, 10) : parseInt(hex, 16);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    }
+    return NAMED[name] ?? m;
+  });
+const headings = [...body.matchAll(/<h2\b([^>]*)>([\s\S]*?)<\/h2>/g)].flatMap((m) => {
+  const id = /\bid="([^"]*)"/.exec(m[1])?.[1];
+  return id ? [{ depth: 2, slug: id, text: decode(m[2].replace(/<[^>]*>/g, '')).trim() }] : [];
+});
+const showToc = headings.length >= GUIDE_TOC_MIN_SECTIONS;
 ---
 
 <BaseLayout title={`${title} — Free AI guides`} description={description} chromePath={guidePath(guide.id)} chrome="letterhead">
@@ -53,7 +66,7 @@ const showToc = headings.filter((h) => h.depth === 2).length >= GUIDE_TOC_MIN_SE
     {showToc && <PostToc headings={headings} readMin={minutes} />}
 
     <article class="post-prose cohort-prose" data-rise style="--i:3">
-      <slot />
+      <Fragment set:html={body} />
     </article>
     <TaskLists />
 
@@ -171,5 +184,8 @@ const showToc = headings.filter((h) => h.depth === 2).length >= GUIDE_TOC_MIN_SE
     }
     .ai-shell[data-toc] > * { grid-column: 2; min-width: 0; }
     .ai-shell[data-toc] > .post-toc-details { grid-column: 1; grid-row: 2 / span 20; }
+    /* Wide comparison tables would be centred on the article at 62rem and run
+       over the rail and past the viewport: keep them in the reading column. */
+    .ai-shell[data-toc] .guide-wide { width: auto; margin-inline: 0; overflow-x: auto; }
   }
 </style>
