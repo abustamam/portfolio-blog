@@ -31,7 +31,7 @@ export const AI_CARDS: AiCard[] = [
   {
     id: 'quiz',
     path: '/ai-quiz/',
-    eyebrow: 'AI training · quiz',
+    eyebrow: 'AI training · track finder',
     title: 'Which AI track fits you?',
     subtitle: '10 questions · about 4 minutes',
     motif: 'quiz',
