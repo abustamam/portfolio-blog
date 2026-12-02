@@ -382,9 +382,6 @@ credentials do not decrypt: recreate them in the editor.
 - Nothing is deployed. No server access was used; no image was pulled; the
   workflow has never run in n8n. `intake.json` is built to n8n's node schema
   from documentation and is untested inside a real instance.
-- `package.json` and CI do not run these tests yet. Change this line in the
-  `verify` script and the matching step in `.github/workflows/ci.yml`:
-  add `&& bun test services/n8n-intake` after `bun test services/ai-quiz-intake`.
 - Rate limiting (decision above), and the repoint of the form: the demo at
   `ai-demo.bustamam.tech` still posts to the dead hosted workspace. That form's
   source is not in this repo.
