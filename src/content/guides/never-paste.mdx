@@ -5,7 +5,7 @@ lead: Whatever you paste into an AI chat leaves your computer. What you may past
 ctaLine: The hands-on training does this with a file of your own.
 step: 1
 minutes: 5
-updatedDate: '2026-11-25'
+updatedDate: '2026-12-02'
 ---
 import { Content as Before } from '../ai-partials/never-paste-before.mdx';
 import { Content as After } from '../ai-partials/never-paste-after.mdx';
@@ -15,6 +15,8 @@ import Scrubber from '../../components/guides/Scrubber.astro';
 {/* The body is shared with the cohort handout /ai-cohort/never-paste/ so the two cannot drift. Edit it in src/content/ai-partials/never-paste-before.mdx and never-paste-after.mdx. The split falls before "Check before you press Enter" so the Scrubber sits after the three-step section; there is no build-time check of the split, the two files are the split. The jargon check reads the two files as one document (PARTIALS in scripts/check-glossary-terms.mjs). */}
 
 Never used an AI app? Start with [What an AI chat app is](/ai-guides/what-is-ai/).
+
+Connecting an <Term id="chat-app">AI app</Term> to your email, files or any other data counts as pasting everything it can reach. See [Before you connect anything](/ai-guides/which-tool/#before-you-connect-anything).
 
 <p><a href="#scrubber-title">Try it on a made-up example ↓</a></p>
 

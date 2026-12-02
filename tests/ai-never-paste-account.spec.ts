@@ -71,3 +71,11 @@ test('when-ai-is-wrong links to the guide as "what\'s safe to paste into AI"', a
   // The markdown pipeline turns the apostrophe into a typographic one.
   await expect(link).toHaveText(/^what[’']s safe to paste into AI$/);
 });
+
+test('the guide says connecting counts and links to the connection rules', async ({ page }) => {
+  await page.goto('/ai-guides/never-paste/');
+  const link = page.locator('article a[href="/ai-guides/which-tool/#before-you-connect-anything"]');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveText('Before you connect anything');
+  await expect(link.locator('xpath=..')).toContainText('counts as pasting');
+});
