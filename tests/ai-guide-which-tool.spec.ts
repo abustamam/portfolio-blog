@@ -201,3 +201,29 @@ test.describe('which-tool: page', () => {
     await expect(picker.locator('[data-tp-back]')).toBeHidden();
   });
 });
+
+test.describe('which-tool: before you connect anything', () => {
+  // protects=a reader finds the connection rules, and every per-app claim about connected data links the vendor's own page; fails_when=the heading is missing or renamed, fewer than six numbered rules, a row misses an app, or a cell has no link to the vendor's domain; no_claim=that what the cells say still matches the vendor pages (that is a manual re-read, dated in the text)
+  test('the section has six rules and a per-app table, every cell linked to the vendor', async ({ page }) => {
+    await page.goto(PATH);
+    const heading = page.locator('article h2#before-you-connect-anything');
+    await expect(heading).toHaveText('Before you connect anything');
+    await expect(page.locator('article h2#before-you-connect-anything + p + ol > li')).toHaveCount(6);
+
+    const rows = page.locator('[data-connect-table] tbody tr');
+    expect(await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-connect')))).toEqual(
+      AI_TOOLS.map((t) => t.id),
+    );
+    for (const tool of AI_TOOLS) {
+      const cells = page.locator(`[data-connect-table] tr[data-connect="${tool.id}"] td`);
+      await expect(cells, tool.id).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        const hrefs = await cells.nth(i).locator('a[data-connect-source]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+        expect(hrefs.length, `${tool.id} cell ${i} has a source link`).toBeGreaterThan(0);
+        for (const h of hrefs) expect(onDomain(h, tool.domains), `${tool.id} cell ${i} ${h}`).toBe(true);
+      }
+    }
+    // Rule 6 is dated, as the rest of the guide's claims are.
+    await expect(page.locator('article')).toContainText('December 2, 2026');
+  });
+});

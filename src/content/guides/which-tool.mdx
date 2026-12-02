@@ -6,7 +6,7 @@ step: 4
 minutes: 6
 tool: Tool picker
 ctaLine: The hands-on training sets one of these up on a real task from your week.
-updatedDate: '2026-11-25'
+updatedDate: '2026-12-02'
 ---
 import Term from '../../components/guides/Term.astro';
 import ToolPicker from '../../components/guides/ToolPicker.astro';
@@ -62,7 +62,59 @@ Every cell links the company's page it came from. Where a company's page did not
 </table>
 </div>
 
-"Connect" means you sign in and give the app permission yourself, and you can disconnect it again in the app's settings. Connecting your email is a bigger step than chatting. Read the permission screen before you agree: what the app can read, and whether it can send anything. Check what the table says about your <Term id="conversation">chats</Term> too.
+"Connect" means you sign in and give the app permission yourself. A connection is a bigger step than chatting or pasting: the app can reach far more than you would ever paste, it keeps working after the <Term>chat</Term> ends, and nobody picks each item that goes through it. The rules below apply to any data source you could connect, not only email and files: a spreadsheet, a database, a log service. Each time the question is the same. What can the connection reach, who approves what it does, and how do you switch it off?
+
+## Before you connect anything
+
+These rules are the same at home and at a small business.
+
+1. **Connect it yourself, on your own account.** Nobody else signs in for you, and nobody holds your password. At work, only connect what your employer has approved, and let them set it up if their policy says so.
+2. **Connect the narrowest thing that works.** One spreadsheet, or a copy of it, not the whole drive. One folder or label, not the whole inbox. The table below shows what each company's own page says about narrowing: none of the four describes a way to pick one folder or label, so assume each connection reaches everything your account can open. To keep it narrow, make the narrow thing yourself: put a copy of what you want to share in a separate account, and connect that account.
+3. **A person approves anything that leaves.** Ask for drafts, not sends. Where the app asks before it sends, leave that on. Text inside an email or a document can carry instructions aimed at the AI, and an app that can send on its own may follow them.
+4. **Know how to turn it off.** A connection stays on until you remove it. Closing the chat does not end it. Find the switch the day you connect (the table has where).
+5. **Some things should not be connected at all.** Records about other people that you hold under a duty of confidentiality, such as patients, clients' accounts, or anything covered by a contract, stay out unless your employer or the contract says otherwise. [The never-paste list](/ai-guides/never-paste/) is the list for connections too.
+6. **Check what your plan does with connected data.** Companies differ, and they change their pages often. Here is what each one's own page said on December 2, 2026. Where a page did not say, the cell says so; check that page again before you rely on it.
+
+<div class="which-tool-table guide-wide">
+<table data-connect-table>
+  <thead>
+    <tr>
+      <th scope="col">App</th>
+      <th scope="col">Free or personal plan: used to train the AI?</th>
+      <th scope="col">Work or business plan: used to train the AI?</th>
+      <th scope="col">Turn it off, and how much it can reach</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-connect="gemini">
+      <th scope="row">Gemini<span class="which-tool-vendor">Google</span></th>
+      <td data-label="Free or personal plan: used to train the AI?">Google says it saves and uses info from connected apps to provide and improve Gemini, and that it can be used to train its AI <Term id="model">models</Term> if your chat content setting is on. Human reviewers read some of the data it collects. The page does not give a different answer for free and paid personal plans. <a href="https://support.google.com/gemini/answer/13594961?hl=en" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Work or business plan: used to train the AI?">Google says a work or school account may have different data terms. For Workspace editions where Gemini is a core service, its page says chats and <Term id="attach">uploaded</Term> files are not read by human reviewers or used to improve its AI models; for the other editions it says they may be. That page does not mention connected Gmail or Drive by name. <a href="https://support.google.com/gemini/answer/14620100?hl=en" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Turn it off, and how much it can reach">Customize, then Connectors, then More options, then Disconnect. Google's page describes no way to limit it to certain files or labels, and says nothing about sending email. Connected apps stop working if <Term id="chat-history">History</Term> is off. <a href="https://support.google.com/gemini/answer/13695044?hl=en" data-connect-source rel="noopener">Source</a></td>
+    </tr>
+    <tr data-connect="chatgpt">
+      <th scope="row">ChatGPT<span class="which-tool-vendor">OpenAI</span></th>
+      <td data-label="Free or personal plan: used to train the AI?">Free, Plus, Go and Pro: OpenAI says it may use information accessed from apps to train its models if "Improve the model for everyone" is on. Settings, then Data controls. <a href="https://help.openai.com/en/articles/11487775-connectors-in-chatgpt" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Work or business plan: used to train the AI?">Business, Enterprise and Edu: OpenAI says it does not use information accessed from apps to train models by default. Administrators control which apps the workspace can use. <a href="https://help.openai.com/en/articles/11487775-connectors-in-chatgpt" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Turn it off, and how much it can reach">Settings, then Plugins, then pick the app and disconnect. OpenAI's page does not say you can pick certain files or folders. The app permission setting "Always ask" is the strictest; "Allow all actions" can run actions without asking again. <a href="https://help.openai.com/en/articles/11487775-connectors-in-chatgpt" data-connect-source rel="noopener">Source</a></td>
+    </tr>
+    <tr data-connect="copilot">
+      <th scope="row">Copilot<span class="which-tool-vendor">Microsoft</span></th>
+      <td data-label="Free or personal plan: used to train the AI?">Microsoft says it does not use data from connected services to train Copilot. Its page covers Microsoft 365 Personal, Family, Premium and Pro, and does not mention the free version. <a href="https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Work or business plan: used to train the AI?">Microsoft says <Term id="prompt">prompts</Term>, responses and data Copilot reaches through Microsoft 365 are not used to train its foundation models. That page is about Copilot in Microsoft 365, the paid work version. <a href="https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-privacy" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Turn it off, and how much it can reach">Microsoft's page says you can switch each connector on or off for a conversation, and does not describe removing one. It says Copilot only works with content your account can already open, and does not say whether you can limit it to certain folders or labels, or whether it can send email. <a href="https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services" data-connect-source rel="noopener">Source</a></td>
+    </tr>
+    <tr data-connect="claude">
+      <th scope="row">Claude<span class="which-tool-vendor">Anthropic</span></th>
+      <td data-label="Free or personal plan: used to train the AI?">Anthropic says it does not train its models on your Gmail, Drive or Calendar connector data. If you have opted in to model improvement, content you copy out of a connector, or a reply that includes it, may be used. <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Work or business plan: used to train the AI?">Same page, same statement: connector data is not used to train its models. On Team and Enterprise plans an owner has to switch the connectors on for the organization first, then each person signs in with their own Google account. <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors" data-connect-source rel="noopener">Source</a></td>
+      <td data-label="Turn it off, and how much it can reach">Customize, then Connectors, then Disconnect; to remove it fully, delete Claude at myaccount.google.com/connections. The page describes no way to limit it to certain files or labels; Claude sees what your Google account sees. It can send email, and by default asks your approval first. <a href="https://support.claude.com/en/articles/10166901-use-google-workspace-connectors" data-connect-source rel="noopener">Source</a></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+The setting for your chats themselves is in the last column of the table above.
 
 ## What I'd pick, by situation
 
