@@ -91,7 +91,7 @@ postgres / n8n:       n8n's own tables (workflows, encrypted credentials)
   gets an error page. If the mail node errors, the claim is released so the
   owner can try again. The outcome of that send is unknown (the server may have
   accepted the message and the acknowledgement been lost), so a retry after an
-  unconfirmed send can deliver twice: check sent mail first. a crash between claim and send leaves the row in
+  unconfirmed send can deliver twice: check sent mail first. A crash between claim and send leaves the row in
   `sending` and sends nothing more (fix by hand, see "Operations").
 - Constant-time comparison (`crypto.timingSafeEqual`) on equal-length digests.
   Failure reasons (`missing`, `malformed`, `bad-signature`, `expired`) stay
