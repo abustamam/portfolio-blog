@@ -208,7 +208,17 @@ test.describe('which-tool: before you connect anything', () => {
     await page.goto(PATH);
     const heading = page.locator('article h2#before-you-connect-anything');
     await expect(heading).toHaveText('Before you connect anything');
-    await expect(page.locator('article h2#before-you-connect-anything + p + ol > li')).toHaveCount(6);
+    // Each rule's bold lead, in order: a rule reworded into its opposite fails here.
+    await expect(page.locator('article h2#before-you-connect-anything + p + ol > li > strong')).toHaveText([
+      'Connect it yourself, on your own account.',
+      'Connect the narrowest thing that works.',
+      'A person approves anything that leaves.',
+      'Know how to turn it off.',
+      'Some things should not be connected at all.',
+      'Check what your plan does with connected data.',
+    ]);
+    // The chat-settings pointer names the first table's column, not the connect table.
+    await expect(page.locator('article')).toContainText('in the first table on this page, in its last column');
 
     const rows = page.locator('[data-connect-table] tbody tr');
     expect(await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-connect')))).toEqual(
@@ -221,6 +231,9 @@ test.describe('which-tool: before you connect anything', () => {
         const hrefs = await cells.nth(i).locator('a[data-connect-source]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
         expect(hrefs.length, `${tool.id} cell ${i} has a source link`).toBeGreaterThan(0);
         for (const h of hrefs) expect(onDomain(h, tool.domains), `${tool.id} cell ${i} ${h}`).toBe(true);
+        // The cell says something besides its Source link.
+        const prose = (await cells.nth(i).innerText()).replace(/Source/g, '').trim();
+        expect(prose.length, `${tool.id} cell ${i} has prose`).toBeGreaterThan(40);
       }
     }
     // Rule 6 is dated, as the rest of the guide's claims are.
