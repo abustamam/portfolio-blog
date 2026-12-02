@@ -1,148 +1,184 @@
 ---
-title: Build a bot that watches prices for you
-description: "Every watcher bot is three steps: watch, decide, act. Set up an AI deal scout for your wishlist with no code: it checks several stores and tells you what to buy now and what to wait on."
-lead: "A price-tracking bot and a trading bot are the same machine: something checks a number on a schedule, a rule decides whether it matters, and something happens. This guide builds the gentle kind, an AI deal scout for your shopping list, with no code. The trading kind has its own guide."
+title: Build a bot that watches job postings for you
+description: "Every watcher bot is three steps: watch, decide, act. Build a weekly job scout with no code: it checks the careers pages of companies you pick and tells you which openings fit you."
+lead: "Every watcher bot does three things: watch, decide, act. This one checks the careers pages of companies you pick, every week, and tells you which openings fit you. It never applies for you. The trading kind has its own guide."
 step: 7
 minutes: 20
 ctaLine: "The Build track goes from a watcher like this to an agent that gathers, decides and acts, and stops for your approval before anything goes out."
-updatedDate: '2026-11-30'
+updatedDate: '2026-12-01'
 draft: true
 ---
 import Term from '../../components/guides/Term.astro';
+import { Image } from 'astro:assets';
+import jobScoutPrompt from '../../assets/guides/watcher-bot/job-scout-prompt.png';
+import jobScoutAnswer from '../../assets/guides/watcher-bot/job-scout-answer.png';
+import marbleRushPrices from '../../assets/guides/watcher-bot/marble-rush-price-history.png';
 
 {/*
-Draft. Facts were read on the companies' own pages on 2026-11-30 and each links its source.
-Before removing `draft: true`, run every step on a real account and fix what differs:
-- Deal scout: run the prompt by hand on a real wishlist; record which stores' prices it got right, and whether it can read Amazon at all.
-- Subwoofer example (step 1): replace the camelcamelcamel homepage link with the Edifier T5s chart page, and recheck the $199.99 / $182.29 / $149.99 figures on it.
+Draft. Rewritten 2026-12-01 from a deal scout to a job scout, after the founder's review: an AI shopping bot can't read Amazon, and camelcamelcamel already does price alerts for free.
+MEASURED 2026-12-01, the founder's own run in a regular Claude chat (Opus 5.5), prompt as in step 2:
+- Claude opened a browser on its own ("Used the browser (15 actions), read 15 pages"); no Cowork or setup needed.
+- It read Netflix, the NYT (Greenhouse), Meta, Amazon, Google and Disney. It could not read LinkedIn: careers.linkedin.com sends you to LinkedIn's job search, and access was blocked.
+- All five links opened real, open postings. Netflix pay ranges matched the postings.
+- It said it "checked about 1,500 US software engineering postings on amazon.jobs"; amazon.jobs has no remote filter and the run read 15 pages in total.
+- Its summary said "two clear fits, both at Netflix"; its own top 5 marked one FIT.
+- The NYT is on a public Greenhouse feed (120 openings); Netflix, Disney, Amazon, Google and Meta run their own careers sites (curl, 2026-12-01).
+Still to check before removing `draft: true`:
+- Schedule the prompt once: does a scheduled run also open a browser and read the same companies? Update step 4's caveat with the answer.
 - Claude scheduled tasks: the exact steps, and whether a weekly run notifies you or only shows under Scheduled.
-- Amazon Conditions of Use: DONE 2026-11-30. The founder confirmed the quote on amazon.com (MEASURED).
-  The same page shows an AI browser agent an "Access restricted" notice instead of the terms (MEASURED 2026-11-30),
-  so expect the deal scout's Amazon results to be thin when you test it above.
+- Does the 7-day rule work: do these careers pages show a posted or updated date the scout can read?
+- "LinkedIn and Indeed don't let bots in" is ASSUMED from their terms, not read on 2026-12-01; only LinkedIn's block is MEASURED. Link their terms or narrow the line.
+- camelcamelcamel's free price-drop email alerts: ASSUMED from general knowledge; link its own page. Did the founder set alerts for his three items? If yes, say so.
+Marble run figures: from the founder's own camelcamelcamel screenshot (MEASURED 2026-12-01): $64.99 current (Oct 8, 2026), lowest $24.14, highest $80.95, average $53.53, dips to about $48 in 2026, last at or under $40 late 2023.
+Other wishlist items (MEASURED from his screenshots, not shown on the page): LEGO Tuxedo Cat 21349 mostly $99.99 since Jun 2024, lowest $79.95; Star Wars Villainous Cold Tactics mostly $19-23 since Sep 2025, lowest $13.09 once (Nov 2026).
 */}
 
 ## Every watcher is three steps
 
 Whatever it watches, a watcher bot does the same three things on a schedule:
 
-1. **Watch.** Get a number from somewhere: a price, a stock quote, a balance.
-2. **Decide.** Check it against a rule you wrote: "under $40", "down more than 5% today".
+1. **Watch.** Get something from somewhere: a price, a new job posting, a balance.
+2. **Decide.** Check it against a rule you wrote: "under $40", "remote and pays at least $200k".
 3. **Act.** Do something: send you a message, add a row to a sheet, place an order.
 
 <div class="guide-wide">
 
-| | Deal scout | Trading bot |
+| | Job scout | Trading bot |
 | --- | --- | --- |
-| Watch | Prices for your wishlist | A stock's price, your positions |
-| Decide | "At or under my target" | "Down 5% since yesterday" |
-| Act | A weekly list for you | Message you, or place an order |
-| If it gets it wrong | You miss a deal | You lose money |
+| Watch | Careers pages of companies you pick | A stock's price, your positions |
+| Decide | "Fits my experience and my dealbreakers" | "Down 5% since yesterday" |
+| Act | A weekly short list for you | Message you, or place an order |
+| If it gets it wrong | You chase a closed posting | You lose money |
 
 </div>
 
-The plumbing is the same. What changes is the cost of a wrong answer, and that decides how much you let the bot do on its own. A watcher that only sends you messages can't hurt you. A bot that places orders can.
+The plumbing is the same. What changes is the cost of a wrong answer, and that decides how much you let the bot do on its own. A watcher that only sends you messages can't spend your money. A bot that places orders can.
 
-One more thing before you build. In most good watchers the rule is plain logic you write yourself, not an <Term>AI</Term> judgment. "Under $40" is either true or false. The AI is useful around the rule: helping you pick the number, explaining how a price has moved, writing the message. It shouldn't be the thing deciding to spend your money.
+In this one, the <Term>AI</Term> does the deciding: it reads each posting and judges whether it fits you. That's fine here, because the worst it can do is suggest a bad match, and you decide what to do about it. Let it judge, never let it act on its own.
 
 ## What it costs
 
-<p class="ai-label" data-last-checked="2026-11-30">Last checked <time datetime="2026-11-30">November 30, 2026</time>. Each line links the company's own page.</p>
+<p class="ai-label" data-last-checked="2026-12-01">Last checked <time datetime="2026-12-01">December 1, 2026</time>. Each line links the company's own page.</p>
 
 <div class="guide-wide">
 
 | What | Cost |
 | --- | --- |
-| Claude scheduled tasks | On <Term id="plan">paid plans</Term>: [Pro, Max, Ultra, Team and Enterprise](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork) |
-| Keepa's data service for programs | [From €49 a month](https://keepa.com/api/pricing), "for commercial and professional use". Not used; see below |
+| A test run by hand | A regular Claude chat |
+| Claude scheduled tasks, for the weekly run | On <Term id="plan">paid plans</Term>: [Pro, Max, Ultra, Team and Enterprise](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork) |
 
 </div>
 
-## Build a deal scout for your wishlist, no code
+## Build a job scout, no code
 
-About 20 minutes. You need a paid Claude plan and a short list of things you want to buy.
-
-A price tracker can email you when one product hits one number, and it doesn't need AI for that. This watcher does the part a tracker can't: it checks several stores, looks for comparable products you'd also accept, and tells you which items to buy now and which to wait on, with its reason.
+About 20 minutes. You need a few lines about your experience, your dealbreakers, and a list of companies you'd want to work for.
 
 ### What it's good at, and what it isn't
 
-An <Term>AI</Term> search is good at breadth and judgment: finding the same item at five stores, spotting a newer version, explaining a trade-off. It's bad at exact, up-to-the-minute prices, and the AI companies say so themselves: Google says fast-changing data in a scheduled action ["may be out of date"](https://support.google.com/gemini/answer/16316416), and OpenAI says [the first price its shopping research shows may not be the lowest](https://help.openai.com/en/articles/12911370-using-shopping-research-in-chatgpt).
+Job sites already send alerts, but they match keywords. They can't read a posting and tell you "this fits, but it wants Python and you write JavaScript" or "the pay range starts under your floor." That judgment is what the scout is for.
 
-Amazon is harder still. It blocks a lot of automated browsing, and it says no in writing: its [Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM) leave out "any collection and use of any product listings, descriptions, or prices" from what you're allowed to do with the site. So the scout skips Amazon. Let it cover the other stores, and check Amazon yourself in your own browser.
+It reads each company's own careers site, the way you would. LinkedIn and Indeed don't let bots in, so keep their own job alerts for those. And like any AI search, it can show you a posting that has already closed, or say it checked more than it did. So here's the deal: it tells you where to look, and you open every posting yourself. It never applies for anything.
 
-The rule for this watcher: it tells you where to look, and you confirm the price on the store's page before you buy. It never buys anything.
+### 1. Write three things
 
-### 1. Write your wishlist
+I'm happily employed and not looking. But like in the [job-search guide](/ai-guides/job-search/), I put myself in a job seeker's shoes. I wrote a few lines about my experience, set two dealbreakers (remote, and at least $200k), and picked seven companies whose products I use: Netflix, LinkedIn, The New York Times, Disney, Amazon, Google and Meta. Then I asked Claude to go through their careers pages. It came back with one clear fit at Netflix, three maybes, and a plain "I couldn't get into LinkedIn." It also told me something that wasn't quite true. That's in step 3.
 
-One line per item, with four things: what it is, what it's for, your target price, and whether alternatives are OK. The "what it's for" line is what lets it suggest a comparable product.
+You need the same three things:
 
-<pre><code>{`- Edifier T5s subwoofer. For: adding bass to my desk speakers. Target: $155. Alternatives: yes.
-- A 2-slice toaster. For: a small kitchen, plain toast only. Target: $40. Alternatives: yes.
-- Brother HL-L2350DW printer toner, standard yield. Target: $45. Alternatives: no, has to fit that printer.`}</code></pre>
-
-Pick targets from real past prices, not hope. The subwoofer in that list has a full year of prices on [camelcamelcamel](https://camelcamelcamel.com/), a free price-history site. When this guide was written, its chart showed the subwoofer at $199.99 most of the past year, averaging $182.29 and dropping to $149.99 several times. A target of $155 is realistic. A target of $120 didn't happen once that year.
+- **About you.** Three to five lines: what you do, how long you've done it, your main skills, what you want next. No name, phone, email or address. [What's safe to paste into AI](/ai-guides/never-paste/) has the full list.
+- **Your dealbreakers.** The things that rule a job out: remote or not, where, the lowest pay you'd take, the kind of role you won't do.
+- **Your companies.** Five to ten you'd actually want to work for. Companies whose products you use are a good place to start.
 
 ### 2. Run it once by hand
 
-Start a new <Term id="conversation">chat</Term> in Claude, turn on web search, and paste this <Term>prompt</Term> with your wishlist at the bottom:
+Start a new <Term id="conversation">chat</Term> in Claude and paste this <Term>prompt</Term> with your three things filled in:
 
-<pre><code>{`You're my deal scout. Check each item on my wishlist below.
+<pre><code>{`You're my job scout. Check the careers pages of the companies below for open jobs that fit me.
 
-For each item:
-1. Search current prices at major US stores: Best Buy, Walmart, Target and the maker's own store. Skip Amazon; I'll check it myself. For each price you find, give the store and the link.
-2. If I said alternatives are OK, name up to two comparable products with their prices, and one line on how each differs.
-3. Decide with this rule: BUY NOW if a new, in-stock offer sold by the store itself or the maker is at or under my target. Otherwise WAIT. Say which offer met the rule.
-4. If you couldn't see a store's price, say so. Never guess a price.
+About me: [3-5 lines: what you do, years of experience, main skills, what you'd want next]
 
-Put BUY NOW items first. Keep it under 20 lines.
+Dealbreakers: [for example: remote or in my city; pay at least $X; no people-manager roles]
 
-Wishlist:
-[paste your list]`}</code></pre>
+Companies: [your list]
 
-Now check its work. Click every link marked BUY NOW and compare the price on the page with what it reported. Do the same for two or three WAIT items. If it reports prices that aren't on the page, tighten the prompt or drop that store, before you put it on a schedule.
+For each company:
+1. Search that company's own careers site for open jobs that match my experience. Use only the company's own site, not LinkedIn's job search, Indeed or other job boards.
+2. For each match, give the job title, the link to the posting on the company's site, one line on why it fits, and any dealbreaker it might break.
+3. If you couldn't read a company's careers site, say so. Never guess at a posting or a link.
 
-### 3. Put it on a schedule
+Then list the top 5 across all companies, each marked FIT, MAYBE or SKIP. Keep it under 25 lines.`}</code></pre>
 
-Once a manual run checks out, [have Claude run it every week](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork):
+<figure class="guide-shot">
+  <Image src={jobScoutPrompt} alt="The Claude app with the job scout prompt pasted in. About me: senior software engineer with 11+ years of experience, full-stack web development, AI-forward development, system architecture. Dealbreakers: remote, pays at least $200k. Companies: Netflix, LinkedIn, The New York Times, Disney, Amazon, Google, Meta." width={560} />
+  <figcaption>Mine, in a regular chat. Claude opened a browser on its own to read the careers sites.</figcaption>
+</figure>
 
-1. In a conversation, tell Claude what to run and how often, for example "Run my deal scout every Monday at 8am", with the prompt and list. (In Cowork, open **Scheduled** in the sidebar, click **New task**, then **Create with Claude**.)
+### 3. Check its work
+
+<figure class="guide-shot">
+  <Image src={jobScoutAnswer} alt="Claude's answer. It used the browser and read 15 pages. It lists three Netflix roles with pay ranges, one New York Times role and one Meta role, each with why it fits and which dealbreaker it might break. It found nothing remote at Amazon, Google or Disney and couldn't read LinkedIn. A top 5 marks one Netflix role FIT, three roles MAYBE and the New York Times role SKIP." width={560} />
+  <figcaption>Its answer. Read all of it, not just the summary at the top.</figcaption>
+</figure>
+
+The first time I ran it, it told me it had checked about 1,500 software postings on amazon.jobs and none were remote. It read 15 pages in the whole run, and amazon.jobs doesn't even have a remote filter. Maybe Amazon really has no remote roles. But it didn't check 1,500 of anything, and it said so like it had. Its own summary said two clear fits; its ranking said one. Every link it gave me was real, though. Click them anyway.
+
+Open every posting it marks FIT or MAYBE, on the company's own site. Check that it's still open, that the pay and location match what it said, and that it really fits you. If it lists jobs that don't exist or have closed, tighten the prompt or drop that company before you put it on a schedule.
+
+### 4. Put it on a schedule
+
+A scheduled run starts fresh each time. It doesn't remember what it sent you last week, so add this line to the end of the prompt, or you'll get the same jobs every Monday:
+
+<pre><code>{`Only list jobs posted or updated in the last 7 days. If a posting shows no date, put it under "No date shown" at the bottom.`}</code></pre>
+
+Then [have Claude run it every week](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork):
+
+1. In a conversation, tell Claude what to run and how often, for example "Run my job scout every Monday at 8am", with the prompt. (In Cowork, the Claude desktop app's workspace for longer tasks, open **Scheduled** in the sidebar, click **New task**, then **Create with Claude**.)
 2. Answer its questions, check the name, schedule and instructions it proposes, and click **Schedule**.
 3. Each week, open **Scheduled** in the sidebar to read the results.
 
-Scheduled tasks are on Claude's paid plans and run even when your computer is asleep. ChatGPT has the same idea: [its free plan can run a task once a day](https://help.openai.com/en/articles/10291617-tasks-in-chatgpt), but OpenAI's page doesn't say whether a task can search the web, so test one run before you rely on it.
+Scheduled tasks run even when your computer is asleep. Compare the first scheduled run with your run by hand: if it read fewer companies, say so in the prompt's company list, or check those companies yourself.
 
-### 4. Decide when it says BUY NOW
+### 5. When it says FIT
 
-The decision is still yours. Open the link, confirm the price, the seller and the total with shipping, then buy it yourself. Edit the wishlist as you go: remove what you bought, and raise or lower targets as you learn what prices are real.
+The decision is still yours. Open the posting, read the whole thing, and apply yourself. [AI for your job search](/ai-guides/job-search/) shows how to tailor your résumé to one posting. Edit your three things as you go: drop companies that never have anything, add ones you hear about, and tighten a dealbreaker when it lets through jobs you'd never take.
 
-## When you want it to trade
+## You might not need a bot
 
-The deal scout never buys anything. If you want a bot that places orders, on stocks rather than a shopping list, build it in the [trading bot guide](/ai-guides/trading-bot/). It starts with fake money on a free paper account, so its first mistakes cost nothing. That guide also covers Robinhood's connection for AI tools, and what to know before you use it.
+Not every watcher needs AI, or needs building. Here's my shopping wishlist:
 
-## Why the scout doesn't read Amazon directly
+<pre><code>{`- VTech Marble Rush Ultimate Set. For: my daughter. Definitely not me. Target: $40. Alternatives: yes.
+- LEGO Ideas Tuxedo Cat. For: a cute tuxedo cat that won't pee on the floor like my cat sometimes does. Target: $80. Alternatives: no.
+- Star Wars Villainous: Cold Tactics. For: game night with my family and friends. Target: $15. Alternatives: yes, another Villainous box is fine.`}</code></pre>
 
-There's no free, permitted way for a program of your own to read Amazon prices:
+All three are on Amazon, and a bot of your own can't read Amazon prices: [Amazon's Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM) bar "robots, or similar data gathering and extraction tools". It doesn't need to. [camelcamelcamel](https://camelcamelcamel.com/), a free price-history site, already emails you when an Amazon price drops below a number you set. "Under $40" is either true or false, and that's a job for a plain alert, not AI.
 
-- **Amazon's own data service** is only for members of its affiliate program with ["at least 10 qualifying sales within the past 30 days"](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction).
-- **Reading Amazon pages with a program** conflicts with [Amazon's Conditions of Use](https://www.amazon.com/gp/help/customer/display.html?nodeId=GLSBYFE9MYKA5NQM), which bar "robots, or similar data gathering and extraction tools".
-- **camelcamelcamel** [prohibits automated collection](https://camelcamelcamel.com/tos) from its site and its emails.
-- **Keepa** sells [a data service with an official connection for AI tools](https://keepa.com/api-docs/mcp.html). It [starts at €49 a month](https://keepa.com/api/pricing) and is labeled "for commercial and professional use". If you sell on Amazon, that's the route. For a personal wishlist, the deal scout is.
+Pick targets from real past prices, not hope. I say that as someone who ignored it. The first thing on my list is a marble run that is totally for my daughter and definitely not for my kid-at-heart self. [camelcamelcamel](https://camelcamelcamel.com/product/B08V8CG76Q) shows it at $64.99 for most of the past year, dipping to about $48 a few times. It hasn't been down to $40 since the end of 2023. A realistic target is $48. I set $40 anyway. A kid-at-heart can dream.
+
+<figure class="guide-shot">
+  <Image src={marbleRushPrices} alt="A camelcamelcamel chart of the VTech Marble Rush Ultimate Set's Amazon price from 2021 to 2026. It mostly sits between $40 and $65 and is $64.99 now. Lowest ever $24.14, highest $80.95, average $53.53." width={720} />
+  <figcaption>Its Amazon price since 2021. The green dashed line is the lowest it has ever been.</figcaption>
+</figure>
+
+## When you want it to act
+
+The job scout never applies for anything. If you want a bot that acts on its own, the [trading bot guide](/ai-guides/trading-bot/) builds one that places stock orders. It starts with fake money on a free paper account, so its first mistakes cost nothing.
 
 ## Write your own watcher
 
-Before you build anything, fill this in for your own idea. If you can't fill in the last two rows, don't connect anything yet.
+Before you build a watcher of your own, fill this in for your idea. If you can't fill in the last two rows, don't connect anything yet.
 
 <div class="guide-wide">
 
-| | Example: the deal scout | Yours |
+| | Example: the job scout | Yours |
 | --- | --- | --- |
-| What I'm watching | Three things on my wishlist | |
-| Where the numbers come from | AI web search across four stores, plus Amazon by hand | |
+| What I'm watching | Careers pages of seven companies | |
+| Where it comes from | Claude reading each company's own careers site | |
 | How often | Every Monday | |
-| The rule | At or under my target, sold by the store or the maker | |
-| What happens | A BUY NOW / WAIT list I read | |
-| What needs my yes first | Buying it | |
-| What it may never do | Buy anything on its own | |
+| The rule | Fits my experience, remote, pays at least $200k | |
+| What happens | A FIT / MAYBE / SKIP list I read | |
+| What needs my yes first | Applying | |
+| What it may never do | Apply, or contact anyone for me | |
 
 </div>
 
-For a trading idea, the last two rows carry all the weight. The [trading bot guide](/ai-guides/trading-bot/) shows how to enforce them.
+For a trading idea, the last two rows matter most. The [trading bot guide](/ai-guides/trading-bot/) shows how to enforce them.
