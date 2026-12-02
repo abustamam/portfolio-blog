@@ -44,9 +44,11 @@ Still to check before removing `draft: true`:
 
 </div>
 
-It's the same machine as the [watcher](/ai-guides/watcher-bot/): watch, decide, act. The difference is the last step. A watcher sends you a message. This one places an order.
+It's the same machine as the [job scout](/ai-guides/watcher-bot/): watch, decide, act. The difference is the last step. The job scout sends you a list. This one places an order.
 
 You don't need to write code or open a terminal. Everything happens in the Claude app and on Alpaca's website.
+
+Setup takes about 20 minutes. Watching it trade on paper before you trust it takes weeks.
 
 ## What it costs
 
@@ -63,20 +65,15 @@ You don't need to write code or open a terminal. Everything happens in the Claud
 
 </div>
 
-## Why Alpaca and not Robinhood
+## Why Alpaca
 
-Robinhood has an official connection for AI tools too, and its own guide to setting it up: [Robinhood's agentic trading overview](https://robinhood.com/us/en/support/articles/agentic-trading-overview/). It's a reasonable choice once you trade real money. For learning, it's missing one thing: a practice account. Robinhood's connection only trades in a real account, with real money, from the first order, and opening that account means signing up with your Social Security number.
+Alpaca is a broker built for programs, and it has a paper account: a practice account that needs only an email. It runs [an official connector](https://docs.alpaca.markets/us/docs/agentic), an add-on that lets Claude use your Alpaca account: read it, get prices and place orders. The paper connector can only ever touch the practice money. Learn on paper here, then decide where to go live.
 
-If you do connect an <Term>agent</Term> to Robinhood later, know two things first:
-
-- **"Trade approvals" off means no one asks you.** Robinhood turns approvals off by default for the account an outside agent trades in. With approvals on, the agent proposes and [you place the trade in the app](https://robinhood.com/us/en/support/articles/trading-with-your-agent/).
-- **The only limit is the money in that account.** [Robinhood's pages](https://robinhood.com/us/en/support/articles/agentic-trading-overview/) list no daily or per-order limit, and Robinhood says you are responsible for your agent's trades.
-
-Alpaca is a broker built for programs, and it has a paper account: a practice account that needs only an email. It runs [an official connector](https://docs.alpaca.markets/us/docs/agentic) that lets Claude read your account, get prices and place orders, and the paper connector can only ever touch the practice money. Learn on paper here, then decide where to go live.
+Robinhood has a connection for AI tools too, but no practice account. [What about Robinhood?](#what-about-robinhood) near the end covers it.
 
 ### "The money is fake, the orders are real"
 
-A paper account [starts with "$100k"](https://docs.alpaca.markets/docs/paper-trading) that doesn't exist. When your bot places an order, everything happens as it would for real: Alpaca checks your balance, fills the order at the market's current price, adds the shares to your positions and takes the cash out of your balance. The big difference is that nothing is bought on the stock market and no real money moves.
+A paper account [starts with "$100k"](https://docs.alpaca.markets/docs/paper-trading) that doesn't exist. When your bot places an order, Alpaca handles it much like a real one: it checks your balance, fills the order at about the market's current price, adds the shares to your positions (what you own) and takes the cash out of your balance. But nothing is bought on the stock market and no real money moves.
 
 So you see what your bot would have done, and its first mistakes cost nothing. Those mistakes are usually boring ones: it reads the wrong price, buys twice, runs when the market's closed.
 
@@ -109,7 +106,7 @@ Four steps you do once, before either stage.
 
 Sign up at [alpaca.markets](https://alpaca.markets/) with your email. You land on the paper dashboard with $100,000 of fake money. A banner says "You are on Paper Trading, no real money is being used."
 
-Look at **Buying Power** under Balances. On a new account it's twice your cash: the account is set up to let you borrow. You'll fix that in step 3.
+Look at **Buying Power** under Balances. That's how much the account lets you spend. On a new account it's twice your cash: the account is set up to let you borrow. You'll fix that in step 3.
 
 ### 2. Connect Claude to it
 
@@ -129,13 +126,15 @@ It should say $100,000 cash. If it does, Claude can see the account.
 
 A new paper account has all three turned on. Ask Claude to switch them off:
 
-<pre><code>{`Using Alpaca Paper Trading, update my account settings: max margin multiplier 1, no shorting, options trading level 0. Then show me my cash and buying power.`}</code></pre>
+<pre><code>{`Using Alpaca Paper Trading, update my account settings: max margin multiplier 1, no shorting, options trading level 0. Then show me my cash, my buying power, and each of those three settings as the account reports them now.`}</code></pre>
 
-Buying power should now equal cash. That means the bot can only spend money that's really in the account.
+A margin multiplier of 1 means no borrowing. Buying power should now equal cash, so the bot can only spend money that's really in the account. Check that all three settings changed, not just the buying power.
 
 ### 4. Set the connector's permissions
 
-These are your hard limits. Your instructions to the AI are requests; it usually follows them, but it can misread or skip one. A tool set to **Blocked** can't be used at all, whatever the AI decides.
+This is where you switch whole tools on or off. Your instructions to the AI are requests; it usually follows them, but it can misread or skip one. A tool set to **Blocked** can't be used at all, whatever the AI decides.
+
+These settings are on or off per tool, though. They can't say "only VTI", "no more than $500" or "two a day". Once the AI is allowed to place an order, those limits are only in your instructions.
 
 Open the connector's page and its **Permissions** tab. Each tool has four choices: Always allow, Needs approval, Always ask and Blocked. Set these:
 
@@ -154,11 +153,20 @@ Why **Always ask** and not **Needs approval**: the page itself warns that in Aut
 
 The bot only needs Place Stock Order to buy and sell. If you want to cancel an order or close a position, do it yourself on Alpaca's dashboard.
 
+## Know how to turn it off
+
+Read this before the bot places a single order.
+
+- **Stop all trading at once:** set Place Stock Order to **Blocked**. Claude can't place a new order after that. Then check Alpaca's dashboard for orders that haven't filled yet and cancel them there: an order already sent can still go through.
+- **Stop the bot:** delete the scheduled task.
+- **Cut the connection:** disconnect the connector in Claude, or let its access expire.
+- **Open positions stay open.** Turning off the bot doesn't sell anything. Close positions yourself on Alpaca's dashboard if you want out.
+
 ## Stage 1: a bot that follows your rule
 
 Here the rule decides, and the <Term>agent</Term> (Claude, using Alpaca's tools) only does the work. A simple rule to start: buy a little of the fund when it has dropped, and never more than your limits.
 
-Run this <Term>prompt</Term> by hand first, in a new chat:
+Run this <Term>prompt</Term> by hand first, in a new chat. It uses a market order, which buys right away at whatever the price is at that moment.
 
 <pre><code>{`You run my paper trading bot. Use only the Alpaca Paper Trading tools. Follow these steps exactly.
 
@@ -170,17 +178,17 @@ Run this <Term>prompt</Term> by hand first, in a new chat:
 6. Never place more than one order in this run. Never sell. Never trade anything except VTI.
 7. End with one line: date, latest price, 20-day average, the decision, and the order ID if you placed one.`}</code></pre>
 
-A market order buys right away at whatever the price is at that moment. Steps 2 and 5 check today's orders so a manual run and a scheduled run on the same day don't both buy. That check is a request too, so if two runs are ever waiting for your yes at the same time, approve only one.
+Steps 2 and 5 check today's orders so a manual run and a scheduled run on the same day don't both buy. That check is a request too, so if two runs are ever waiting for your yes at the same time, approve only one.
 
-Most days the answer is "no trade": the fund rarely drops 2% below its average. That's fine. Check its arithmetic against the chart on Alpaca's dashboard. If the rule does fire, Claude stops and asks before the order, because Place Stock Order is set to Always ask.
+Most days the answer will be "no trade", because the fund rarely drops 2% below its average. Check its arithmetic against the chart on Alpaca's dashboard. If the rule does fire, Claude stops and asks before the order, because Place Stock Order is set to Always ask.
 
-Whether the rule is any good isn't the point here. The point is a bot that does exactly what you wrote, and a record you can check.
+You're not testing whether the rule makes money yet. You're testing whether the bot does exactly what you wrote, and leaves a record you can check.
 
 ### Put it on a schedule
 
 [Have Claude run the prompt every weekday](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork):
 
-1. In a chat, tell Claude what to run and when, for example "Run my trading bot every weekday at 10:30 a.m. Eastern", with the Stage 1 prompt. (In Cowork, open **Scheduled** in the sidebar, click **New task**, then **Create with Claude**.)
+1. In a chat, tell Claude what to run and when, for example "Run my trading bot every weekday at 10:30 a.m. Eastern", with the Stage 1 prompt. (In Cowork, the Claude desktop app's workspace for longer tasks, open **Scheduled** in the sidebar, click **New task**, then **Create with Claude**.)
 2. Check the name, schedule and instructions it proposes, and click **Schedule**.
 3. After each run, open **Scheduled** in the sidebar and read what it did.
 
@@ -190,7 +198,7 @@ For the first week, compare each run with the **Recent Orders** list on Alpaca's
 
 ## Stage 2: let the AI decide
 
-Now the AI chooses. It can read prices and the news, and decide to buy, sell or do nothing, inside your limits. This is what most people mean by an "AI trading bot", and it's where the risk changes: you can't predict what it'll do. You can only limit it.
+Now the AI chooses. It can read prices and the news, and decide to buy, sell or do nothing, inside your limits. The prompt adds a second fund, VXUS, which holds stocks outside the US, so it has a choice to make. This is what most people mean by an "AI trading bot", and it's where the risk changes: you can't predict what it'll do. You can only limit it.
 
 <pre><code>{`You manage my paper trading account. Use only the Alpaca Paper Trading tools, including its news tool.
 
@@ -222,7 +230,7 @@ Then read every run for a couple of weeks, next to the orders on Alpaca's dashbo
 
 ## Stage 3: go live (optional)
 
-Only go live once the paper bot has run for weeks without breaking a limit. Then:
+Only go live once the paper bot has run for weeks, has actually bought and sold, and never broke a limit. Weeks of "no trade" don't count: if it never placed an order, you haven't seen what it does when it does. Then:
 
 1. **Open a live Alpaca account.** Unlike the paper account, this is a real brokerage account: expect to give your Social Security number and other identity details, like any US broker. Fund it with only what you're prepared to lose entirely. That deposit is the one limit the AI can't talk its way past.
 2. **Connect Alpaca's live connector**, the same way as setup step 2, and pick your live account on the permission screen.
@@ -230,12 +238,14 @@ Only go live once the paper bot has run for weeks without breaking a limit. Then
 4. **Set the live connector's permissions** exactly as in setup step 4, with Place Stock Order back on **Always ask** for the first week.
 5. **Point the bot at the live account.** In the scheduled task's instructions, replace "Alpaca Paper Trading" with the live connector's name, and lower the order size to fit your deposit. Until you do, the bot keeps trading on paper.
 
-## Turn it off
+## What about Robinhood?
 
-- **Stop all trading at once:** set Place Stock Order to **Blocked**. Claude can't place a new order after that. Then check Alpaca's dashboard for orders that haven't filled yet and cancel them there: an order already sent can still go through.
-- **Stop the bot:** delete the scheduled task.
-- **Cut the connection:** disconnect the connector in Claude, or let its access expire.
-- **Open positions stay open.** Turning off the bot doesn't sell anything. Close positions yourself on Alpaca's dashboard if you want out.
+Robinhood has an official connection for AI tools too, and its own guide to setting it up: [Robinhood's agentic trading overview](https://robinhood.com/us/en/support/articles/agentic-trading-overview/). For learning, it's missing one thing: a practice account. Robinhood's connection only trades in a real account, with real money, from the first order, and opening that account means signing up with your Social Security number.
+
+If you do connect an <Term>agent</Term> to Robinhood later, know two things first:
+
+- **"Trade approvals" off means no one asks you.** Robinhood turns approvals off by default for the account an outside agent trades in. With approvals on, the agent proposes and [you place the trade in the app](https://robinhood.com/us/en/support/articles/trading-with-your-agent/).
+- **The only limit is the money in that account.** [Robinhood's pages](https://robinhood.com/us/en/support/articles/agentic-trading-overview/) list no daily or per-order limit, and Robinhood says you are responsible for your agent's trades.
 
 ## The risks, in plain words
 
@@ -243,7 +253,7 @@ Only go live once the paper bot has run for weeks without breaking a limit. Then
 - **Your instructions are requests.** Blocked tools, the account settings and the money in the account are the only limits it can't ignore.
 - **Paper isn't real.** Real orders can fill at worse prices than paper ones, and paper money doesn't make you nervous.
 - **Free price data is partial.** Alpaca's free feed covers one exchange, so its prices can differ a little from what you see elsewhere.
-- **You're responsible for every order it places.** Not Claude, not Alpaca.
+- **You're responsible for every order it places.**
 
 ## Prefer the terminal?
 
