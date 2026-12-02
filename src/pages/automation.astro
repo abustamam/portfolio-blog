@@ -6,17 +6,23 @@
 // because paid setup work waits on the employment terms check
 // (ai-training-ops/STATUS.md, "Fixed-scope setup work").
 //
-// Honesty rule for this page: the demo's result screen is filled in by the
-// demo page itself so it works for every visitor. Say so; never claim the
-// visitor is watching a model write their summary.
-//
-// The "About the demo" note says no workflow runs behind the demo. Checked
-// 2026-12-02: the n8n host the demo form posts to
-// (bustamam-tech.app.n8n.cloud) answers "404 - No instance here". The form
-// still posts what is typed to that host. If the workflow is restored, or the
-// demo stops posting, update the note to match.
+// Honesty rules for this page. The demo at ai-demo.bustamam.tech is a
+// simulation: since 2026-12-02 it sends nothing anywhere, and its result screen
+// is filled in by the demo page itself from what the visitor typed. Never claim
+// the visitor is watching a model write their summary, and never claim the demo
+// runs a workflow (that is a later change, abustamam/bustamam-tech-agency#20).
+// The inquiry form on this page is the one that runs the real workflow: it posts
+// to /api/ai-quiz/inquiry on this site's own server (contract: name, business,
+// email, message, website honeypot; 200 {"ok":true} is the only success). Keep
+// the "what happens to what you type" note beside the form in step with what
+// that workflow does.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/ai.css';
+import { AI_QUIZ_ENDPOINT } from '../consts/aiQuiz';
+
+// Same service and Caddy route as the quiz: POST /api/ai-quiz/inquiry.
+const inquiryEndpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/inquiry` : '';
+const LIMITS = { name: 120, business: 120, email: 160, message: 2000 };
 
 const DEMO = 'https://ai-demo.bustamam.tech/';
 
@@ -86,11 +92,71 @@ const steps = [
           </a>
         ))}
       </div>
-      <p class="automation-note">
-        <strong>About the demo:</strong> it is a simulation. The summary, priority and draft reply on the result screen
-        are filled in by the demo page itself, from what you typed. No workflow is running behind the demo right now, so
-        no email goes to you or to anyone else. Use made-up details all the same: the form still sends what you type to
-        an outside server.
+      <p class="automation-note" id="demo-note">
+        <strong>About the demo:</strong> it is a simulation and it sends nothing. The summary, priority and draft reply
+        on its result screen are filled in by the demo page itself, from what you typed, and no email goes to you or to
+        anyone else. The form further down this page is different: it runs the real workflow.
+      </p>
+    </section>
+
+    <section class="mb-14" aria-labelledby="inquiry-heading">
+      <h2 class="ai-h2" id="inquiry-heading">Ask about automation</h2>
+      <p class="ai-sub mb-6">
+        Tell me what you would like taken off your plate. This form runs the real workflow, not the simulation.
+      </p>
+
+      <div class="automation-note" id="inquiry-explain">
+        <strong>What happens to what you type:</strong>
+        <ol>
+          <li>An automated workflow reads your message.</li>
+          <li>An AI model drafts a short summary, a priority and a reply.</li>
+          <li>I read all of it and decide what to send. Nothing goes back to you that I have not read.</li>
+          <li>You get an automatic email saying we got your request.</li>
+        </ol>
+        It is stored on my own server, not with an outside form service. Please do not type passwords, account numbers
+        or anything private about other people.
+      </div>
+
+      <noscript>
+        <p class="quiz-status" data-state="warn">This form needs JavaScript. With it switched off, nothing you type can be sent.</p>
+      </noscript>
+
+      <form id="automation-inquiry" method="post" class="quiz automation-form" novalidate data-endpoint={inquiryEndpoint}>
+        <fieldset class="quiz-step">
+          <legend class="quiz-legend">Your name</legend>
+          <input type="text" name="name" autocomplete="name" required maxlength={LIMITS.name} class="quiz-input" />
+        </fieldset>
+
+        <fieldset class="quiz-step">
+          <legend class="quiz-legend">Your business <span class="text-faint">(optional)</span></legend>
+          <input type="text" name="business" autocomplete="organization" maxlength={LIMITS.business} class="quiz-input" />
+        </fieldset>
+
+        <fieldset class="quiz-step">
+          <legend class="quiz-legend">Your email</legend>
+          <p class="quiz-hint">Where the "we got your request" note goes.</p>
+          <input type="email" name="email" autocomplete="email" required maxlength={LIMITS.email} class="quiz-input" />
+        </fieldset>
+
+        <fieldset class="quiz-step">
+          <legend class="quiz-legend">What would you like done?</legend>
+          <textarea name="message" rows="5" required maxlength={LIMITS.message} class="quiz-input"></textarea>
+        </fieldset>
+
+        <!-- Spam trap: hidden from people, filled by bots. -->
+        <input type="text" name="website" tabindex="-1" autocomplete="off" class="quiz-trap" aria-hidden="true" />
+
+        <p id="inquiry-error" class="quiz-error" role="alert" hidden></p>
+        <p id="inquiry-status" class="quiz-status" role="status"></p>
+
+        <div class="quiz-nav">
+          <button type="submit" id="inquiry-submit" class="quiz-btn">Send</button>
+        </div>
+      </form>
+
+      <p id="inquiry-thanks" class="automation-note" role="status" hidden>
+        <strong>Got it.</strong> Your request is in. An automatic "we got your request" email is on its way to the
+        address you gave. I will read it myself and decide what to send.
       </p>
     </section>
 
@@ -120,6 +186,83 @@ const steps = [
   </div>
 </BaseLayout>
 
+<script>
+  const form = document.getElementById('automation-inquiry') as HTMLFormElement;
+  const error = document.getElementById('inquiry-error')!;
+  const status = document.getElementById('inquiry-status')!;
+  const submit = document.getElementById('inquiry-submit') as HTMLButtonElement;
+
+  function payload() {
+    const fd = new FormData(form);
+    const one = (k: string) => ((fd.get(k) as string | null) ?? '').trim();
+    return {
+      name: one('name'),
+      business: one('business'),
+      email: one('email'),
+      message: one('message'),
+      website: (fd.get('website') as string | null) ?? '',
+    };
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p = payload();
+    const gaps = [
+      [p.name, 'your name'],
+      [p.email, 'your email'],
+      [p.message, 'what you would like done'],
+    ].filter(([v]) => !v).map(([, label]) => label);
+    if (gaps.length) {
+      error.textContent = `Please add ${gaps.join(' and ')}.`;
+      error.hidden = false;
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) {
+      error.textContent = 'Please check your email address.';
+      error.hidden = false;
+      return;
+    }
+    error.hidden = true;
+
+    const endpoint = (form.dataset.endpoint ?? '').trim();
+    if (!endpoint) {
+      status.textContent = "Heads up: this form isn't collecting answers here, so nothing was sent.";
+      status.dataset.state = 'warn';
+      return;
+    }
+
+    submit.disabled = true;
+    status.textContent = 'Sending…';
+    status.dataset.state = 'pending';
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(p),
+      });
+      const body = await res.json().catch(() => null);
+      if (res.status === 429) {
+        status.textContent = 'Too many requests just now. Please try again later. What you typed is still here.';
+        status.dataset.state = 'error';
+        submit.textContent = 'Try again';
+        return;
+      }
+      if (!res.ok || body?.ok !== true) throw new Error(body?.error ?? `HTTP ${res.status}`);
+      form.hidden = true;
+      status.textContent = '';
+      document.getElementById('inquiry-explain')!.hidden = true;
+      document.getElementById('inquiry-thanks')!.hidden = false;
+    } catch (err) {
+      console.error('automation inquiry submit failed', err);
+      status.textContent = "That didn't send. What you typed is still here. Check your connection and try again.";
+      status.dataset.state = 'error';
+      submit.textContent = 'Try again';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
+
 <style>
   .automation-steps { list-style: none; counter-reset: step; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1.25rem; }
   .automation-steps li { counter-increment: step; display: grid; grid-template-columns: 2.25rem 1fr; column-gap: 1rem; }
@@ -144,6 +287,9 @@ const steps = [
     background: var(--color-surface); font-family: var(--font-serif); color: var(--color-mute); line-height: 1.55;
   }
   .automation-note strong { color: var(--color-ink); }
+
+  .automation-note ol { margin: .5rem 0; padding-left: 1.25rem; display: grid; gap: .25rem; }
+  .automation-form { margin-top: 1.5rem; }
 
   .automation-list { margin: 1.25rem 0 0; padding-left: 1.25rem; display: grid; gap: .75rem; font-family: var(--font-serif); color: var(--color-mute); line-height: 1.55; }
   .automation-list strong { color: var(--color-ink); }
