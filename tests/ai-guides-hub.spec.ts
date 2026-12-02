@@ -444,7 +444,14 @@ test.describe('share', () => {
     expect(copied[0]).not.toContain('who=me');
     expect(copied[0].endsWith(`/ai-guides/${id}/`)).toBe(true);
     await expect(page.locator('[data-share-status]')).toContainText('Copied');
-    expect(requests).toEqual([]);
+    // Clicking scrolls the button into view, which can start this page's own
+    // lazy-loaded screenshots. Those are reads, not sends; anything else is a send.
+    const origin = new URL(page.url()).origin;
+    const sent = requests.filter((u) => {
+      const r = new URL(u);
+      return !(r.origin === origin && /\.(?:webp|avif|png|jpe?g|gif|svg)$/i.test(r.pathname));
+    });
+    expect(sent).toEqual([]);
   });
 
   test('with a share sheet it hands over the canonical link only', async ({ page }) => {
