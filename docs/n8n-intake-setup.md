@@ -192,12 +192,15 @@ been done.
    ```
 
    Keep `$INTAKE_DB_PW`; it goes into the credentials file in step 8.
-6. **Container.** Merge `compose.n8n.yml` into the server's compose file (the
-   external `srv-network`, the `postgres` service name and the `wud.watch`
-   label follow the quiz service). Then `docker compose up -d n8n-intake`.
+6. **Container.** Merge `compose.n8n.yml` into the server's compose file, which
+   is `docker-compose.yml` in abustamam/hetzner-deploy (`/srv` is a checkout of
+   it). The env file from step 4 must exist first. After the merge, on the box:
+   `git pull --ff-only`, then `docker compose up -d --no-deps n8n-intake`.
 7. **Caddy.** Merge `Caddyfile.n8n` into the existing `bustamam.tech` block,
-   above the catch-all. Edit `/srv/Caddyfile` in place, as
-   `docs/ai-quiz-setup.md` explains, then validate and reload.
+   above the catch-all, in the same repo. After the pull,
+   `docker compose up -d --force-recreate --no-deps caddy`: the Caddyfile is
+   bind-mounted by inode, so a reload after a pull re-reads the old file (that
+   repo's `docs/operations.md`).
    To keep the form route closed until per-IP rate limiting exists (see "Rate
    limiting"), leave out the `@intake_post` matcher and its `handle`. The
    closing `handle /api/intake*` then answers `/api/intake` with 404 while the
