@@ -4,3 +4,5 @@
 .env.*
 !.env.example
 backups/
+# The filled-in credentials file holds the SMTP and database secrets.
+credentials.json

@@ -1,4 +1,5 @@
 {
+  "id": "intakeWorkflow01",
   "name": "Intake: sort, notify, approve, remind",
   "nodes": [
     {
@@ -355,7 +356,9 @@
         "subject": "={{ $json.ownerSubject }}",
         "emailFormat": "text",
         "text": "={{ $json.ownerText }}",
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
       "id": "n-17",
       "name": "Mail owner",
@@ -380,6 +383,7 @@
         "emailFormat": "text",
         "text": "={{ $('Build mails').first().json.ackText }}",
         "options": {
+          "appendAttribution": false,
           "replyTo": "={{ $env.INTAKE_OWNER_EMAIL }}"
         }
       },
@@ -666,6 +670,7 @@
         "emailFormat": "text",
         "text": "={{ $json.draft_reply }}",
         "options": {
+          "appendAttribution": false,
           "replyTo": "={{ $env.INTAKE_OWNER_EMAIL }}"
         }
       },
@@ -786,7 +791,7 @@
         "rule": {
           "interval": [
             {
-              "field": "cron",
+              "field": "cronExpression",
               "expression": "0 8 * * *"
             }
           ]
@@ -842,7 +847,9 @@
         "subject": "={{ $json.subject }}",
         "emailFormat": "text",
         "text": "={{ $json.text }}",
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
       "id": "n-38",
       "name": "Mail reminder",

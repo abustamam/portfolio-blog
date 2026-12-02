@@ -45,7 +45,22 @@ describe('workflow shape', () => {
   });
 
   test('the reminder runs at a fixed morning hour', () => {
-    expect(byName('Every morning').parameters.rule.interval[0].expression).toBe('0 8 * * *');
+    const rule = byName('Every morning').parameters.rule.interval[0];
+    expect(rule.expression).toBe('0 8 * * *');
+    // The option is named `cronExpression`. n8n 2.47.7 accepts any other value
+    // (it shipped as `cron`), registers no schedule and logs nothing.
+    expect(rule.field).toBe('cronExpression');
+  });
+
+  test('no mail carries the n8n footer', () => {
+    // emailSend appends "This email was sent automatically with n8n" unless told not to.
+    const mails = nodes.filter((n) => n.type === 'n8n-nodes-base.emailSend');
+    expect(mails.length).toBe(4);
+    for (const n of mails) expect(n.parameters.options.appendAttribution).toBe(false);
+  });
+
+  test('the export has a fixed id, so a re-import updates in place', () => {
+    expect(wf.id).toBe('intakeWorkflow01');
   });
 
   test('the only POST that sends is behind Signed? and Claimed?', () => {
