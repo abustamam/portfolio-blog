@@ -9,6 +9,7 @@ services:
     image: n8nio/n8n:2.47.7
     container_name: n8n-intake
     restart: unless-stopped
+    # Measured on 2.47.7: 506 MiB just after first boot (migrations), about 380 MiB idle after.
     mem_limit: 768m
     # Never bind to a public interface. The editor and /healthz live on this port.
     # Reach the editor with: ssh -L 5678:127.0.0.1:5678 <server>
@@ -36,8 +37,8 @@ services:
       N8N_PAYLOAD_SIZE_MAX: "1"
       # Code nodes read secrets from the environment and need Node's crypto.
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # The default internal task runner inherits this (checked on 2.47.7).
       NODE_FUNCTION_ALLOW_BUILTIN: crypto
-      N8N_RUNNERS_ENABLED: "true"
       # Keep customer text out of the database for longer than a week.
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: "168"
@@ -49,7 +50,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      # /healthz/readiness also checks the database connection (ASSUMED, see docs).
+      # The image has wget; readiness answers 503 until the database is connected.
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:5678/healthz/readiness || exit 1"]
       interval: 30s
       timeout: 5s

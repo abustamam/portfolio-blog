@@ -49,7 +49,8 @@ const mail = (name, position, to, subject, text, replyTo, extra = {}) =>
     'emailSend',
     2.1,
     position,
-    { fromEmail: FROM, toEmail: to, subject, emailFormat: 'text', text, options: replyTo ? { replyTo } : {} },
+    // appendAttribution defaults to true and adds "This email was sent automatically with n8n" to every mail.
+    { fromEmail: FROM, toEmail: to, subject, emailFormat: 'text', text, options: { appendAttribution: false, ...(replyTo ? { replyTo } : {}) } },
     { credentials: SMTP, ...extra },
   );
 const respondJson = (name, position, body, code) =>
@@ -174,7 +175,7 @@ code('Render POST page', [1540, 900], withModule('renderPostPage'));
 respondPage('Respond POST page', [1760, 900]);
 
 // D. Next-morning reminder, 08:00 in the workflow timezone.
-add('Every morning', 'scheduleTrigger', 1.2, [0, 1300], { rule: { interval: [{ field: 'cron', expression: '0 8 * * *' }] } });
+add('Every morning', 'scheduleTrigger', 1.2, [0, 1300], { rule: { interval: [{ field: 'cronExpression', expression: '0 8 * * *' }] } });
 pg(
   'Find unsent',
   [220, 1300],
@@ -231,6 +232,9 @@ for (const [from, outs] of edges) {
 }
 
 export const workflow = {
+  // Fixed id: `n8n import:workflow` then updates this workflow in place. Without
+  // one, every re-import adds a copy whose webhooks collide with the first.
+  id: 'intakeWorkflow01',
   name: 'Intake: sort, notify, approve, remind',
   nodes,
   connections,

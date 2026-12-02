@@ -1,9 +1,16 @@
 # Self-hosted n8n: intake workflow
 
-Status: **prepared, not deployed.** Everything here is reference material and
-config for abustamam/portfolio-blog#181. Nothing has been run on the server.
-Facts below are tagged MEASURED (checked in this repo or from n8n's published
-pages on 2026-12-02) or ASSUMED (not yet checked against a running instance).
+Status: **dry-run locally, not deployed.** Everything here is reference material
+and config for abustamam/portfolio-blog#181. Nothing has been run on the server.
+Facts below are tagged MEASURED (checked in this repo, from n8n's published
+pages, or in the local dry run, all on 2026-12-02) or ASSUMED (not yet checked
+against a running instance).
+
+The dry run used the pinned image `n8nio/n8n:2.47.7` with this repo's compose
+service and Caddy routes, a throwaway `postgres:16`, and a local mail catcher in
+place of SMTP. See "Dry run results". It found three defects, all fixed in the
+export: the reminder's schedule never registered, every mail carried an n8n
+footer, and a re-import added a second copy of the workflow.
 
 This is the workflow that [`/automation/`](../src/pages/automation.astro)
 describes: take a form post, sort it with an AI model, tell the owner by email,
@@ -22,6 +29,7 @@ Files, all under [`services/n8n-intake`](../services/n8n-intake):
 | `compose.n8n.yml` | Compose service for n8n, pinned image. |
 | `Caddyfile.n8n` | The two Caddy routes to merge into the `bustamam.tech` block. |
 | `.env.example` | Placeholders for `/srv/n8n-intake.env`. |
+| `credentials.example.json` | Placeholders for the two n8n credentials, loaded with `n8n import:credentials`. |
 | `schema.sql` | Roles, databases and the `intake_requests` table. |
 
 ## Architecture
@@ -115,9 +123,8 @@ means no mail.
   can edit workflows can then read the environment. Only the owner has an
   editor account, and the editor is not public.
 - **Node `crypto` in Code nodes** needs `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
-  Whether the default internal task runner in 2.47 inherits that variable is
-  ASSUMED. If Code nodes fail with a `crypto` error on first test, see n8n's
-  task runner docs for passing it to the runner.
+  The default internal task runner in 2.47.7 inherits it, and Code nodes read
+  `$env` (MEASURED: the dry run signed and verified links).
 - **Credentials.** The model key and every address are environment variables.
   The SMTP and database secrets are not: see "Deviation from #181" below.
 - **Model.** `https://api.anthropic.com/v1/messages` with `ANTHROPIC_API_KEY`.
@@ -130,34 +137,26 @@ means no mail.
 
 Issue #181 says credentials (mail, model API key) live in the server's
 environment, not in git. The model key does. **The SMTP and Postgres secrets do
-not:** they are n8n credential objects (`Intake SMTP`, `Intake DB`) typed into
-the editor once and stored in the `n8n` database, encrypted with
-`N8N_ENCRYPTION_KEY`, which is in the environment file. Nothing secret is in git.
+not:** they are n8n credential objects (`Intake SMTP`, `Intake DB`) stored in
+the `n8n` database, encrypted with `N8N_ENCRYPTION_KEY`, which is in the
+environment file. Nothing secret is in git.
 
-Why the environment-variable route was not used (MEASURED from n8n's docs on
-2026-12-02):
+They are loaded from a file, not typed into the editor:
+`n8n import:credentials` reads a JSON file shaped like
+`credentials.example.json` (MEASURED on 2.47.7: it imported both before any
+owner account existed). The ids in that file, `intake-db` and `intake-smtp`,
+are the ids the workflow's nodes point at, so nothing has to be re-linked by
+hand, now or after a re-import. A credential created in the editor gets a
+random id; every `import:workflow` would then point the nodes back at ids that
+do not exist. Keep the filled-in file next to the env file
+(`/srv/n8n-intake.credentials.json`, mode 600) or delete it after the import
+and recreate it when a secret changes.
 
-- n8n's `CREDENTIALS_OVERWRITE_DATA` exists
-  (https://docs.n8n.io/hosting/configuration/environment-variables/credentials/),
-  described only as "Overwrites for credentials". Its own page,
-  https://docs.n8n.io/administer/manage-credentials/credential-overwrites/,
-  says it is for setting data such as OAuth client secrets globally, gives only
-  OAuth examples (`googleOAuth2Api` and similar), and says the environment
-  variable form "isn't recommended" because "Environment variables aren't
-  protected in n8n, so the data can leak to users". It recommends a REST
-  endpoint instead.
-- Neither page says overwrites work for the `smtp` or `postgres` credential
-  types, and neither says whether `n8n:2.47.7` behaves differently. Using it for
-  them would be a guess, and it would still need a credential object created in
-  the editor for the nodes to point at.
-
-What would close the gap: run one test on a throwaway instance of the pinned
-image to see whether `CREDENTIALS_OVERWRITE_DATA='{"smtp":{...},"postgres":{...}}'`
-fills those two types and survives a restart. If it does, add the values to
-`.env.example` and `compose.n8n.yml` and drop the typing in owner step 8.
-Alternatively, render the two credentials from the environment at deploy time
-and load them with `n8n import:credentials`. Either puts the secrets in
-`/srv/n8n-intake.env` next to the others.
+`CREDENTIALS_OVERWRITE_DATA` was not used: n8n documents it for OAuth client
+secrets, says the environment-variable form "isn't recommended", and does not
+say it covers the `smtp` or `postgres` types
+(https://docs.n8n.io/administer/manage-credentials/credential-overwrites/,
+read 2026-12-02). It was not tested.
 
 ## Owner steps (one time)
 
@@ -192,66 +191,129 @@ been done.
      < services/n8n-intake/schema.sql
    ```
 
-   Keep `$INTAKE_DB_PW`; you type it into the `Intake DB` credential in step 8.
+   Keep `$INTAKE_DB_PW`; it goes into the credentials file in step 8.
 6. **Container.** Merge `compose.n8n.yml` into the server's compose file (the
    external `srv-network`, the `postgres` service name and the `wud.watch`
    label follow the quiz service). Then `docker compose up -d n8n-intake`.
 7. **Caddy.** Merge `Caddyfile.n8n` into the existing `bustamam.tech` block,
    above the catch-all. Edit `/srv/Caddyfile` in place, as
    `docs/ai-quiz-setup.md` explains, then validate and reload.
-8. **Editor.** Tunnel in, create the owner account, add the two credentials:
+   To keep the form route closed until per-IP rate limiting exists (see "Rate
+   limiting"), leave out the `@intake_post` matcher and its `handle`. The
+   closing `handle /api/intake*` then answers `/api/intake` with 404 while the
+   approval link still works (MEASURED in the dry run). Test posts go to
+   `http://127.0.0.1:5678/webhook/intake` on the server.
+8. **Credentials and workflow.** Copy `credentials.example.json` to
+   `/srv/n8n-intake.credentials.json`, `chmod 600` it, fill in the SMTP account
+   and `$INTAKE_DB_PW`, then load both (see "Import the workflow").
+9. **Editor account.** Tunnel in and create the owner account, so nobody else
+   who reaches the port can claim it:
 
    ```bash
    ssh -L 5678:127.0.0.1:5678 <your-server>   # then open http://127.0.0.1:5678
    ```
 
-   The first visit asks you to create the owner account. Do it before anything
-   else, over the tunnel, with a strong password and 2FA if offered. Create
-   credentials named exactly **Intake SMTP** and **Intake DB** (host
-   `postgres`, database `n8n_intake`, user `n8n_intake`).
-9. **Import** (below), connect the two credentials on the nodes that show a
-   warning, and run the checks in "Before turning it on".
+   The first visit asks you to create the owner account. Use a strong password
+   and 2FA if offered. The setup page loads over this plain-HTTP tunnel address
+   (MEASURED); that the login cookie then holds with `N8N_PROTOCOL=https` is
+   ASSUMED.
+10. Run the checks in "Before turning it on" against the server.
 
 ## Import the workflow
 
-Editor: **Workflows, Import from file**, choose `workflows/intake.json`. Or on
-the server:
+On the server, from the repo checkout:
 
 ```bash
+docker cp /srv/n8n-intake.credentials.json n8n-intake:/tmp/credentials.json
+docker exec n8n-intake n8n import:credentials --input=/tmp/credentials.json
+docker exec -u root n8n-intake rm /tmp/credentials.json
+
 docker cp services/n8n-intake/workflows/intake.json n8n-intake:/tmp/intake.json
 docker exec n8n-intake n8n import:workflow --input=/tmp/intake.json
+docker exec n8n-intake n8n publish:workflow --id=intakeWorkflow01
+docker restart n8n-intake
 ```
 
-The export is inactive. After import, open each Postgres node and each mail
-node, select `Intake DB` / `Intake SMTP` if the node shows a missing-credential
-warning (credential ids differ between instances; the names match), then
-activate the workflow.
+All four n8n commands are MEASURED on 2.47.7. What to know:
+
+- The export has a fixed id (`intakeWorkflow01`), so importing again updates
+  the same workflow. Without an id, each import adds a copy.
+- **Every import unpublishes the workflow** ("Deactivating workflow"). Run
+  `publish:workflow` after each one.
+- The restart is what was tested. The CLI says a running n8n "applies this
+  change shortly"; that path was not timed.
+- Check it took:
+
+  ```bash
+  docker exec postgres psql -U postgres -d n8n -Atc 'select "webhookPath", method from webhook_entity order by 1, 2;'
+  # intake|POST   intake-approve|GET   intake-approve|POST
+  ```
 
 To change the workflow: edit `src/approvalLink.js` or `src/nodes/*.js`, run
 `bun services/n8n-intake/scripts/build-workflow.mjs`, commit the regenerated
-`intake.json`, and re-import. If you change it in the editor instead, export it
-and run `bun test services/n8n-intake`, which checks for secrets and for drift
-from the source.
+`intake.json`, and import and publish again. If you change it in the editor
+instead, export it and run `bun test services/n8n-intake`, which checks for
+secrets and for drift from the source.
 
-### Before turning it on (nothing here has been checked)
+## Dry run results
 
-These are ASSUMED until someone runs them against a real instance:
+MEASURED on 2026-12-02, locally, on `n8nio/n8n:2.47.7` behind `caddy:2.11.4`
+with the routes from `Caddyfile.n8n`. The mail server was a local catcher and
+the model key was not real, so two things are still unmeasured: delivery
+through a real SMTP account, and a real model call. The model request's shape
+and the parsing of a reply were checked against a local stub that answered in
+the Messages API format.
+
+| Check | Result |
+|---|---|
+| Container health | `healthy` in about 20 s; the image has `wget`; `/healthz/readiness` answers 503 until the database is connected, then 200 |
+| Webhooks | `intake` POST and `intake-approve` GET and POST all registered from one workflow |
+| Honeypot post | 200 `{"ok":true}`, nothing stored, no mail |
+| Invalid post | 400 with the field names |
+| Valid post | 200 in 85 ms; row `awaiting_approval`; one owner mail, one customer note |
+| Model down (401) | Owner mail still sent, with the fallback summary and generic draft |
+| Model reply (stub) | Summary, priority and draft stored; owner subject `[urgent] ...` |
+| Hourly cap | With the counter at 30, the next post got 429, was counted (31) and not stored |
+| Link opened twice (GET) | 200 both times, no mail |
+| Button in a real browser | Sent once, page "Sent". n8n adds `Content-Security-Policy: sandbox ...` to the page; the list includes `allow-forms`, so the form posts |
+| Second post, same link | 409, no mail |
+| Five posts at once | One 200 and four 409; one mail |
+| One character of `sig` changed, GET and POST | 400, no mail |
+| `exp` in the past | 400, no mail |
+| Mail server down during approval | 502 after 71 s; row back to `awaiting_approval`; the same link then sent once |
+| Reminder | With the cron set to every minute: one digest for two requests older than 4 hours, a newer one left out, `reminded_at` set, no second digest on the next tick |
+| Paths other than the two routes | Did not reach n8n |
+| Memory | 506 MiB just after first boot, about 380 MiB idle later, against the 768 MiB limit |
+
+Also seen:
+
+- n8n prints "Postgres 16 is outside the supported range and receives
+  compatibility support only". Everything above ran on `postgres:16`, which is
+  what the server runs. Read the release notes for this before an n8n upgrade.
+- `WEBHOOK_URL` and `N8N_RUNNERS_ENABLED` are deprecated in 2.47.7. The env
+  example now uses `N8N_WEBHOOK_URL` and the compose file drops the second.
+- Successful executions are marked deleted as soon as they finish, but their
+  rows stay in the `n8n` database until n8n's pruning removes them (ASSUMED:
+  about an hour, n8n's default buffer). They hold the customer's text until
+  then.
+
+### Before turning it on
+
+Passed locally (see "Dry run results"). Run them again on the server, where
+the mail account and the model key are real:
 
 - [ ] A POST to the webhook with the owner's own address as the customer gets
       one owner mail and one customer note, and the owner mail's link works.
-- [ ] **The confirm page's button works.** n8n serves HTML from webhooks inside
-      a sandboxed frame in recent versions; a form post out of that frame may
-      be blocked. If it is, serve the confirm page from Caddy as a static file
-      that posts to `/api/intake/approve`, and keep n8n for the verify and send.
-- [ ] Opening the link twice (GET) sends nothing; pressing the button twice
-      sends once.
-- [ ] A link with one character changed, and a link older than 72 hours, return
-      the error page and send nothing.
-- [ ] Code nodes can `require('crypto')` and read `$env`.
-- [ ] The reminder fires at 08:00 Pacific. Test by temporarily setting the
-      cron to a few minutes ahead.
-- [ ] Two webhooks on the same path (`intake-approve`, GET and POST) both
-      register.
+      From the server, while `/api/intake` is not routed publicly:
+      `curl -H 'content-type: application/json' -d '{"name":"...","email":"...","message":"...","website":""}' http://127.0.0.1:5678/webhook/intake`
+- [ ] The owner mail's summary is the model's, not the fallback (the mail says
+      so when the model did not answer).
+- [ ] The customer note is not in spam.
+- [ ] The confirm page's button sends once; pressing it again sends nothing.
+- [ ] A link with one character changed returns the error page and sends
+      nothing.
+- [ ] The reminder fires at 08:00 Pacific: leave one test request unapproved
+      overnight.
 
 ## Rotate the approval secret
 
@@ -276,8 +338,8 @@ Rotate when a link might have leaked or when you rotate secrets as a habit.
 
 n8n's own health endpoint is `/healthz` (the path is `N8N_ENDPOINT_HEALTH`,
 default `healthz`, MEASURED on n8n's endpoints variables page). It answers once
-n8n is up. `/healthz/readiness` also reports the database connection (ASSUMED
-from n8n's monitoring docs; check on the pinned version).
+n8n is up. `/healthz/readiness` also reports the database connection (MEASURED
+on 2.47.7: 503 while n8n was still connecting, 200 after).
 
 Caddy does not route either path, so they are not public. From the server:
 
@@ -294,9 +356,8 @@ A cron job:
 
 `curl -f` exits 22 on an HTTP error and 7 or 28 when the port is closed or
 slow. A deploy script can gate on the same command, or on the container's
-`healthy` status. The compose healthcheck uses `wget`, which the image is
-ASSUMED to include; if the container reports unhealthy while `curl` from the
-host works, switch the check to `node -e` with `http.get`.
+`healthy` status. The compose healthcheck uses `wget`, which the image
+includes (MEASURED).
 
 This only tells you n8n is up. It does not tell you the 08:00 reminder ran or
 that mail is being delivered. See "What is not done".
@@ -353,13 +414,12 @@ Restore onto a rebuilt server:
    docker exec -i postgres psql -U postgres -d n8n_intake -c "grant select, insert, update on intake_requests to n8n_intake;"
    docker exec -i postgres psql -U postgres -d n8n_intake -c "grant select, insert, update on intake_rate to n8n_intake;"
    ```
-3. Start the container. Owner step 5 generated new database passwords, but the
-   restored `Intake DB` credential still holds the old one: open the editor
-   (tunnel) and update the `Intake DB` credential with the new `$INTAKE_DB_PW`.
-   The workflows and credentials come back from the `n8n`
-   database. If you lost that dump, re-import `workflows/intake.json` and
-   recreate the two credentials by hand (owner step 8); pending requests in
-   `n8n_intake` still work.
+3. Start the container. The workflows and credentials come back from the `n8n`
+   database, but owner step 5 generated new database passwords and the restored
+   `Intake DB` credential still holds the old one: put the new `$INTAKE_DB_PW`
+   in the credentials file and run `import:credentials` again (same ids, so it
+   replaces them; MEASURED: a second import left two credentials). If you lost the
+   dump, do owner step 8 in full; pending requests in `n8n_intake` still work.
 4. Run the health check, then the checks under "Before turning it on".
 
 If `N8N_ENCRYPTION_KEY` is lost, the `n8n` database restores but its
@@ -373,15 +433,18 @@ credentials do not decrypt: recreate them in the editor.
   `awaiting_approval`; if it did, set it to `sent`.
 - Customer text and drafts stay in `n8n_intake` until someone deletes rows
   (the workflow role cannot). n8n's own execution history is pruned after 7
-  days (`EXECUTIONS_DATA_MAX_AGE=168`) and keeps successful runs off entirely.
+  days (`EXECUTIONS_DATA_MAX_AGE=168`); successful runs are marked deleted at
+  once and removed by the next pruning pass (see "Dry run results").
+- An approval pressed while the mail server is unreachable takes about 70
+  seconds to answer. The page then says the reply was not sent, and the link
+  works again.
 - n8n upgrades: change the pinned tag in `compose.n8n.yml`, read n8n's release
   notes first, back up, then re-run the checklist above.
 
 ## What is not done
 
-- Nothing is deployed. No server access was used; no image was pulled; the
-  workflow has never run in n8n. `intake.json` is built to n8n's node schema
-  from documentation and is untested inside a real instance.
+- Nothing is deployed. The workflow has run only in the local dry run, with a
+  mail catcher and no real model key.
 - Rate limiting (decision above), and the repoint of the demo form: the demo at
   `ai-demo.bustamam.tech` sends nothing since 2026-12-02 (its result screen is a
   simulation). Pointing it at this workflow is abustamam/bustamam-tech-agency#20;
@@ -396,5 +459,7 @@ credentials do not decrypt: recreate them in the editor.
 - CORS: if the form is served from another origin, set the webhook's allowed
   origins and also add `OPTIONS` to the `@intake_post` method list in the
   Caddyfile, or the preflight fails; the same-origin site form needs nothing.
-- The compose snippet's `wud.watch=false` label and `srv-network` follow the
-  quiz service; confirm they match the server's actual compose file.
+- The server's compose file names its default network `srv-network` and does
+  not declare it external (read 2026-12-02). When merging `compose.n8n.yml`
+  into it, drop the snippet's `networks:` blocks; the `wud.watch=false` label
+  and the `postgres` service name match.
