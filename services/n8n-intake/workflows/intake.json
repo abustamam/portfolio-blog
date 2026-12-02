@@ -268,7 +268,7 @@
           "parameters": [
             {
               "name": "x-api-key",
-              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+              "value": "={{ $env.INTAKE_ANTHROPIC_API_KEY }}"
             },
             {
               "name": "anthropic-version",

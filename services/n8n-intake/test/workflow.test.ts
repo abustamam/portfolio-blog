@@ -168,9 +168,19 @@ describe('no secrets or personal data in the export', () => {
     expect(byName('Mail owner').parameters.toEmail).toBe('={{ $env.INTAKE_OWNER_EMAIL }}');
     expect(byName('Mail owner').parameters.fromEmail).toBe('={{ $env.INTAKE_FROM_EMAIL }}');
     const http = byName('Classify and draft').parameters;
-    expect(JSON.stringify(http.headerParameters)).toContain('$env.ANTHROPIC_API_KEY');
+    const keyHeader = http.headerParameters.parameters.find((h: { name: string }) => h.name === 'x-api-key');
+    expect(keyHeader.value).toBe('={{ $env.INTAKE_ANTHROPIC_API_KEY }}');
     expect(byName('Build model request').parameters.jsCode).toContain('$env.INTAKE_MODEL');
     expect(byName('Build mails').parameters.jsCode).toContain('$env.INTAKE_PUBLIC_BASE_URL');
     expect(byName('Build mails').parameters.jsCode).toContain('$env.N8N_APPROVAL_SECRET');
+  });
+
+  // n8n 2.47.7 reads ANTHROPIC_API_KEY for its editor Assistant (instance-ai).
+  // The workflow's key must not use that name, or the Assistant can spend it.
+  test("the model key is not under the name n8n's Assistant reads", () => {
+    expect(raw).not.toMatch(/\$env\.ANTHROPIC_API_KEY/);
+    const envExample = readFileSync(join(root, '.env.example'), 'utf8');
+    expect(envExample).not.toMatch(/^ANTHROPIC_API_KEY=/m);
+    expect(envExample).toMatch(/^INTAKE_ANTHROPIC_API_KEY=/m);
   });
 });

@@ -101,7 +101,7 @@ add(
     sendHeaders: true,
     headerParameters: {
       parameters: [
-        { name: 'x-api-key', value: '={{ $env.ANTHROPIC_API_KEY }}' },
+        { name: 'x-api-key', value: '={{ $env.INTAKE_ANTHROPIC_API_KEY }}' },
         { name: 'anthropic-version', value: '2023-06-01' },
         { name: 'content-type', value: 'application/json' },
       ],
