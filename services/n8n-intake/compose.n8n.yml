@@ -1,0 +1,71 @@
+# Reference compose service for the intake workflow. Not used by CI.
+# Merge into the server's compose file (see docs/n8n-intake-setup.md).
+# Assumes the server's existing external network `srv-network` and `postgres`
+# container, as ai-quiz-intake uses.
+services:
+  n8n-intake:
+    # Pinned. 2.47.7 was published to Docker Hub on 2026-11-13 (checked 2026-12-02).
+    # Upgrade deliberately: read n8n's release notes, back up first.
+    image: n8nio/n8n:2.47.7
+    container_name: n8n-intake
+    restart: unless-stopped
+    mem_limit: 768m
+    # Never bind to a public interface. The editor and /healthz live on this port.
+    # Reach the editor with: ssh -L 5678:127.0.0.1:5678 <server>
+    ports:
+      - "127.0.0.1:5678:5678"
+    # Not in git. Copy .env.example to /srv/n8n-intake.env (mode 600) and fill it in.
+    env_file:
+      - /srv/n8n-intake.env
+    environment:
+      # Fixed, not secret.
+      TZ: America/Los_Angeles
+      GENERIC_TIMEZONE: America/Los_Angeles
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: https
+      N8N_PROXY_HOPS: "1"
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      # DB_POSTGRESDB_PASSWORD and N8N_ENCRYPTION_KEY come from the env file.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_PAYLOAD_SIZE_MAX: "1"
+      # Code nodes read secrets from the environment and need Node's crypto.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_RUNNERS_ENABLED: "true"
+      # Keep customer text out of the database for longer than a week.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+    networks:
+      - srv-network
+    volumes:
+      - n8n_intake_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # /healthz/readiness also checks the database connection (ASSUMED, see docs).
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:5678/healthz/readiness || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    labels:
+      - wud.watch=false
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  n8n_intake_data:
+
+networks:
+  srv-network:
+    external: true

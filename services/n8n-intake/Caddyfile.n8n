@@ -1,0 +1,48 @@
+# Reference snippet. Merge the two `handle` blocks into the existing
+# `bustamam.tech { ... }` site block, ABOVE the final catch-all `handle { ... }`
+# (see docs/ai-quiz-setup.md, "Caddy route"). Do not add a second site block.
+#
+# Only the two public paths below reach n8n. The editor, /rest, /healthz,
+# /webhook-test and every other n8n path are not routed, so they 404 at the
+# site's own backend. The client IP is passed the way the quiz route does it:
+# `X-Real-IP {client_ip}`, which relies on the same trusted-proxy setup that
+# turns Cloudflare's Cf-Connecting-Ip into the client IP.
+
+bustamam.tech {
+	# Form post. POST only.
+	@intake_post {
+		path /api/intake
+		method POST
+	}
+	handle @intake_post {
+		request_body {
+			max_size 32KB
+		}
+		rewrite * /webhook/intake
+		reverse_proxy n8n-intake:5678 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# Approval page: GET shows the draft, POST sends it. Both are signed.
+	@intake_approve {
+		path /api/intake/approve
+		method GET POST
+	}
+	handle @intake_approve {
+		request_body {
+			max_size 4KB
+		}
+		rewrite * /webhook/intake-approve
+		reverse_proxy n8n-intake:5678 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# Anything else under /api/intake is closed.
+	handle /api/intake* {
+		respond "Not found" 404
+	}
+
+	# ... existing /api/ai-quiz* handle, then the catch-all handle { reverse_proxy portfolio-blog:80 }
+}

@@ -1,0 +1,246 @@
+// Builds workflows/intake.json from src/approvalLink.js and src/nodes/*.js.
+// Run: bun services/n8n-intake/scripts/build-workflow.mjs
+// test/workflow.test.ts checks the committed JSON against this output.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+export const MODULE_SOURCE = read('src/approvalLink.js');
+const tail = (name) => read(`src/nodes/${name}.js`);
+// Code nodes that use the signing module get it pasted verbatim, then their own tail.
+const withModule = (name) => `${MODULE_SOURCE}\n${tail(name)}`;
+
+const PG = { postgres: { id: 'intake-db', name: 'Intake DB' } };
+const SMTP = { smtp: { id: 'intake-smtp', name: 'Intake SMTP' } };
+const FROM = '={{ $env.INTAKE_FROM_EMAIL }}';
+const OWNER = '={{ $env.INTAKE_OWNER_EMAIL }}';
+
+let y = 0;
+const nodes = [];
+const add = (name, type, typeVersion, position, parameters, extra = {}) => {
+  nodes.push({ parameters, id: `n-${nodes.length + 1}`, name, type: `n8n-nodes-base.${type}`, typeVersion, position, ...extra });
+};
+const webhook = (name, method, path, position, id) =>
+  add(name, 'webhook', 2, position, { httpMethod: method, path, responseMode: 'responseNode', options: {} }, { webhookId: id });
+const code = (name, position, jsCode) => add(name, 'code', 2, position, { jsCode });
+const iff = (name, position, expr) =>
+  add(name, 'if', 2.2, position, {
+    conditions: {
+      options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 },
+      conditions: [{ id: 'c1', leftValue: `={{ ${expr} }}`, rightValue: '', operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+      combinator: 'and',
+    },
+    options: {},
+  });
+const pg = (name, position, query, replacement, extra = {}) =>
+  add(
+    name,
+    'postgres',
+    2.5,
+    position,
+    { operation: 'executeQuery', query, options: replacement ? { queryReplacement: `={{ ${replacement} }}` } : {} },
+    { credentials: PG, ...extra },
+  );
+const mail = (name, position, to, subject, text, replyTo, extra = {}) =>
+  add(
+    name,
+    'emailSend',
+    2.1,
+    position,
+    { fromEmail: FROM, toEmail: to, subject, emailFormat: 'text', text, options: replyTo ? { replyTo } : {} },
+    { credentials: SMTP, ...extra },
+  );
+const respondJson = (name, position, body, code) =>
+  add(name, 'respondToWebhook', 1.4, position, { respondWith: 'json', responseBody: `={{ JSON.stringify(${body}) }}`, options: { responseCode: code } });
+const respondPage = (name, position) =>
+  add(name, 'respondToWebhook', 1.4, position, {
+    respondWith: 'text',
+    responseBody: '={{ $json.html }}',
+    options: {
+      responseCode: '={{ $json.status }}',
+      responseHeaders: {
+        entries: [
+          { name: 'Content-Type', value: 'text/html; charset=utf-8' },
+          { name: 'Cache-Control', value: 'no-store' },
+          { name: 'Referrer-Policy', value: 'no-referrer' },
+          { name: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
+    },
+  });
+
+// A. Intake: form post -> store -> sort -> tell the owner -> acknowledge the customer.
+webhook('Intake form', 'POST', 'intake', [0, 0], '6f1c6b0e-0a52-4f0e-9d0e-0b6a3b6e1a01');
+code('Validate', [220, 0], withModule('validate'));
+iff('Honeypot?', [440, 0], '$json.honeypot');
+respondJson('Respond fake success', [660, -140], '{ ok: true }', 200);
+iff('Valid?', [660, 0], '$json.valid');
+respondJson('Respond invalid', [880, -140], "{ ok: false, error: 'invalid', fields: $('Validate').first().json.errors }", 400);
+pg('Count last hour', [880, 0], "select count(*)::int as n from intake_requests where created_at > now() - interval '1 hour';", null);
+iff('Under cap?', [1100, 0], 'Number($json.n) < Number($env.INTAKE_MAX_PER_HOUR || 30)');
+respondJson('Respond busy', [1320, -140], "{ ok: false, error: 'busy' }", 429);
+pg(
+  'Store request',
+  [1320, 0],
+  "insert into intake_requests (id, name, email, message, vertical, status) values ($1, $2, $3, $4, nullif($5, ''), 'new') on conflict (id) do nothing;",
+  "[ $('Validate').first().json.id, $('Validate').first().json.name, $('Validate').first().json.email, $('Validate').first().json.message, $('Validate').first().json.vertical ]",
+);
+respondJson('Reply OK', [1540, 0], '{ ok: true }', 200);
+code('Build model request', [1760, 0], tail('buildModelRequest'));
+add(
+  'Classify and draft',
+  'httpRequest',
+  4.2,
+  [1980, 0],
+  {
+    method: 'POST',
+    url: 'https://api.anthropic.com/v1/messages',
+    sendHeaders: true,
+    headerParameters: {
+      parameters: [
+        { name: 'x-api-key', value: '={{ $env.ANTHROPIC_API_KEY }}' },
+        { name: 'anthropic-version', value: '2023-06-01' },
+        { name: 'content-type', value: 'application/json' },
+      ],
+    },
+    sendBody: true,
+    specifyBody: 'json',
+    jsonBody: '={{ JSON.stringify($json.modelRequest) }}',
+    options: { timeout: 30000 },
+  },
+  { retryOnFail: true, maxTries: 2, waitBetweenTries: 3000, onError: 'continueRegularOutput' },
+);
+code('Parse model reply', [2200, 0], tail('parseModelReply'));
+pg(
+  'Save classification',
+  [2420, 0],
+  "update intake_requests set summary = $2, priority = $3, draft_reply = $4, status = 'awaiting_approval' where id = $1 and status = 'new';",
+  '[ $json.id, $json.summary, $json.priority, $json.draft ]',
+);
+code('Build mails', [2640, 0], withModule('buildMails'));
+mail('Mail owner', [2860, 0], OWNER, '={{ $json.ownerSubject }}', '={{ $json.ownerText }}', null);
+mail('Mail customer', [3080, 0], "={{ $('Build mails').first().json.ackTo }}", "={{ $('Build mails').first().json.ackSubject }}", "={{ $('Build mails').first().json.ackText }}", OWNER);
+
+// B. Approval page: GET only verifies and shows the draft.
+webhook('Approve link (GET)', 'GET', 'intake-approve', [0, 520], '6f1c6b0e-0a52-4f0e-9d0e-0b6a3b6e1a02');
+code('Verify GET', [220, 520], withModule('verifyGet'));
+iff('Link ok?', [440, 520], '$json.ok');
+pg(
+  'Load request',
+  [660, 520],
+  'select id, name, email, summary, priority, draft_reply, status from intake_requests where id = $1;',
+  '[ $json.id ]',
+  { alwaysOutputData: true },
+);
+code('Render GET page', [880, 600], withModule('renderGetPage'));
+respondPage('Respond GET page', [1100, 600]);
+
+// C. Approval POST: the only path that sends the drafted reply.
+webhook('Approve (POST)', 'POST', 'intake-approve', [0, 900], '6f1c6b0e-0a52-4f0e-9d0e-0b6a3b6e1a03');
+code('Verify POST', [220, 900], withModule('verifyPost'));
+iff('Signed?', [440, 900], '$json.ok');
+pg(
+  'Claim',
+  [660, 900],
+  "update intake_requests set status = 'sending', approved_at = now() where id = $1 and status = 'awaiting_approval' and coalesce(draft_reply, '') <> '' returning id, email, draft_reply;",
+  '[ $json.id ]',
+  { alwaysOutputData: true },
+);
+iff('Claimed?', [880, 900], '!!$json.id');
+mail(
+  'Send approved reply',
+  [1100, 840],
+  '={{ $json.email }}',
+  "={{ 'Your request to ' + ($env.INTAKE_BUSINESS_NAME || 'us') }}",
+  '={{ $json.draft_reply }}',
+  OWNER,
+  { onError: 'continueErrorOutput' },
+);
+pg(
+  'Mark sent',
+  [1320, 800],
+  "update intake_requests set status = 'sent', sent_at = now() where id = $1 and status = 'sending' returning id, 'sent'::text as outcome;",
+  "[ $('Claim').first().json.id ]",
+);
+pg(
+  'Release claim',
+  [1320, 980],
+  "update intake_requests set status = 'awaiting_approval', approved_at = null where id = $1 and status = 'sending' returning id, 'failed'::text as outcome;",
+  "[ $('Claim').first().json.id ]",
+);
+code('Render POST page', [1540, 900], withModule('renderPostPage'));
+respondPage('Respond POST page', [1760, 900]);
+
+// D. Next-morning reminder, 08:00 in the workflow timezone.
+add('Every morning', 'scheduleTrigger', 1.2, [0, 1300], { rule: { interval: [{ field: 'cron', expression: '0 8 * * *' }] } });
+pg(
+  'Find unsent',
+  [220, 1300],
+  "select id, name, summary, priority from intake_requests where status = 'awaiting_approval' and reminded_at is null and created_at < now() - interval '4 hours' order by created_at;",
+  null,
+);
+code('Build reminder', [440, 1300], withModule('buildReminder'));
+mail('Mail reminder', [660, 1300], OWNER, '={{ $json.subject }}', '={{ $json.text }}', null);
+pg(
+  'Mark reminded',
+  [880, 1300],
+  'update intake_requests set reminded_at = now() where id = any(string_to_array($1, \',\'));',
+  "[ $('Build reminder').first().json.ids ]",
+);
+
+const link = (from, ...outs) => [from, outs];
+const edges = [
+  link('Intake form', ['Validate']),
+  link('Validate', ['Honeypot?']),
+  link('Honeypot?', ['Respond fake success'], ['Valid?']),
+  link('Valid?', ['Count last hour'], ['Respond invalid']),
+  link('Count last hour', ['Under cap?']),
+  link('Under cap?', ['Store request'], ['Respond busy']),
+  link('Store request', ['Reply OK']),
+  link('Reply OK', ['Build model request']),
+  link('Build model request', ['Classify and draft']),
+  link('Classify and draft', ['Parse model reply']),
+  link('Parse model reply', ['Save classification']),
+  link('Save classification', ['Build mails']),
+  link('Build mails', ['Mail owner']),
+  link('Mail owner', ['Mail customer']),
+  link('Approve link (GET)', ['Verify GET']),
+  link('Verify GET', ['Link ok?']),
+  link('Link ok?', ['Load request'], ['Render GET page']),
+  link('Load request', ['Render GET page']),
+  link('Render GET page', ['Respond GET page']),
+  link('Approve (POST)', ['Verify POST']),
+  link('Verify POST', ['Signed?']),
+  link('Signed?', ['Claim'], ['Render POST page']),
+  link('Claim', ['Claimed?']),
+  link('Claimed?', ['Send approved reply'], ['Render POST page']),
+  link('Send approved reply', ['Mark sent'], ['Release claim']),
+  link('Mark sent', ['Render POST page']),
+  link('Release claim', ['Render POST page']),
+  link('Render POST page', ['Respond POST page']),
+  link('Every morning', ['Find unsent']),
+  link('Find unsent', ['Build reminder']),
+  link('Build reminder', ['Mail reminder']),
+  link('Mail reminder', ['Mark reminded']),
+];
+const connections = {};
+for (const [from, outs] of edges) {
+  connections[from] = { main: outs.map((o) => o.map((node) => ({ node, type: 'main', index: 0 }))) };
+}
+
+export const workflow = {
+  name: 'Intake: sort, notify, approve, remind',
+  nodes,
+  connections,
+  active: false,
+  settings: { executionOrder: 'v1', timezone: 'America/Los_Angeles', saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', saveExecutionProgress: false },
+  pinData: {},
+  tags: [],
+};
+
+if (import.meta.main) {
+  writeFileSync(join(root, 'workflows/intake.json'), JSON.stringify(workflow, null, 2) + '\n');
+  console.log(`wrote workflows/intake.json: ${nodes.length} nodes`);
+}

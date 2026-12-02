@@ -1,0 +1,6 @@
+# Filled-in env files and local backups never go in git.
+*.env
+.env
+.env.*
+!.env.example
+backups/
