@@ -1,6 +1,7 @@
 import { parseSubmission, type Row } from './validate';
 import { parseIntake, type IntakeRow } from './intake';
 import { parseWaitlist, type WaitlistRow } from './waitlist';
+import { parseDemo, parseInquiry, secretsMatch, type InquiryPayload } from './inquiry';
 import { createRateLimiter } from './rateLimit';
 import { paymentFromEvent, verifyStripeSignature, type Payment } from './stripe';
 
@@ -13,6 +14,10 @@ export const WAITLIST_PATH = `${PATH}/waitlist`;
 export const TRACKS_PATH = `${PATH}/tracks`;
 /** Stripe's webhook for the cohort payment link. Same Caddy route. */
 export const STRIPE_PATH = `${PATH}/stripe-webhook`;
+/** The automation inquiry form: validated here, forwarded to n8n. Same Caddy route. */
+export const INQUIRY_PATH = `${PATH}/inquiry`;
+/** The ai-demo's Worker posts here, server to server, behind a shared secret. Same Caddy route. */
+export const DEMO_PATH = `${PATH}/demo`;
 /** Redirects to a WhatsApp chat, so the number lives in the server's env, not the site's HTML or JS. */
 export const WHATSAPP_PATH = `${PATH}/whatsapp`;
 /** International format, digits only (country code first, no +), as wa.me expects. */
@@ -49,6 +54,15 @@ export interface Deps {
   countTracks?: () => Promise<Record<string, number>>;
   /** Awaited: a failure returns 500 so Stripe retries the event. */
   notifyPayment?: (p: Payment) => Promise<void>;
+  /**
+   * Sends a valid inquiry to n8n; throws on any failure. Without it, the inquiry
+   * path answers 503 (it never reports success when nothing was forwarded).
+   */
+  forwardInquiry?: (payload: InquiryPayload) => Promise<void>;
+  /** Shared secret for the demo route (header x-demo-secret). Unset = that path answers 503. */
+  demoSecret?: string;
+  /** Demo posts per visitor IP per window, on a limiter of their own. */
+  demoLimit?: number;
   /** Digits only, e.g. 15551234567. Without a valid one, the WhatsApp path is a 404. */
   whatsappNumber?: string;
   /** WhatsApp redirects per IP per window. Higher than forms: people click twice, and it saves nothing. */
@@ -81,6 +95,8 @@ export function createHandler(deps: Deps) {
   const whatsappOk = !!whatsapp && WHATSAPP_NUMBER.test(whatsapp);
   if (whatsapp && !whatsappOk) log('whatsapp number ignored: expected 8-15 digits, no + or spaces');
   const allowWhatsapp = createRateLimiter(deps.whatsappLimit ?? 30, deps.windowMs ?? 60 * 60 * 1000);
+
+  const allowDemo = createRateLimiter(deps.demoLimit ?? 10, deps.windowMs ?? 60 * 60 * 1000);
 
   // Each form exists only when the service was given somewhere to save it.
   const forms = new Map<string, Form<any>>();
@@ -138,8 +154,15 @@ export function createHandler(deps: Deps) {
     }
 
     const form = forms.get(url.pathname);
-    if (url.pathname !== PATH && !form) return json(404, { ok: false, error: 'not found' });
+    if (url.pathname !== PATH && url.pathname !== INQUIRY_PATH && url.pathname !== DEMO_PATH && !form) return json(404, { ok: false, error: 'not found' });
     if (req.method !== 'POST') return json(405, { ok: false, error: 'method not allowed' });
+
+    // The demo's gate comes first, so a refused request uses up nobody's limit.
+    const isDemo = url.pathname === DEMO_PATH;
+    if (isDemo) {
+      if (!deps.demoSecret) return json(503, { ok: false, error: 'not available' });
+      if (!secretsMatch(req.headers.get('x-demo-secret'), deps.demoSecret)) return json(403, { ok: false, error: 'forbidden' });
+    }
 
     // The site's own fetch() always sends JSON. A page on another site can only make a
     // visitor's browser send text/plain, urlencoded or multipart without a preflight,
@@ -148,8 +171,9 @@ export function createHandler(deps: Deps) {
     if (!isJson(req.headers.get('content-type'))) return json(415, { ok: false, error: 'expected application/json' });
 
     // One limiter for every form. Caddy sets X-Real-IP from Cf-Connecting-Ip (see docs/ai-quiz-setup.md).
-    const ip = req.headers.get('x-real-ip') ?? 'unknown';
-    if (!allow(ip)) return json(429, { ok: false, error: 'too many submissions, try again later' });
+    // The demo is keyed on the visitor's IP as the Worker saw it, on its own limiter.
+    const ip = isDemo ? (req.headers.get('x-demo-client-ip') ?? 'unknown') : (req.headers.get('x-real-ip') ?? 'unknown');
+    if (!(isDemo ? allowDemo : allow)(ip)) return json(429, { ok: false, error: 'too many submissions, try again later' });
 
     const declared = Number(req.headers.get('content-length') ?? 0);
     if (declared > MAX_BODY) return json(413, { ok: false, error: 'too large' });
@@ -164,6 +188,7 @@ export function createHandler(deps: Deps) {
     }
 
     const userAgent = req.headers.get('user-agent')?.slice(0, 300) ?? null;
+    if (url.pathname === INQUIRY_PATH || isDemo) return inquiry(body, isDemo);
     if (form) return save(form, body, userAgent);
 
     const parsed = parseSubmission(body);
@@ -210,6 +235,23 @@ export function createHandler(deps: Deps) {
         return json(500, { ok: false, error: 'notify failed' });
       }
     }
+    return json(200, { ok: true });
+  }
+
+  async function inquiry(body: unknown, demo: boolean): Promise<Response> {
+    const parsed = demo ? parseDemo(body) : parseInquiry(body);
+    // Pretend success to bots so they don't adapt. Nothing is forwarded.
+    if (parsed.kind === 'spam') return json(200, { ok: true });
+    if (parsed.kind === 'invalid') return json(400, { ok: false, error: parsed.error });
+    if (!deps.forwardInquiry) return json(503, { ok: false, error: 'not available' });
+    try {
+      await deps.forwardInquiry(parsed.payload);
+    } catch (err) {
+      // The error text, never the visitor's message or email.
+      log(demo ? 'demo forward failed' : 'inquiry forward failed', { error: err instanceof Error ? err.message : 'unknown' });
+      return json(502, { ok: false, error: 'could not send' });
+    }
+    log(demo ? 'demo forwarded' : 'inquiry forwarded');
     return json(200, { ok: true });
   }
 

@@ -58,12 +58,19 @@ postgres / n8n:       n8n's own tables (workflows, encrypted credentials)
 
 ### What happens to a form post
 
-1. `POST /api/intake` with JSON `{ name, email, message, vertical?, website }`.
+1. `POST /api/intake` with JSON `{ name, email, message, business?, vertical?, source?, website }`.
+   The site's forms do not post here directly: they post to `ai-quiz-intake`,
+   which forwards (see "Rate limiting").
 2. **Honeypot first.** A non-empty `website` gets `{"ok":true}` and nothing is
    stored or sent, the same fake success the quiz forms give.
 3. **Validation.** `name` 1 to 120 characters, `email` a plain address of at most
    160, `message` 1 to 2000, `vertical` an optional kebab-case token of at most
-   60. Anything else gets a 400 with the field names.
+   60, `business` an optional name of at most 120 (cleaned like `name`), `source`
+   an optional kebab-case token of at most 40 (default `site`). Anything else gets
+   a 400 with the field names. Both new fields are stored, `business` goes to the
+   model request, and `source` is a tag in the owner mail's subject
+   (`[site] [normal] summary`), so a form from another place is never mixed in
+   untagged.
 4. **Global cap.** A per-clock-hour counter (table `intake_rate`, one small row
    per hour, incremented atomically by one upsert) that also counts posts
    rejected over the cap. More than `INTAKE_MAX_PER_HOUR` (default 30) valid
@@ -401,24 +408,105 @@ includes (MEASURED).
 This only tells you n8n is up. It does not tell you the 08:00 reminder ran or
 that mail is being delivered. See "What is not done".
 
-## Rate limiting (open decision)
+## Rate limiting
 
 Stock Caddy has no rate limiter, and n8n has no per-IP limit. Inside the
 workflow there is only the global hourly cap above, which stops a flood from
 running up the model bill but also lets one abuser lock real customers out. A
-per-IP limit has to come from outside n8n. Nothing below is implemented.
+per-IP limit has to come from outside n8n.
 
 | Option | Per-IP limit | Cost and trade-offs |
 |---|---|---|
-| **A. Front the webhook with `ai-quiz-intake`** (issue #183) | Yes: its 10 per hour per `X-Real-IP`, plus honeypot, JSON-only and body limit, already tested | The site's form posts to the existing service; it forwards valid posts to `n8n-intake:5678/webhook/intake` on the docker network. The form path then needs no public route to n8n at all (only the approval link does). Costs a new route in that service, which is a code change there and a dependency from this workflow on that service's uptime. The honeypot and validation then exist twice (kept in n8n too, so the webhook is safe if reached another way). |
-| **B. Caddy build with a rate-limit module** (e.g. `caddy-ratelimit`) | Yes, at the edge, per `client_ip` | Replaces the stock Caddy image on the server with a custom build that must be kept up to date, and every other site on that Caddy is on the new binary. Smallest app change, largest ops change. |
-| **C. Cloudflare rate limiting rule** on `/api/intake` | Yes, per IP, at Cloudflare | No server change. Counted by Cloudflare, so it works even if Caddy or n8n is down; depends on the plan's rule limits (the free plan has a small allowance and coarse periods) and ties the protection to one vendor's dashboard rather than to the repo. |
-| **D. Global cap only** (what is built) | No | Free and already in the workflow. Not enough alone for a public form that mails strangers. |
+| **A. Front the webhook with `ai-quiz-intake`** (issue #183) | Yes: its 10 per hour per `X-Real-IP`, plus honeypot, JSON-only and body limit, already tested | **Built.** The site's form posts to `POST /api/ai-quiz/inquiry`; the service validates and forwards to `N8N_INTAKE_URL` over the docker network. The form path needs no public route to n8n at all (only the approval link does). Costs a dependency from this workflow on that service's uptime. The honeypot and validation exist twice (kept in n8n too, so the webhook is safe if reached another way). |
+| **B. Caddy build with a rate-limit module** (e.g. `caddy-ratelimit`) | Yes, at the edge, per `client_ip` | Replaces the stock Caddy image on the server with a custom build that must be kept up to date, and every other site on that Caddy is on the new binary. Not chosen. |
+| **C. Cloudflare rate limiting rule** on `/api/ai-quiz/inquiry` | Yes, per IP, at Cloudflare | Optional stopgap or second layer. No server change. Counted by Cloudflare, so it works even if Caddy or the service is down; depends on the plan's rule limits (the free plan has a small allowance and coarse periods) and ties the protection to one vendor's dashboard rather than to the repo. |
+| **D. Global cap only** | No | Already in the workflow. Not enough alone for a public form that mails strangers; it stays as the backstop behind A. |
 
-**Recommendation: A, with C as a cheap stopgap until A ships.** A keeps the
-limit, honeypot and body cap in the same tested code as the other forms, keeps
-the form route off n8n entirely, and needs no change to Caddy's binary. B is
-the fallback if the intake service should not grow a second job.
+The chosen design is A, with C optional. `/api/intake` stays unrouted in Caddy.
+
+### The inquiry route (option A)
+
+The contract the `/automation/` form codes against (unit-tested in
+`services/ai-quiz-intake/test/inquiry.test.ts`, with the forwarder injected, no
+network):
+
+- `POST /api/ai-quiz/inquiry`, JSON `{ name, business, email, message, website }`.
+  `name` 1 to 120, `business` optional up to 120, `email` plausible and up to
+  160, `message` 1 to 2000, `website` the honeypot.
+- The service's usual guards run first and in order: JSON-only (415), the
+  shared per-IP limiter on `X-Real-IP` (429), the 16 KB body limit (413), JSON
+  parse (400).
+- Honeypot filled: `200 {"ok":true}`, nothing forwarded. Invalid fields:
+  `400 {"ok":false,"error":"..."}`, nothing forwarded.
+- Valid: POST to `N8N_INTAKE_URL` with `source: "site"` (set by the service,
+  never taken from the client) and a 10 second timeout. Upstream 2xx: `200`.
+  Upstream 4xx, 5xx, timeout or network error: `502 {"ok":false,"error":"could not send"}`,
+  logged without the visitor's message or email. `N8N_INTAKE_URL` unset:
+  `503 {"ok":false,"error":"not available"}`. The route never reports success
+  when nothing was forwarded, except for the honeypot.
+
+### The demo route (for the ai-demo)
+
+The ai-demo's Cloudflare Worker forwards server to server (abustamam/bustamam-tech-agency#20):
+`POST /api/ai-quiz/demo`, JSON `{ name, email, message, vertical?, website }`
+(no `business`; `vertical` an optional kebab-case token up to 60).
+
+- Gate first: header `x-demo-secret` must equal `DEMO_FORWARD_SECRET`
+  (constant-time compare). Env unset: `503 not available`. Header missing or
+  wrong: `403 {"ok":false,"error":"forbidden"}`. A refused request does not use
+  up anyone's limit.
+- Once the secret checks out, the limiter key is `x-demo-client-ip` (the
+  visitor's `CF-Connecting-IP`, which the Worker sends), on a limiter separate
+  from the site forms (same 10 per hour), so demo traffic cannot lock out site
+  inquiries. `x-demo-client-ip` is ignored on every other route.
+- Forwarded with `source: "ai-demo"` (set by the route) and the vertical; the
+  200, 502, 503 and honeypot behaviour match the inquiry route.
+- **n8n's customer note goes to whatever address a demo visitor types.** The
+  limit, the secret and the global hourly cap are what keep that from being a
+  mail relay for strangers; it is the same exposure as the site form.
+
+### Owner steps for the inquiry and demo routes
+
+In this order. None is done yet. After step 1 the old workflow still works
+(the columns are nullable); steps 2 to 4 can then go in any order, but the form
+works only when all are done.
+
+1. **Migrate the existing database** (adds two nullable columns; safe to repeat):
+
+   ```bash
+   docker exec postgres psql -U postgres -d n8n_intake -v ON_ERROR_STOP=1 -c \
+     "alter table intake_requests add column if not exists business text check (char_length(business) <= 120), add column if not exists source text check (char_length(source) <= 40);"
+   ```
+
+   Do this **before** re-importing the workflow: the new workflow's insert names
+   both columns and fails without them. (`services/n8n-intake/schema.sql` holds
+   the same two statements for a fresh install.)
+2. **Point `ai-quiz-intake` at n8n.** In the compose service for
+   `ai-quiz-intake` (see `docs/ai-quiz-setup.md`, step 2) add
+   `N8N_INTAKE_URL: http://n8n-intake:5678/webhook/intake`. Generate the demo
+   secret with `openssl rand -hex 32`, put it in `/srv/.env` as
+   `DEMO_FORWARD_SECRET`, add `DEMO_FORWARD_SECRET: ${DEMO_FORWARD_SECRET}` to
+   the same service, and set **the same value** as a Cloudflare Worker secret
+   for the studio site. Both containers are on the server's default network
+   (`srv-network`), so the name `n8n-intake` resolves (ASSUMED: check with
+   `docker exec ai-quiz-intake wget -qO- http://n8n-intake:5678/healthz`; if it
+   fails, put both services on one network).
+3. **Re-import and publish the workflow** (see "Import the workflow"): the
+   regenerated `intake.json` stores `business` and `source` and tags the owner
+   mail's subject.
+4. **Recreate both containers** so they pick up the changes:
+   `docker compose up -d --force-recreate --no-deps ai-quiz-intake n8n-intake`
+   (after pulling the image for the new `ai-quiz-intake` code).
+5. Check from the server, with the real addresses (this sends one owner mail
+   and one customer note): a valid `POST /api/ai-quiz/inquiry` returns
+   `{"ok":true}` and the owner mail's subject starts with `[site]`.
+
+Do not add a public Caddy route for `/api/intake`. The `/api/ai-quiz*` route
+already covers the new paths.
+
+Nothing in this section has run against a server (ASSUMED until step 5 passes).
+The unit tests (MEASURED) cover the route's behavior with the forwarder
+injected, and the n8n node tests cover the new fields; neither calls n8n.
 
 ## Backup and restore
 
@@ -483,16 +571,20 @@ credentials do not decrypt: recreate them in the editor.
 ## What is not done
 
 - The public form route. The workflow is deployed, but only the approval route
-  is public; requests can be posted only from the server.
+  is public; requests can be posted only from the server. The code path that
+  will front it (`/api/ai-quiz/inquiry`, rate limiting option A) is written but
+  not deployed: the owner steps under "Rate limiting" are still to do, and the
+  form on `/automation/` is a separate change.
 - No alert when the model key stops working (for example, a key created with
   an expiry date). Nothing errors: the owner mail carries
   the fallback summary and the generic draft. Rotate it before the expiry date
   (replace `INTAKE_ANTHROPIC_API_KEY` in `/srv/n8n-intake.env`, then
   `docker compose up -d --force-recreate --no-deps n8n-intake`).
-- Rate limiting (decision above), and the repoint of the demo form: the demo at
+- Rate limiting is decided (option A, built, not deployed). The repoint of the demo form: the demo at
   `ai-demo.bustamam.tech` sends nothing since 2026-12-02 (its result screen is a
   simulation). Pointing it at this workflow is abustamam/bustamam-tech-agency#20;
-  that form's source is not in this repo.
+  that form's source is not in this repo. This repo now has the backend for it
+  (`/api/ai-quiz/demo`, tagged `[ai-demo]`).
 - `/automation/` still says no workflow is running. Update that note once the
   checklist passes, and not before.
 - The owner cannot edit the draft before sending; they can reply by hand

@@ -41,10 +41,69 @@ describe('Validate node', () => {
     ['email', { ...good, email: 'not-an-email' }],
     ['message', { ...good, message: '   ' }],
     ['vertical', { ...good, vertical: 'Bad Vertical!' }],
+    ['business', { ...good, business: 'x'.repeat(121) }],
+    ['source', { ...good, source: 'Bad Source!' }],
+    ['source', { ...good, source: 'a'.repeat(41) }],
+    ['source', { ...good, source: '-leading' }],
   ])('bad %s is rejected with that field', (field, body) => {
     const r = run('Validate', { body });
     expect(r.valid).toBe(false);
     expect(r.errors).toContain(field);
+  });
+});
+
+describe('Validate node: business and source', () => {
+  const good = { name: 'Ada', email: 'ada@example.com', message: 'Hello' };
+  test('business is optional and defaults to an empty string', () => {
+    expect(run('Validate', { body: good }).business).toBe('');
+  });
+  test('business is cleaned like name', () => {
+    const r = run('Validate', { body: { ...good, business: '  Acme\n\tPlumbing  ' } });
+    expect(r.business).toBe('Acme Plumbing');
+  });
+  test('business of exactly 120 characters is valid', () => {
+    expect(run('Validate', { body: { ...good, business: 'b'.repeat(120) } }).valid).toBe(true);
+  });
+  test('source defaults to "site", also when empty or missing', () => {
+    expect(run('Validate', { body: good }).source).toBe('site');
+    expect(run('Validate', { body: { ...good, source: '' } }).source).toBe('site');
+  });
+  test('a kebab-case source is kept, lowercased', () => {
+    expect(run('Validate', { body: { ...good, source: 'ai-demo' } }).source).toBe('ai-demo');
+    expect(run('Validate', { body: { ...good, source: 'AI-Demo' } }).source).toBe('ai-demo');
+  });
+});
+
+describe('Build model request node', () => {
+  const upstream = { Validate: { name: 'Ada', message: 'Hello', vertical: '', business: 'Acme Plumbing', source: 'site' } };
+  const text = (up: Record<string, unknown>) => run('Build model request', {}, {}, up).modelRequest.messages[0].content as string;
+  test('the business reaches the model', () => {
+    expect(text(upstream)).toContain('Customer business: Acme Plumbing');
+  });
+  test('no business says so', () => {
+    expect(text({ Validate: { ...upstream.Validate, business: '' } })).toContain('Customer business: not given');
+  });
+});
+
+describe('Build mails node: source tag', () => {
+  const mails = (source: string, business = 'Acme') =>
+    run(
+      'Build mails',
+      {},
+      { INTAKE_PUBLIC_BASE_URL: BASE, N8N_APPROVAL_SECRET: SECRET },
+      { Validate: { id: ID, name: 'Ada', email: 'ada@example.com', message: 'Hello', business, source }, 'Parse model reply': { priority: 'normal', summary: 'Wants help', draft: 'Hi', modelOk: true } },
+    );
+  test('the owner subject carries the source tag', () => {
+    expect(mails('site').ownerSubject).toBe('[site] [normal] Wants help');
+    expect(mails('ai-demo').ownerSubject).toBe('[ai-demo] [normal] Wants help');
+  });
+  test('the owner mail names the source and the business', () => {
+    const t = mails('site').ownerText;
+    expect(t).toContain('Source: site');
+    expect(t).toContain('Business: Acme');
+  });
+  test('no business leaves no Business line', () => {
+    expect(mails('site', '').ownerText).not.toContain('Business:');
   });
 });
 
