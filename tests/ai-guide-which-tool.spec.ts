@@ -217,6 +217,10 @@ test.describe('which-tool: before you connect anything', () => {
       'Some things should not be connected at all.',
       'Check what your plan does with connected data.',
     ]);
+    // Rule 3's body keeps the person in the loop.
+    await expect(page.locator('article h2#before-you-connect-anything + p + ol > li').nth(2)).toContainText(
+      'Ask for drafts, not sends. Where the app asks before it sends, leave that on.',
+    );
     // The chat-settings pointer names the first table's column, not the connect table.
     await expect(page.locator('article')).toContainText('in the first table on this page, in its last column');
 
@@ -234,6 +238,8 @@ test.describe('which-tool: before you connect anything', () => {
         // The cell says something besides its Source link.
         const prose = (await cells.nth(i).innerText()).replace(/Source/g, '').trim();
         expect(prose.length, `${tool.id} cell ${i} has prose`).toBeGreaterThan(40);
+        // Rule 4 promises the last column says how to switch the connection off.
+        if (i === 2) expect(prose, `${tool.id} says how to turn it off`).toMatch(/disconnect|on or off/i);
       }
     }
     // Rule 6 is dated, as the rest of the guide's claims are.
