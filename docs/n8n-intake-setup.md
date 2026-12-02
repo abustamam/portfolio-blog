@@ -1,10 +1,12 @@
 # Self-hosted n8n: intake workflow
 
-Status: **dry-run locally, not deployed.** Everything here is reference material
-and config for abustamam/portfolio-blog#181. Nothing has been run on the server.
-Facts below are tagged MEASURED (checked in this repo, from n8n's published
-pages, or in the local dry run, all on 2026-12-02) or ASSUMED (not yet checked
-against a running instance).
+Status: **deployed on 2026-12-02, approval route only.** n8n runs on the server
+with the workflow published. `/api/intake/approve` is public; the form route
+`/api/intake` is not routed until per-IP rate limiting exists (see "Rate
+limiting"), so requests can only be posted from the server itself. See "Server
+results". Facts below are tagged MEASURED (checked in this repo, from n8n's
+published pages, in the local dry run, or on the server, all on 2026-12-02) or
+ASSUMED (not yet checked against a running instance).
 
 The dry run used the pinned image `n8nio/n8n:2.47.7` with this repo's compose
 service and Caddy routes, a throwaway `postgres:16`, and a local mail catcher in
@@ -127,7 +129,12 @@ means no mail.
   `$env` (MEASURED: the dry run signed and verified links).
 - **Credentials.** The model key and every address are environment variables.
   The SMTP and database secrets are not: see "Deviation from #181" below.
-- **Model.** `https://api.anthropic.com/v1/messages` with `ANTHROPIC_API_KEY`.
+- **Model.** `https://api.anthropic.com/v1/messages` with
+  `INTAKE_ANTHROPIC_API_KEY`. Not `ANTHROPIC_API_KEY`: n8n 2.47.7 reads that
+  name for its editor Assistant (MEASURED: `instance-ai-settings.service.js`
+  maps the provider `anthropic` to it, and the editor's "Connect a model"
+  dialog showed the key as set by the environment), so the Assistant could
+  spend the workflow's key.
   The model id is `INTAKE_MODEL`, default `claude-haiku-5-5`.
 - **Customer note abuse.** The "we got it" note goes to whatever address the
   form gave, so the form can be used to send one short note to a stranger. The
@@ -160,12 +167,17 @@ read 2026-12-02). It was not tested.
 
 ## Owner steps (one time)
 
-Everything marked **OWNER** needs your accounts, DNS or secrets. None of it has
-been done.
+Everything marked **OWNER** needs your accounts, DNS or secrets. Steps 1 to 8
+were done on 2026-12-02; see "Server results" for what is still open.
 
 1. **OWNER: pick the mail account.** Any SMTP account that can send as
    `INTAKE_FROM_EMAIL`. Set up SPF and DKIM for that sender domain, or the
-   customer note will land in spam.
+   customer note will land in spam. In use: Resend (`smtp.resend.com`, user
+   `resend`, a sending-only API key as the password), with its DKIM and `send`
+   subdomain records in Cloudflare; the root MX and SPF records stay Google's.
+   **Use port 2465, not 465:** the server cannot open outbound connections on
+   port 465 (MEASURED: timed out, while 2465 and 587 connected). 2465 is
+   Resend's second implicit-TLS port, so `secure` stays `true`.
 2. **OWNER: get a model API key** and spend limit from the model provider.
 3. **OWNER: DNS.** None needed if the routes live on `bustamam.tech`, which is
    how this is written. (An `n8n.` subdomain is deliberately not used: the
@@ -218,8 +230,10 @@ been done.
 
    The first visit asks you to create the owner account. Use a strong password
    and 2FA if offered. The setup page loads over this plain-HTTP tunnel address
-   (MEASURED); that the login cookie then holds with `N8N_PROTOCOL=https` is
-   ASSUMED.
+   (MEASURED), and with `N8N_PROTOCOL=https` the owner created the account and
+   reached the editor through it (MEASURED on the server, 2026-12-02).
+   After sign-in the editor offers "Connect a model" for its built-in
+   Assistant. Cancel it: the workflow does not use the Assistant.
 10. Run the checks in "Before turning it on" against the server.
 
 ## Import the workflow
@@ -300,23 +314,45 @@ Also seen:
   about an hour, n8n's default buffer). They hold the customer's text until
   then.
 
+## Server results
+
+MEASURED on 2026-12-02 on the server, with the real mail account (Resend) and a
+real model key (`claude-haiku-5-5`).
+
+| Check | Result |
+|---|---|
+| Container | `healthy` about 24 s after first start (database migrations included), 21 s after a restart; 517 MiB just after first boot, 463 MiB after the restart, against the 768 MiB limit |
+| Other containers | All 25 stayed up through the n8n start |
+| Import and publish | 2 credentials and 1 workflow imported before any owner account existed; after publish and restart, the three webhooks were registered |
+| SMTP login | `235 Authentication successful` on port 2465; a wrong key got 535. Port 465 timed out |
+| Model call | One direct call from the server returned 200 |
+| Honeypot and invalid posts | 200 and 400; no rows stored |
+| Valid post | Row `awaiting_approval` within about 4 s, with the model's summary, priority and draft (not the fallback) |
+| Caddy recreate | 4 of 60 half-second probes of the site failed, spread over about 8 s; no error lines in Caddy's log |
+| Routes from outside | `/api/intake/approve` reaches n8n (400 without parameters); `/api/intake`, `/api/intake/other`, `PUT /api/intake/approve` and `/webhook/intake` return 404 |
+| Forged signature, GET and POST, from outside | 400 |
+| Button pressed by the owner from the real mail | Page "Sent"; row `sent`, 1.4 s between claim and send |
+| Second POST with a valid signature | 409; `sent_at` unchanged |
+| Expired link | 400 |
+| Key variable renamed to `INTAKE_ANTHROPIC_API_KEY` | Before: the editor's "Connect a model" dialog showed provider and key as set by the environment. After the rename, re-import and restart: the container has no `ANTHROPIC_API_KEY`, and a new post still got the model's summary and draft (not the fallback) |
+
 ### Before turning it on
 
-Passed locally (see "Dry run results"). Run them again on the server, where
-the mail account and the model key are real:
+Run on the server, where the mail account and the model key are real:
 
-- [ ] A POST to the webhook with the owner's own address as the customer gets
+- [x] A POST to the webhook with the owner's own address as the customer gets
       one owner mail and one customer note, and the owner mail's link works.
       From the server, while `/api/intake` is not routed publicly:
       `curl -H 'content-type: application/json' -d '{"name":"...","email":"...","message":"...","website":""}' http://127.0.0.1:5678/webhook/intake`
-- [ ] The owner mail's summary is the model's, not the fallback (the mail says
+- [x] The owner mail's summary is the model's, not the fallback (the mail says
       so when the model did not answer).
-- [ ] The customer note is not in spam.
-- [ ] The confirm page's button sends once; pressing it again sends nothing.
-- [ ] A link with one character changed returns the error page and sends
+- [ ] The customer note is not in spam. (The test used the owner's own address
+      as the customer; not yet checked with an outside mailbox.)
+- [x] The confirm page's button sends once; pressing it again sends nothing.
+- [x] A link with one character changed returns the error page and sends
       nothing.
 - [ ] The reminder fires at 08:00 Pacific: leave one test request unapproved
-      overnight.
+      overnight. (One was left on 2026-12-02; check the 2026-12-03 digest.)
 
 ## Rotate the approval secret
 
@@ -446,8 +482,13 @@ credentials do not decrypt: recreate them in the editor.
 
 ## What is not done
 
-- Nothing is deployed. The workflow has run only in the local dry run, with a
-  mail catcher and no real model key.
+- The public form route. The workflow is deployed, but only the approval route
+  is public; requests can be posted only from the server.
+- No alert when the model key stops working (for example, a key created with
+  an expiry date). Nothing errors: the owner mail carries
+  the fallback summary and the generic draft. Rotate it before the expiry date
+  (replace `INTAKE_ANTHROPIC_API_KEY` in `/srv/n8n-intake.env`, then
+  `docker compose up -d --force-recreate --no-deps n8n-intake`).
 - Rate limiting (decision above), and the repoint of the demo form: the demo at
   `ai-demo.bustamam.tech` sends nothing since 2026-12-02 (its result screen is a
   simulation). Pointing it at this workflow is abustamam/bustamam-tech-agency#20;
