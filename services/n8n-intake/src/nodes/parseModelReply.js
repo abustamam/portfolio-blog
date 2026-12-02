@@ -9,7 +9,8 @@ let draft = '';
 let modelOk = false;
 try {
   const reply = $input.first().json;
-  const text = reply && Array.isArray(reply.content) && reply.content[0] ? String(reply.content[0].text || '') : '';
+  const block = reply && Array.isArray(reply.content) ? reply.content.find((b) => b && b.type === 'text') : undefined;
+  const text = block ? String(block.text || '') : '';
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
   const parsed = JSON.parse(text.slice(start, end + 1));

@@ -78,8 +78,8 @@ iff('Honeypot?', [440, 0], '$json.honeypot');
 respondJson('Respond fake success', [660, -140], '{ ok: true }', 200);
 iff('Valid?', [660, 0], '$json.valid');
 respondJson('Respond invalid', [880, -140], "{ ok: false, error: 'invalid', fields: $('Validate').first().json.errors }", 400);
-pg('Count last hour', [880, 0], "select count(*)::int as n from intake_requests where created_at > now() - interval '1 hour';", null);
-iff('Under cap?', [1100, 0], 'Number($json.n) < Number($env.INTAKE_MAX_PER_HOUR || 30)');
+pg('Count this hour', [880, 0], "insert into intake_rate (hour, n) values (date_trunc('hour', now()), 1) on conflict (hour) do update set n = intake_rate.n + 1 returning n;", null);
+iff('Under cap?', [1100, 0], 'Number($json.n) <= Number($env.INTAKE_MAX_PER_HOUR || 30)');
 respondJson('Respond busy', [1320, -140], "{ ok: false, error: 'busy' }", 429);
 pg(
   'Store request',
@@ -195,8 +195,8 @@ const edges = [
   link('Intake form', ['Validate']),
   link('Validate', ['Honeypot?']),
   link('Honeypot?', ['Respond fake success'], ['Valid?']),
-  link('Valid?', ['Count last hour'], ['Respond invalid']),
-  link('Count last hour', ['Under cap?']),
+  link('Valid?', ['Count this hour'], ['Respond invalid']),
+  link('Count this hour', ['Under cap?']),
   link('Under cap?', ['Store request'], ['Respond busy']),
   link('Store request', ['Reply OK']),
   link('Reply OK', ['Build model request']),

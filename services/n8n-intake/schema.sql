@@ -42,3 +42,8 @@ create index if not exists intake_requests_created on intake_requests (created_a
 revoke all on intake_requests from public;
 -- Select, insert and update only: the workflow can never delete a request.
 grant select, insert, update on intake_requests to n8n_intake;
+
+-- Atomic per-clock-hour counter for the global cap: one small row per hour.
+create table if not exists intake_rate (hour timestamptz primary key, n int not null);
+revoke all on intake_rate from public;
+grant select, insert, update on intake_rate to n8n_intake;

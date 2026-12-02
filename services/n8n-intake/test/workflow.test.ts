@@ -90,7 +90,7 @@ describe('workflow shape', () => {
   });
 
   test('every Postgres write on the intake path is reached only after Valid? and Under cap?', () => {
-    expect(wf.connections['Valid?'].main[0][0].node).toBe('Count last hour');
+    expect(wf.connections['Valid?'].main[0][0].node).toBe('Count this hour');
     expect(wf.connections['Under cap?'].main[0][0].node).toBe('Store request');
   });
 });

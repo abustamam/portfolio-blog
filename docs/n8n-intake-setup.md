@@ -54,9 +54,11 @@ postgres / n8n:       n8n's own tables (workflows, encrypted credentials)
 3. **Validation.** `name` 1 to 120 characters, `email` a plain address of at most
    160, `message` 1 to 2000, `vertical` an optional kebab-case token of at most
    60. Anything else gets a 400 with the field names.
-4. **Global cap.** More than `INTAKE_MAX_PER_HOUR` (default 30) stored requests
-   in the last hour gets a 429. This is a circuit breaker for model and mail
-   spend, not a per-IP limit; see "Rate limiting".
+4. **Global cap.** A per-clock-hour counter (table `intake_rate`, one small row
+   per hour, incremented atomically by one upsert) that also counts posts
+   rejected over the cap. More than `INTAKE_MAX_PER_HOUR` (default 30) valid
+   posts in a clock hour gets a 429. This is a circuit breaker for model and
+   mail spend, not a per-IP limit; see "Rate limiting".
 5. The request is stored (`status = new`) and the caller gets `{"ok":true}`. The
    rest runs after the response.
 6. The model returns a one-line summary, a priority (`low`, `normal`, `high`,
@@ -86,8 +88,10 @@ postgres / n8n:       n8n's own tables (workflows, encrypted credentials)
   `update ... set status = 'sending' where id = $1 and status = 'awaiting_approval'`.
   Only the request that wins the claim sends. A second click, a double post, an
   expired link, a bad signature, or an already-sent request sends nothing and
-  gets an error page. If the mail server refuses, the claim is released so the
-  owner can try again; a crash between claim and send leaves the row in
+  gets an error page. If the mail node errors, the claim is released so the
+  owner can try again. The outcome of that send is unknown (the server may have
+  accepted the message and the acknowledgement been lost), so a retry after an
+  unconfirmed send can deliver twice: check sent mail first. a crash between claim and send leaves the row in
   `sending` and sends nothing more (fix by hand, see "Operations").
 - Constant-time comparison (`crypto.timingSafeEqual`) on equal-length digests.
   Failure reasons (`missing`, `malformed`, `bad-signature`, `expired`) stay
@@ -261,7 +265,12 @@ Rotate when a link might have leaked or when you rotate secrets as a habit.
    verification accepts either secret.
 3. After 72 hours, empty `N8N_APPROVAL_SECRET_PREVIOUS` and recreate again.
 4. To kill every outstanding link at once, skip step 1's "previous" value: old
-   links fail immediately, and the next morning's reminder issues new ones.
+   links fail immediately. The reminder skips rows with `reminded_at` set, so
+   clear it to have pending requests get fresh links in the next reminder:
+
+   ```bash
+   docker exec postgres psql -U postgres -d n8n_intake -c "update intake_requests set reminded_at = null where status = 'awaiting_approval';"
+   ```
 
 ## Health check
 
@@ -339,11 +348,15 @@ Restore onto a rebuilt server:
 2. Load the dumps (`schema.sql` already created the table; restore over it):
 
    ```bash
-   docker exec -i postgres pg_restore -U postgres -d n8n        --clean --if-exists --no-owner < n8n-YYYY-MM-DD.dump
+   docker exec -i postgres pg_restore -U postgres -d n8n        --clean --if-exists --no-owner --role=n8n < n8n-YYYY-MM-DD.dump
    docker exec -i postgres pg_restore -U postgres -d n8n_intake --clean --if-exists --no-owner < n8n_intake-YYYY-MM-DD.dump
    docker exec -i postgres psql -U postgres -d n8n_intake -c "grant select, insert, update on intake_requests to n8n_intake;"
+   docker exec -i postgres psql -U postgres -d n8n_intake -c "grant select, insert, update on intake_rate to n8n_intake;"
    ```
-3. Start the container. The workflows and credentials come back from the `n8n`
+3. Start the container. Owner step 5 generated new database passwords, but the
+   restored `Intake DB` credential still holds the old one: open the editor
+   (tunnel) and update the `Intake DB` credential with the new `$INTAKE_DB_PW`.
+   The workflows and credentials come back from the `n8n`
    database. If you lost that dump, re-import `workflows/intake.json` and
    recreate the two credentials by hand (owner step 8); pending requests in
    `n8n_intake` still work.
@@ -383,6 +396,7 @@ credentials do not decrypt: recreate them in the editor.
   only whether n8n is up. A heartbeat from the reminder to an uptime monitor
   would close that.
 - CORS: if the form is served from another origin, set the webhook's allowed
-  origins; the same-origin site form needs nothing.
+  origins and also add `OPTIONS` to the `@intake_post` method list in the
+  Caddyfile, or the preflight fails; the same-origin site form needs nothing.
 - The compose snippet's `wud.watch=false` label and `srv-network` follow the
   quiz service; confirm they match the server's actual compose file.
