@@ -115,17 +115,45 @@ means no mail.
   ASSUMED. If Code nodes fail with a `crypto` error on first test, see n8n's
   task runner docs for passing it to the runner.
 - **Credentials.** The model key and every address are environment variables.
-  n8n still needs two credential objects, created once in the editor: `Intake
-  SMTP` (the mail account) and `Intake DB` (the `n8n_intake` role). They are
-  stored encrypted in n8n's database with `N8N_ENCRYPTION_KEY` and never in
-  git. The export refers to them by name only. The alternative, SMTP and
-  database values rendered from the environment at deploy time with
-  `n8n import:credentials`, is not done.
+  The SMTP and database secrets are not: see "Deviation from #181" below.
 - **Model.** `https://api.anthropic.com/v1/messages` with `ANTHROPIC_API_KEY`.
-  The model id is `INTAKE_MODEL`, default `claude-haiku-4-5`.
+  The model id is `INTAKE_MODEL`, default `claude-haiku-5-5`.
 - **Customer note abuse.** The "we got it" note goes to whatever address the
   form gave, so the form can be used to send one short note to a stranger. The
   hourly cap and the rate limit below bound that; they do not remove it.
+
+## Deviation from #181
+
+Issue #181 says credentials (mail, model API key) live in the server's
+environment, not in git. The model key does. **The SMTP and Postgres secrets do
+not:** they are n8n credential objects (`Intake SMTP`, `Intake DB`) typed into
+the editor once and stored in the `n8n` database, encrypted with
+`N8N_ENCRYPTION_KEY`, which is in the environment file. Nothing secret is in git.
+
+Why the environment-variable route was not used (MEASURED from n8n's docs on
+2026-12-02):
+
+- n8n's `CREDENTIALS_OVERWRITE_DATA` exists
+  (https://docs.n8n.io/hosting/configuration/environment-variables/credentials/),
+  described only as "Overwrites for credentials". Its own page,
+  https://docs.n8n.io/administer/manage-credentials/credential-overwrites/,
+  says it is for setting data such as OAuth client secrets globally, gives only
+  OAuth examples (`googleOAuth2Api` and similar), and says the environment
+  variable form "isn't recommended" because "Environment variables aren't
+  protected in n8n, so the data can leak to users". It recommends a REST
+  endpoint instead.
+- Neither page says overwrites work for the `smtp` or `postgres` credential
+  types, and neither says whether `n8n:2.47.7` behaves differently. Using it for
+  them would be a guess, and it would still need a credential object created in
+  the editor for the nodes to point at.
+
+What would close the gap: run one test on a throwaway instance of the pinned
+image to see whether `CREDENTIALS_OVERWRITE_DATA='{"smtp":{...},"postgres":{...}}'`
+fills those two types and survives a restart. If it does, add the values to
+`.env.example` and `compose.n8n.yml` and drop the typing in owner step 8.
+Alternatively, render the two credentials from the environment at deploy time
+and load them with `n8n import:credentials`. Either puts the secrets in
+`/srv/n8n-intake.env` next to the others.
 
 ## Owner steps (one time)
 

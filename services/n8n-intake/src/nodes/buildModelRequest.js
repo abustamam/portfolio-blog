@@ -17,7 +17,7 @@ const user =
 return [{
   json: {
     modelRequest: {
-      model: $env.INTAKE_MODEL || 'claude-haiku-4-5',
+      model: $env.INTAKE_MODEL || 'claude-haiku-5-5',
       max_tokens: 700,
       system,
       messages: [{ role: 'user', content: user }],

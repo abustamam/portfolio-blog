@@ -128,7 +128,7 @@ describe('no secrets or personal data in the export', () => {
 
   test('the scan itself bites on seeded bad values', () => {
     expect(scan('key sk-ant-api03-abcdefghijklmnop')).not.toEqual([]);
-    expect(scan('a real@gmail.com address')).toEqual(['address real@gmail.com']);
+    expect(scan('a someone@mail.invalid address')).toEqual(['address someone@mail.invalid']);
     expect(scan('fine@example.com')).toEqual([]);
     expect(scan('"password": "x"')).not.toEqual([]);
     expect(scan('Bearer abcdefgh12345678')).not.toEqual([]);
