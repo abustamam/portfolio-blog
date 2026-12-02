@@ -382,9 +382,10 @@ credentials do not decrypt: recreate them in the editor.
 - Nothing is deployed. No server access was used; no image was pulled; the
   workflow has never run in n8n. `intake.json` is built to n8n's node schema
   from documentation and is untested inside a real instance.
-- Rate limiting (decision above), and the repoint of the form: the demo at
-  `ai-demo.bustamam.tech` still posts to the dead hosted workspace. That form's
-  source is not in this repo.
+- Rate limiting (decision above), and the repoint of the demo form: the demo at
+  `ai-demo.bustamam.tech` sends nothing since 2026-12-02 (its result screen is a
+  simulation). Pointing it at this workflow is abustamam/bustamam-tech-agency#20;
+  that form's source is not in this repo.
 - `/automation/` still says no workflow is running. Update that note once the
   checklist passes, and not before.
 - The owner cannot edit the draft before sending; they can reply by hand
