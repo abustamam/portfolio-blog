@@ -1,0 +1,144 @@
+---
+// Small business automation showcase, built around the live demo at
+// ai-demo.bustamam.tech. DRAFT: unlisted (noindex, out of the sitemap, not in
+// the nav) until the founder decides to list it. It shows what an intake
+// automation does; it makes no offer, states no prices and takes no bookings,
+// because paid setup work waits on the employment terms check
+// (ai-training-ops/STATUS.md, "Fixed-scope setup work").
+//
+// Honesty rule for this page: the demo's result screen is filled in by the
+// demo page itself so it works for every visitor. Say so; never claim the
+// visitor is watching a model write their summary.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/ai.css';
+
+const DEMO = 'https://ai-demo.bustamam.tech/';
+
+const verticals = [
+  { id: 'electrical', name: 'Electrical contractor', brand: 'Zappa Electric', asks: 'the service and how soon', does: 'An "it\'s urgent" request is flagged as an emergency and texts the owner.' },
+  { id: 'dental', name: 'Dental practice', brand: 'Brightwater Dental', asks: 'the treatment and whether they are a new patient', does: 'New patients go to the top, and a booking link goes out the next morning.' },
+  { id: 'wellness', name: 'Coach or practitioner', brand: 'Tribewell Wellness', asks: 'their practice and what eats their week', does: 'Someone with three or more problems is marked a strong fit to answer today.' },
+  { id: 'coffee', name: 'Coffee or retail shop', brand: 'Ember & Oak', asks: 'how they brew and the roast they like', does: 'The reply suggests a coffee that matches, as a start toward a subscription.' },
+];
+
+const steps = [
+  { title: 'A customer fills out your form', body: 'The same contact or quote form you have now, on your site. Nothing changes for them.' },
+  { title: 'The request is sorted', body: 'What they need, how urgent it is, and whether they are new. You get a one-line summary and a priority instead of a wall of form fields.' },
+  { title: 'You are told right away', body: 'An email lands in your inbox with the details, the summary and the priority. An emergency can send a text as well.' },
+  { title: 'A reply is drafted for you', body: 'Written in your business\'s voice, using what they told you. The customer gets a short "we got your request" note right away; the real reply waits until you read it and approve it.' },
+  { title: 'Nothing slips', body: 'If you have not answered by the next morning, a reminder comes back to you.' },
+];
+---
+
+<BaseLayout
+  title="Automation for small businesses — Rasheed Bustamam"
+  description="What an intake automation does for a small business: every new request sorted, summarized and answered in draft, with the owner pressing send."
+  chromePath="/automation"
+  noindex
+  chrome="letterhead"
+>
+  <div class="ai-shell">
+    <header class="mb-12">
+      <p class="ai-kicker" data-rise style="--i:0">small business · automation</p>
+      <h1 class="ai-title ai-title--page" data-rise style="--i:1">
+        Answer every new customer <em>the same hour</em>
+      </h1>
+      <p class="ai-lead" data-rise style="--i:2">
+        Most small businesses lose work in the gap between a form being filled out and someone getting back to it. This
+        page shows one automation that closes that gap, and a live demo you can try as if you were the customer.
+      </p>
+      <p class="mt-6" data-rise style="--i:3">
+        <a class="ai-link" href={DEMO} target="_blank" rel="noopener">Try the live demo →</a>
+      </p>
+    </header>
+
+    <section class="mb-14" aria-labelledby="flow-heading">
+      <h2 class="ai-h2" id="flow-heading">What happens when someone reaches out</h2>
+      <ol class="automation-steps">
+        {steps.map((s) => (
+          <li>
+            <strong>{s.title}</strong>
+            <p>{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="mb-14" aria-labelledby="demo-heading">
+      <h2 class="ai-h2" id="demo-heading">Try it as a customer</h2>
+      <p class="ai-sub mb-6">
+        The demo has four made-up businesses. Pick the one closest to yours, fill out the form, and see what the owner
+        would get.
+      </p>
+      <div class="automation-grid">
+        {verticals.map((v) => (
+          <a class="ai-card automation-card" href={`${DEMO}?v=${v.id}`} target="_blank" rel="noopener">
+            <span class="ai-label">{v.name}</span>
+            <strong>{v.brand}</strong>
+            <p>The form asks {v.asks}. {v.does}</p>
+            <span class="automation-card__go">Open this one →</span>
+          </a>
+        ))}
+      </div>
+      <p class="automation-note">
+        <strong>About the demo:</strong> the summary, priority and draft reply on the demo's result screen are filled in
+        by the demo page itself, so it shows up instantly for everyone. Behind it, the same request goes to a real workflow
+        where an AI model reads it and writes the summary and reply for the owner. Use made-up details, or an email
+        address you check: the workflow sends a confirmation to the address you type.
+      </p>
+    </section>
+
+    <section class="mb-14" aria-labelledby="human-heading">
+      <h2 class="ai-h2" id="human-heading">You stay in charge</h2>
+      <ul class="automation-list">
+        <li><strong>It drafts. You send.</strong> Beyond the "we got it" note, no message reaches a customer without you reading it first.</li>
+        <li><strong>It reads only what it needs.</strong> The form, and nothing else in your inbox or files.</li>
+        <li><strong>You own it.</strong> It runs on your accounts, and you can switch it off.</li>
+        <li><strong>It is a first pass.</strong> AI gets things wrong. A wrong priority costs you a glance; a wrong reply never goes out, because you check it.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="more-heading">
+      <h2 class="ai-h2" id="more-heading">Want to try this kind of thing yourself?</h2>
+      <p class="ai-sub mb-4">
+        The free guides start from zero: what to never paste into an AI tool, how to check its answers, and which tool
+        fits.
+      </p>
+      <div class="flex flex-col gap-2">
+        <a class="ai-link" href="/ai-guides/never-paste/">What never to paste into AI →</a>
+        <a class="ai-link" href="/ai-guides/when-ai-is-wrong/">When AI is wrong →</a>
+        <a class="ai-link" href="/ai-guides/">All the guides →</a>
+      </div>
+      {/* DRAFT: no "work with me" link yet. Paid setup work waits on the employment terms check. */}
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .automation-steps { list-style: none; counter-reset: step; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1.25rem; }
+  .automation-steps li { counter-increment: step; display: grid; grid-template-columns: 2.25rem 1fr; column-gap: 1rem; }
+  .automation-steps li::before {
+    content: counter(step); grid-row: span 2; width: 2.25rem; height: 2.25rem; border-radius: 999px;
+    display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--text-13);
+    border: 1px solid var(--color-line); color: var(--color-accent);
+  }
+  .automation-steps strong { font-family: var(--font-serif); font-size: 1.125rem; color: var(--color-ink); }
+  .automation-steps p { margin: .25rem 0 0; font-family: var(--font-serif); color: var(--color-mute); line-height: 1.55; }
+
+  .automation-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 640px) { .automation-grid { grid-template-columns: 1fr 1fr; } }
+  .automation-card { display: flex; flex-direction: column; gap: .5rem; padding: 1.25rem; text-decoration: none; color: var(--color-ink); }
+  .automation-card strong { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 500; }
+  .automation-card p { margin: 0; font-family: var(--font-serif); color: var(--color-mute); line-height: 1.5; flex: 1; }
+  .automation-card__go { font-family: var(--font-mono); font-size: var(--text-13); color: var(--color-accent); }
+  .automation-card:hover, .automation-card:focus-visible { border-color: var(--color-accent); }
+
+  .automation-note {
+    margin: 1.5rem 0 0; padding: 1rem 1.25rem; border-left: 3px solid var(--color-accent);
+    background: var(--color-surface); font-family: var(--font-serif); color: var(--color-mute); line-height: 1.55;
+  }
+  .automation-note strong { color: var(--color-ink); }
+
+  .automation-list { margin: 1.25rem 0 0; padding-left: 1.25rem; display: grid; gap: .75rem; font-family: var(--font-serif); color: var(--color-mute); line-height: 1.55; }
+  .automation-list strong { color: var(--color-ink); }
+</style>
