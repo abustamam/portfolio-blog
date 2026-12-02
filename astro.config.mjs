@@ -18,6 +18,7 @@ export default defineConfig({
       filter: (page) =>
         !/\/work\/(cdk-global|embedded-insurance)\/?$/.test(page) &&
         !/\/ai-cohort\//.test(page) && // unlisted cohort pages (noindex too)
+        !/\/automation\/?$/.test(page) && // draft small business automation page (noindex too)
         !/\/ai-training\/reserved\/?$/.test(page), // post-deposit landing page (noindex too)
     }),
   ],
