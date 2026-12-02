@@ -9,6 +9,12 @@
 // Honesty rule for this page: the demo's result screen is filled in by the
 // demo page itself so it works for every visitor. Say so; never claim the
 // visitor is watching a model write their summary.
+//
+// The "About the demo" note says no workflow runs behind the demo. Checked
+// 2026-12-02: the n8n host the demo form posts to
+// (bustamam-tech.app.n8n.cloud) answers "404 - No instance here". The form
+// still posts what is typed to that host. If the workflow is restored, or the
+// demo stops posting, update the note to match.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/ai.css';
 
@@ -81,10 +87,10 @@ const steps = [
         ))}
       </div>
       <p class="automation-note">
-        <strong>About the demo:</strong> the summary, priority and draft reply on the demo's result screen are filled in
-        by the demo page itself, so it shows up instantly for everyone. Behind it, the same request goes to a real workflow
-        where an AI model reads it and writes the summary and reply for the owner. Use made-up details, or an email
-        address you check: the workflow sends a confirmation to the address you type.
+        <strong>About the demo:</strong> it is a simulation. The summary, priority and draft reply on the result screen
+        are filled in by the demo page itself, from what you typed. No workflow is running behind the demo right now, so
+        no email goes to you or to anyone else. Use made-up details all the same: the form still sends what you type to
+        an outside server.
       </p>
     </section>
 
