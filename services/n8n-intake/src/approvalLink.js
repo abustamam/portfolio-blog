@@ -84,6 +84,7 @@ function pageShell(title, bodyHtml) {
     '<title>' + escapeHtml(title) + '</title>' +
     '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}' +
     'pre{white-space:pre-wrap;background:#f4f4f4;padding:1rem;border-radius:6px}' +
+    'textarea{display:block;width:100%;box-sizing:border-box;font:inherit;margin:.5rem 0 1rem;padding:.5rem}' +
     'button{font:inherit;padding:.6rem 1.2rem}</style></head><body>' +
     bodyHtml + '</body></html>'
   );

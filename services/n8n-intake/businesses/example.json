@@ -1,0 +1,23 @@
+{
+  "slug": "example-plumbing",
+  "businessName": "Example Plumbing",
+  "ownerEmail": "owner@example.com",
+  "fromEmail": "requests@example.com",
+  "publicBaseUrl": "https://intake.example.com",
+  "timeZone": "America/Chicago",
+  "reminderHour": 8,
+  "maxPerHour": 30,
+  "retentionDays": 90,
+  "customerNote": true,
+  "model": "claude-haiku-5-5",
+  "prompt": {
+    "about": "A family plumbing company serving homes and small shops.",
+    "urgent": [
+      "Water is leaking or flooding now",
+      "No water, or no hot water, in a home",
+      "A smell of gas or sewage"
+    ],
+    "firstInLine": "Existing customers and emergencies come before quotes for planned work.",
+    "replySuggests": "A call to book a visit, or a photo of the problem if it is not urgent."
+  }
+}

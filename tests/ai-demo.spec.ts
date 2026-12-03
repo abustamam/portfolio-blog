@@ -28,6 +28,14 @@ test.describe('ai-demo', () => {
     }
   });
 
+  test('the form says how long requests are kept and that the text goes to Anthropic', async ({ page }) => {
+    await page.goto(PATH);
+    const note = page.locator('#intake-form #data-note');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('deleted after 90 days');
+    await expect(note).toContainText("sent to Anthropic's Claude model");
+  });
+
   test('a submission sends name, email, message, vertical and the honeypot, then shows the result', async ({ page }) => {
     let sent: Request | undefined;
     await page.route(ENDPOINT, (route) => {

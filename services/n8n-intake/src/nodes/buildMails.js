@@ -12,6 +12,7 @@ const ownerText = [
   'Priority: ' + cls.priority,
   'Summary: ' + line(cls.summary),
   cls.modelOk ? '' : '(The AI model did not answer; the summary is the start of their message and the draft is generic.)',
+  cls.keyProblem ? 'ACTION NEEDED: the model key was rejected or its credit has run out, so every request gets this generic draft until it is fixed. Replace INTAKE_ANTHROPIC_API_KEY in the env file and restart n8n-intake.' : '',
   '',
   'Their message:',
   req.message,
@@ -32,7 +33,7 @@ const ackText = [
 ].join('\n');
 return [{
   json: {
-    ownerSubject: '[' + line(req.source) + '] [' + cls.priority + '] ' + line(cls.summary).slice(0, 120),
+    ownerSubject: (cls.keyProblem ? '[model key problem] ' : '') + '[' + line(req.source) + '] [' + cls.priority + '] ' + line(cls.summary).slice(0, 120),
     ownerText,
     ackTo: req.email,
     ackSubject: 'We got your request',
