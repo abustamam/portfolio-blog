@@ -6,12 +6,16 @@
 // because paid setup work waits on the employment terms check
 // (ai-training-ops/STATUS.md, "Fixed-scope setup work").
 //
-// Honesty rules for this page. The demo at ai-demo.bustamam.tech is a
-// simulation: since 2026-12-02 it sends nothing anywhere, and its result screen
-// is filled in by the demo page itself from what the visitor typed. Never claim
-// the visitor is watching a model write their summary, and never claim the demo
-// runs a workflow (that is a later change, abustamam/bustamam-tech-agency#20).
-// The inquiry form on this page is the one that runs the real workflow: it posts
+// Honesty rules for this page. Since 2026-12-03 (abustamam/bustamam-tech-agency#32)
+// the demo at ai-demo.bustamam.tech posts to the real self-hosted intake
+// workflow. A successful submission emails the owner, tagged [ai-demo], with a
+// summary written by an AI model, and emails the visitor a real confirmation at
+// the address they typed. If sending fails, the demo says nothing was sent. The
+// summary, priority and draft reply on its result screen are still an example
+// the demo page builds from what was typed, not the model's output, and its
+// "Send this reply" button is a mock. Never claim the visitor watches a model
+// write their summary.
+// The inquiry form on this page runs the same workflow: it posts
 // to /api/ai-quiz/inquiry on this site's own server (contract: name, business,
 // email, message, website honeypot; 200 {"ok":true} is the only success). Keep
 // the "what happens to what you type" note beside the form in step with what
@@ -93,9 +97,10 @@ const steps = [
         ))}
       </div>
       <p class="automation-note" id="demo-note">
-        <strong>About the demo:</strong> it is a simulation and it sends nothing. The summary, priority and draft reply
-        on its result screen are filled in by the demo page itself, from what you typed, and no email goes to you or to
-        anyone else. The form further down this page is different: it runs the real workflow.
+        <strong>About the demo:</strong> it runs the real workflow, the same one the form further down this page runs.
+        A real email goes to the address you type, so use your own. I read what you send. The summary, priority and
+        draft reply on its result screen are an example the demo page builds from what you typed. The email I get
+        carries the AI model's own summary. The "Send this reply" button is a mock: no email goes out when you press it.
       </p>
     </section>
 

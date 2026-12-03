@@ -48,12 +48,17 @@ test.describe('automation inquiry form', () => {
     expect(text).not.toMatch(/\$\s?\d/);
   });
 
-  test('the demo note says it is a simulation that sends nothing', async ({ page }) => {
+  test('the demo note says the demo runs the real workflow and its result screen is an example', async ({ page }) => {
     await page.goto(PATH);
     const note = page.locator('#demo-note');
-    await expect(note).toContainText('simulation');
-    await expect(note).toContainText('sends nothing');
-    await expect(note).not.toContainText('still sends');
+    await expect(note).toContainText('real workflow');
+    await expect(note).toContainText('A real email goes to the address you type, so use your own');
+    await expect(note).toContainText('I read what you send');
+    await expect(note).toContainText('an example the demo page builds from what you typed');
+    await expect(note).toContainText("carries the AI model's own summary");
+    await expect(note).not.toContainText('simulation');
+    const html = await page.content();
+    expect(html).not.toContain('sends nothing');
   });
 
   test('blocks submit until name, email and message are filled', async ({ page }) => {
