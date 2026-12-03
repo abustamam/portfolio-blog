@@ -19,7 +19,9 @@ const withModule = (name) => `${MODULE_SOURCE}\n${tail(name)}`;
 
 const PG = { postgres: { id: 'intake-db', name: 'Intake DB' } };
 const SMTP = { smtp: { id: 'intake-smtp', name: 'Intake SMTP' } };
-const FROM = '={{ $env.INTAKE_FROM_EMAIL }}';
+// "Business Name" <address>, so inboxes show the business, not the mailbox name.
+// The name is stripped of the characters that could end the quoted part or the header.
+const FROM = String.raw`={{ $env.INTAKE_BUSINESS_NAME ? '"' + String($env.INTAKE_BUSINESS_NAME).replace(/["\\<>\r\n]/g, '') + '" <' + $env.INTAKE_FROM_EMAIL + '>' : $env.INTAKE_FROM_EMAIL }}`;
 const OWNER = '={{ $env.INTAKE_OWNER_EMAIL }}';
 
 export function buildWorkflow(cfg) {
@@ -49,14 +51,23 @@ export function buildWorkflow(cfg) {
       { operation: 'executeQuery', query, options: replacement ? { queryReplacement: `={{ ${replacement} }}` } : {} },
       { credentials: PG, ...extra },
     );
-  const mail = (name, position, to, subject, text, replyTo, extra = {}) =>
+  // With `html`, the mail goes out as both parts; clients that cannot show HTML use the text.
+  const mail = (name, position, to, subject, text, replyTo, extra = {}, html = null) =>
     add(
       name,
       'emailSend',
       2.1,
       position,
       // appendAttribution defaults to true and adds "This email was sent automatically with n8n" to every mail.
-      { fromEmail: FROM, toEmail: to, subject, emailFormat: 'text', text, options: { appendAttribution: false, ...(replyTo ? { replyTo } : {}) } },
+      {
+        fromEmail: FROM,
+        toEmail: to,
+        subject,
+        emailFormat: html ? 'both' : 'text',
+        text,
+        ...(html ? { html } : {}),
+        options: { appendAttribution: false, ...(replyTo ? { replyTo } : {}) },
+      },
       { credentials: SMTP, ...extra },
     );
   const respondJson = (name, position, body, code) =>
@@ -128,7 +139,7 @@ export function buildWorkflow(cfg) {
     '[ $json.id, $json.summary, $json.priority, $json.draft ]',
   );
   code('Build mails', [2640, 0], withModule('buildMails'));
-  mail('Mail owner', [2860, 0], OWNER, '={{ $json.ownerSubject }}', '={{ $json.ownerText }}', null, { onError: 'continueErrorOutput' });
+  mail('Mail owner', [2860, 0], OWNER, '={{ $json.ownerSubject }}', '={{ $json.ownerText }}', null, { onError: 'continueErrorOutput' }, '={{ $json.ownerHtml }}');
   iff('Key problem?', [3080, -160], "$('Parse model reply').first().json.keyProblem");
   // The customer note: on unless INTAKE_CUSTOMER_NOTE=off, and at most one per
   // address per day. The claim insert wins once per (address, day).
@@ -141,7 +152,16 @@ export function buildWorkflow(cfg) {
     { alwaysOutputData: true },
   );
   iff('First note today?', [3520, 0], '!!$json.day');
-  mail('Mail customer', [3740, 0], "={{ $('Build mails').first().json.ackTo }}", "={{ $('Build mails').first().json.ackSubject }}", "={{ $('Build mails').first().json.ackText }}", OWNER, { onError: 'continueErrorOutput' });
+  mail(
+    'Mail customer',
+    [3740, 0],
+    "={{ $('Build mails').first().json.ackTo }}",
+    "={{ $('Build mails').first().json.ackSubject }}",
+    "={{ $('Build mails').first().json.ackText }}",
+    OWNER,
+    { onError: 'continueErrorOutput' },
+    "={{ $('Build mails').first().json.ackHtml }}",
+  );
 
   // B. Approval page: GET only verifies and shows the draft.
   webhook('Approve link (GET)', 'GET', 'intake-approve', [0, 520], '6f1c6b0e-0a52-4f0e-9d0e-0b6a3b6e1a02');
@@ -171,15 +191,10 @@ export function buildWorkflow(cfg) {
     { alwaysOutputData: true },
   );
   iff('Claimed?', [880, 900], '!!$json.id');
-  mail(
-    'Send approved reply',
-    [1100, 840],
-    '={{ $json.email }}',
-    "={{ 'Your request to ' + ($env.INTAKE_BUSINESS_NAME || 'us') }}",
-    '={{ $json.draft_reply }}',
-    OWNER,
-    { onError: 'continueErrorOutput' },
-  );
+  // Between the claim and the send, so a failure here must release the claim
+  // the same way a failed send does: its error output goes to "Release claim".
+  add('Build reply mail', 'code', 2, [1000, 720], { jsCode: withModule('buildReplyMail') }, { onError: 'continueErrorOutput' });
+  mail('Send approved reply', [1100, 840], '={{ $json.to }}', '={{ $json.subject }}', '={{ $json.text }}', OWNER, { onError: 'continueErrorOutput' }, '={{ $json.html }}');
   pg(
     'Mark sent',
     [1320, 800],
@@ -274,7 +289,8 @@ export function buildWorkflow(cfg) {
     link('Verify POST', ['Signed?']),
     link('Signed?', ['Claim'], ['Render POST page']),
     link('Claim', ['Claimed?']),
-    link('Claimed?', ['Send approved reply'], ['Render POST page']),
+    link('Claimed?', ['Build reply mail'], ['Render POST page']),
+    link('Build reply mail', ['Send approved reply'], ['Release claim']),
     link('Send approved reply', ['Mark sent'], ['Release claim']),
     link('Mark sent', ['Render POST page']),
     link('Release claim', ['Render POST page']),

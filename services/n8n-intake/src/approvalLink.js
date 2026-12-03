@@ -89,3 +89,55 @@ function pageShell(title, bodyHtml) {
     bodyHtml + '</body></html>'
   );
 }
+
+// HTML mail. Mail clients drop <style> blocks and most CSS, so everything is
+// inline and laid out with tables. Every value from a person goes through
+// escapeHtml. Each HTML mail is sent with its plain-text twin.
+const MAIL_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+// The accent color comes from the env file; anything but #rrggbb falls back.
+function mailColor(value) {
+  return /^#[0-9a-fA-F]{6}$/.test(String(value == null ? '' : value)) ? String(value) : '#1f2937';
+}
+
+// Plain text to paragraphs: a blank line starts a new one, a single line end is kept.
+function mailTextToHtml(text) {
+  return String(text == null ? '' : text)
+    .replace(/\r\n?/g, '\n')
+    .split(/\n{2,}/)
+    .map(function (p) { return p.trim(); })
+    .filter(function (p) { return p !== ''; })
+    .map(function (p) { return '<p style="margin:0 0 16px">' + escapeHtml(p).replace(/\n/g, '<br>') + '</p>'; })
+    .join('');
+}
+
+function mailButton(url, label, color) {
+  return (
+    '<a href="' + escapeHtml(url) + '" style="display:inline-block;background:' + mailColor(color) +
+    ';color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:6px">' + escapeHtml(label) + '</a>'
+  );
+}
+
+// A quoted block: the customer's message, or a draft.
+function mailBox(innerHtml) {
+  return '<div style="background:#f3f4f6;border-radius:6px;padding:16px 16px 1px;margin:0 0 16px">' + innerHtml + '</div>';
+}
+
+function mailShell(business, color, bodyHtml, footerText) {
+  const c = mailColor(color);
+  const name = escapeHtml(business);
+  return (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta name="color-scheme" content="light"><title>' + name + '</title></head>' +
+    '<body style="margin:0;padding:0;background:#f3f4f6">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;border-top:4px solid ' + c + '">' +
+    '<tr><td style="padding:24px 28px 4px;font:600 18px/1.3 ' + MAIL_FONT + ';color:' + c + '">' + name + '</td></tr>' +
+    '<tr><td style="padding:12px 28px 12px;font:16px/1.55 ' + MAIL_FONT + ';color:#1f2937">' + bodyHtml + '</td></tr>' +
+    '</table>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">' +
+    '<tr><td style="padding:14px 28px;font:12px/1.5 ' + MAIL_FONT + ';color:#6b7280">' + escapeHtml(footerText) + '</td></tr>' +
+    '</table></td></tr></table></body></html>'
+  );
+}

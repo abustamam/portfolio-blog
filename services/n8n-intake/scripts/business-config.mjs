@@ -10,7 +10,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Only these keys are allowed, so a typo fails the build instead of being ignored.
 const KEYS = [
   'slug', 'businessName', 'ownerEmail', 'fromEmail', 'publicBaseUrl', 'timeZone', 'reminderHour',
-  'maxPerHour', 'retentionDays', 'customerNote', 'model', 'prompt',
+  'maxPerHour', 'retentionDays', 'customerNote', 'model', 'brandColor', 'prompt',
 ];
 const PROMPT_KEYS = ['about', 'urgent', 'firstInLine', 'replySuggests'];
 
@@ -60,6 +60,9 @@ export function checkBusiness(raw) {
   if (typeof customerNote !== 'boolean') errors.push('customerNote: true or false');
   const model = raw.model === undefined ? 'claude-haiku-5-5' : raw.model;
   if (typeof model !== 'string' || !/^[a-z0-9][a-z0-9.-]{2,60}$/.test(model)) errors.push('model: a model id such as claude-haiku-5-5');
+  // The accent color of the HTML mails: the top rule, the business name and the button.
+  const brandColor = raw.brandColor === undefined ? '#1f2937' : raw.brandColor;
+  if (typeof brandColor !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(brandColor)) errors.push('brandColor: a color such as #1f6f43');
 
   const p = raw.prompt === undefined ? {} : raw.prompt;
   if (p === null || typeof p !== 'object' || Array.isArray(p)) {
@@ -88,6 +91,7 @@ export function checkBusiness(raw) {
       retentionDays,
       customerNote,
       model,
+      brandColor,
       prompt: {
         about: (p.about || '').trim(),
         urgent: (p.urgent || []).map((u) => u.trim()),
@@ -128,5 +132,6 @@ export function envLines(c) {
     `INTAKE_RETENTION_DAYS=${c.retentionDays}`,
     `INTAKE_CUSTOMER_NOTE=${c.customerNote ? 'on' : 'off'}`,
     `INTAKE_MODEL=${c.model}`,
+    `INTAKE_BRAND_COLOR=${c.brandColor}`,
   ];
 }

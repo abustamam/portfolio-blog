@@ -150,6 +150,11 @@ describe('heartbeat and alerts', () => {
   });
   test('the approved reply keeps its own error path (release the claim)', () => {
     expect(outs('Send approved reply', 1)).toEqual(['Release claim']);
+    // The node that shapes the reply sits between the claim and the send: if it
+    // fails, the claim must be released the same way.
+    expect(node('Build reply mail').onError).toBe('continueErrorOutput');
+    expect(outs('Build reply mail', 0)).toEqual(['Send approved reply']);
+    expect(outs('Build reply mail', 1)).toEqual(['Release claim']);
   });
   test('each alert names its source, carries no customer data, and posts to /fail', () => {
     const r = run('Alert: Mail customer', {}, { INTAKE_HEARTBEAT_URL: 'https://hc-ping.com/abc/', INTAKE_BUSINESS_NAME: 'Acme' });
