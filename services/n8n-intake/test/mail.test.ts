@@ -36,7 +36,7 @@ describe('sender name', () => {
     for (const n of sends) expect(n.parameters.fromEmail).toBe(from);
   });
   test('the business name is shown, with the address behind it', () => {
-    expect(expr(from, { INTAKE_BUSINESS_NAME: 'Bustamam Tech', INTAKE_FROM_EMAIL: 'info@example.com' })).toBe('"Bustamam Tech" <info@example.com>');
+    expect(expr(from, { INTAKE_BUSINESS_NAME: 'Bustamam Technology', INTAKE_FROM_EMAIL: 'info@example.com' })).toBe('"Bustamam Technology" <info@example.com>');
   });
   test('with no business name the bare address is used', () => {
     expect(expr(from, { INTAKE_FROM_EMAIL: 'info@example.com' })).toBe('info@example.com');
