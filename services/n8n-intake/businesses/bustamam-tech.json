@@ -1,6 +1,6 @@
 {
   "slug": "bustamam-tech",
-  "businessName": "Bustamam Tech",
+  "businessName": "Bustamam Technology",
   "ownerEmail": "info@bustamam.tech",
   "fromEmail": "info@bustamam.tech",
   "publicBaseUrl": "https://bustamam.tech",
@@ -10,5 +10,7 @@
   "retentionDays": 90,
   "customerNote": true,
   "model": "claude-haiku-5-5",
+  "brandColor": "#1f6f43",
+  "logoUrl": "https://bustamam.tech/bustamam-technology-wordmark.png",
   "prompt": {}
 }

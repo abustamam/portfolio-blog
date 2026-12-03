@@ -10,6 +10,7 @@
   "retentionDays": 90,
   "customerNote": true,
   "model": "claude-haiku-5-5",
+  "brandColor": "#1f2937",
   "prompt": {
     "about": "A family plumbing company serving homes and small shops.",
     "urgent": [

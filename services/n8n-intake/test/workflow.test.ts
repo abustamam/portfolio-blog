@@ -14,7 +14,7 @@ const byName = (n: string) => nodes.find((x) => x.name === n)!;
 const codeNodes = nodes.filter((n) => n.type === 'n8n-nodes-base.code');
 
 // These Code nodes use the signing module. Each must start with its text, verbatim.
-const USES_MODULE = ['Validate', 'Build mails', 'Verify GET', 'Render GET page', 'Verify POST', 'Render POST page', 'Build reminder'];
+const USES_MODULE = ['Validate', 'Build mails', 'Verify GET', 'Render GET page', 'Verify POST', 'Render POST page', 'Build reminder', 'Build reply mail'];
 
 describe('Code nodes embed the module source', () => {
   test('the generator reads the same file as this test', () => {
@@ -71,7 +71,9 @@ describe('workflow shape', () => {
       Object.entries(wf.connections as Record<string, any>)
         .filter(([, c]) => c.main.some((o: any[]) => o.some((e) => e.node === target)))
         .map(([from]) => from);
-    expect(parents('Send approved reply')).toEqual(['Claimed?']);
+    // "Build reply mail" only shapes the mail; it sits after the claim, so the chain is unbroken.
+    expect(parents('Send approved reply')).toEqual(['Build reply mail']);
+    expect(parents('Build reply mail')).toEqual(['Claimed?']);
     expect(parents('Claimed?')).toEqual(['Claim']);
     expect(parents('Claim')).toEqual(['Signed?']);
     expect(parents('Signed?')).toEqual(['Verify POST']);
@@ -180,7 +182,11 @@ describe('no secrets or personal data in the export', () => {
 
   test('addresses, base URL, key and model come from the environment', () => {
     expect(byName('Mail owner').parameters.toEmail).toBe('={{ $env.INTAKE_OWNER_EMAIL }}');
-    expect(byName('Mail owner').parameters.fromEmail).toBe('={{ $env.INTAKE_FROM_EMAIL }}');
+    // The sender is built from the environment too; test/mail.test.ts evaluates it.
+    for (const n of nodes.filter((x) => x.type === 'n8n-nodes-base.emailSend')) {
+      expect(n.parameters.fromEmail).toContain('$env.INTAKE_FROM_EMAIL');
+      expect(n.parameters.fromEmail).not.toMatch(/@[a-z0-9-]+\./i);
+    }
     const http = byName('Classify and draft').parameters;
     const keyHeader = http.headerParameters.parameters.find((h: { name: string }) => h.name === 'x-api-key');
     expect(keyHeader.value).toBe('={{ $env.INTAKE_ANTHROPIC_API_KEY }}');
