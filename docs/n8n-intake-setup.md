@@ -414,10 +414,10 @@ and from outside:
 | Nothing stored by those posts | 3 rows before, 3 after |
 | Routes that stay closed | `POST /api/intake` and `POST /webhook/intake`: 404. `/api/intake/approve` without parameters: 400 |
 | A real inquiry through the form | One stored request has `source` `site`, with business, priority, summary and draft, and it was approved and sent (created 2026-12-02 16:38 Pacific) |
+| Owner mail's subject for that inquiry | Starts with `[site]` (the owner checked the inbox, 2026-12-03) |
 
-Not measured: the owner mail's subject for that inquiry (it should start with
-`[site]`; needs the owner's inbox), and a demo post end to end (no stored
-request has the source `ai-demo`).
+Not measured: a demo post end to end (no stored request has the source
+`ai-demo`).
 
 ### Before turning it on
 
@@ -822,7 +822,6 @@ credentials do not decrypt: recreate them in the editor.
 - A demo post has not been followed end to end on the server: the route
   answers (see "Server results"), but no stored request carries the source
   `ai-demo` yet, and no owner mail tagged `[ai-demo]` has been checked.
-- The owner mail's `[site]` subject tag has not been checked in the inbox.
 - No SMS for emergencies.
 - A form on another origin goes through `services/intake-gateway`, which
   answers the CORS preflight; n8n's webhook stays same-origin only.
