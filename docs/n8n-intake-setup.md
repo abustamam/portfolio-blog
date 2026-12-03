@@ -14,6 +14,11 @@ place of SMTP. See "Dry run results". It found three defects, all fixed in the
 export: the reminder's schedule never registered, every mail carried an n8n
 footer, and a re-import added a second copy of the workflow.
 
+Since #194 the workflow is a per-business template: one copy per business, on
+that business's own server and accounts, driven by a config file. See "A new
+business" for bringing one up, "Data rules" and "Monitoring" for what was added
+with it. bustamam.tech is the first business (`businesses/bustamam-tech.json`).
+
 This is the workflow that [`/automation/`](../src/pages/automation.astro)
 describes: take a form post, sort it with an AI model, tell the owner by email,
 send the customer a "we got it" note, draft the real reply, send it only when
@@ -23,16 +28,23 @@ Files, all under [`services/n8n-intake`](../services/n8n-intake):
 
 | File | What it is |
 |---|---|
-| `workflows/intake.json` | The workflow export. No credentials, no addresses. Generated, do not hand-edit. |
+| `businesses/<slug>.json` | One business's config: name, addresses, time zone, reminder hour, limits, switches, prompt pack. No secrets. |
+| `workflows/intake.json` | The workflow export for `bustamam-tech`. No credentials, no addresses. Generated, do not hand-edit. |
 | `src/approvalLink.js` | Sign and verify logic. Pasted verbatim into the Code nodes. |
 | `src/nodes/*.js` | The rest of each Code node. |
-| `scripts/build-workflow.mjs` | Builds `intake.json` from the two above. |
+| `scripts/business-config.mjs` | Checks a config file; gives its env file lines. |
+| `scripts/build-workflow.mjs` | Builds a workflow from the config and the two above (`--business`, `--out`). |
+| `scripts/setup.sh` | Brings up a new business's stack from its config (see "A new business"). |
+| `stack/compose.yml`, `stack/Caddyfile` | That stack: Postgres, n8n, the form gateway, Caddy. |
 | `test/*.test.ts` | `bun test services/n8n-intake` |
-| `compose.n8n.yml` | Compose service for n8n, pinned image. |
-| `Caddyfile.n8n` | The two Caddy routes to merge into the `bustamam.tech` block. |
+| `compose.n8n.yml` | Compose service for n8n on the bustamam.tech server, pinned image. |
+| `Caddyfile.n8n` | The Caddy routes to merge into the `bustamam.tech` block. |
 | `.env.example` | Placeholders for `/srv/n8n-intake.env`. |
 | `credentials.example.json` | Placeholders for the two n8n credentials, loaded with `n8n import:credentials`. |
-| `schema.sql` | Roles, databases and the `intake_requests` table. |
+| `schema.sql` | Roles, databases and the `intake_requests` table. Run once. |
+| `migrations/*.sql` | Later schema changes, safe to re-run. `002` adds the note limit and `intake_purge()`. |
+
+The form gateway for a business's own site is [`services/intake-gateway`](../services/intake-gateway/README.md).
 
 ## Architecture
 
@@ -86,7 +98,11 @@ postgres / n8n:       n8n's own tables (workflows, encrypted credentials)
 7. The row is saved as `awaiting_approval`. The owner gets an email with the
    summary, priority, message, draft and the approval link. The customer gets a
    fixed "we got your request" note (no model text, no draft). `Reply-To` on the
-   note is the owner.
+   note is the owner. The note goes out at most once per address per day (an
+   insert into `intake_note_sent` that only the first request of the day wins),
+   and not at all when `INTAKE_CUSTOMER_NOTE=off`. If the model key was
+   rejected or its credit ran out, the owner mail's subject starts with
+   `[model key problem]` and an alert goes to the monitor (see "Monitoring").
 
 ### The approval link
 
@@ -99,10 +115,16 @@ postgres / n8n:       n8n's own tables (workflows, encrypted credentials)
   The reminder mail carries fresh links with a new 72 hours.
 - **GET never sends.** Mail scanners and link previews prefetch links. GET
   verifies signature and expiry, looks the request up, and shows a page with
-  the draft and a "Send this reply" button. The page says nothing has been sent.
-- **POST sends.** The button posts `id`, `exp` and `sig` back. The workflow
-  re-verifies them, then claims the row in one statement:
-  `update ... set status = 'sending' where id = $1 and status = 'awaiting_approval'`.
+  the draft in an editable box and a "Send this reply" button. The page says
+  nothing has been sent.
+- **The owner can edit the draft** (#194). What is in the box when they press
+  the button is what is sent and stored, up to 2000 characters (more gets a
+  "too long, nothing sent" page). An empty box sends the stored draft. The
+  edit is not signed; only someone holding the owner's link can post one.
+- **POST sends.** The button posts `id`, `exp`, `sig` and `draft` back. The
+  workflow re-verifies the link, then claims the row and saves the edit in one
+  statement:
+  `update ... set status = 'sending', draft_reply = coalesce(nullif($2, ''), draft_reply) where id = $1 and status = 'awaiting_approval'`.
   Only the request that wins the claim sends. A second click, a double post, an
   expired link, a bad signature, or an already-sent request sends nothing and
   gets an error page. If the mail node errors, the claim is released so the
@@ -144,8 +166,10 @@ means no mail.
   spend the workflow's key.
   The model id is `INTAKE_MODEL`, default `claude-haiku-5-5`.
 - **Customer note abuse.** The "we got it" note goes to whatever address the
-  form gave, so the form can be used to send one short note to a stranger. The
-  hourly cap and the rate limit below bound that; they do not remove it.
+  form gave, so the form can be used to send one short note to a stranger. One
+  note per address per day, the hourly cap and the per-IP limit bound that; they
+  do not remove it. `INTAKE_CUSTOMER_NOTE=off` removes it, at the cost of
+  customers getting no acknowledgement.
 
 ## Deviation from #181
 
@@ -361,6 +385,166 @@ Run on the server, where the mail account and the model key are real:
 - [ ] The reminder fires at 08:00 Pacific: leave one test request unapproved
       overnight. (One was left on 2026-12-02; check the 2026-12-03 digest.)
 
+### Owner steps for #194 on bustamam.tech
+
+The live server predates the template. To bring it up to date, in this order:
+
+1. Run migration 002 (safe to repeat):
+   `docker exec -i postgres psql -U postgres -d n8n_intake -v ON_ERROR_STOP=1 < services/n8n-intake/migrations/002-note-limit-and-retention.sql`
+   Do this before the re-import: the new workflow's morning run calls
+   `intake_purge()` and its note claim uses `intake_note_sent`.
+2. Add to `/srv/n8n-intake.env`: `INTAKE_RETENTION_DAYS=90`,
+   `INTAKE_CUSTOMER_NOTE=on`, `INTAKE_BOUNCE_TOKEN=$(openssl rand -hex 24)`,
+   and `INTAKE_HEARTBEAT_URL` once the monitor check exists.
+3. Caddy (abustamam/hetzner-deploy): the `bustamam.tech` block gets the
+   bounce route, and the approval route's body limit goes from 4 KB to 32 KB,
+   as in `Caddyfile.n8n`.
+4. Re-import and publish the workflow, then recreate `n8n-intake` so it reads
+   the new env lines.
+5. Resend: add the bounce webhook (see "Monitoring").
+
+## A new business
+
+One copy per business, on a server and accounts that business owns: its own
+model key and spend limit, its own sending domain with SPF and DKIM, its own
+database and backups. Nothing is shared with bustamam.tech.
+
+1. **Config file.** Copy `businesses/example.json` to
+   `businesses/<slug>.json` and fill it in. `scripts/business-config.mjs` checks
+   it and fails on unknown keys, so a typo is an error, not a silent default.
+
+   | Key | Meaning | Default |
+   |---|---|---|
+   | `slug` | kebab-case name for files and the compose project | required |
+   | `businessName` | used in the prompt, the customer note and subjects | required |
+   | `ownerEmail`, `fromEmail` | who is notified; who mail comes from | required |
+   | `publicBaseUrl` | `https://` host the approval links and form use, no path | required |
+   | `timeZone` | IANA zone for the workflow and the reminder | required |
+   | `reminderHour` | hour of the morning run (reminder, purge, heartbeat) | 8 |
+   | `maxPerHour` | global hourly cap on accepted requests | 30 |
+   | `retentionDays` | requests older than this are deleted (at least 7) | 90 |
+   | `customerNote` | send the "we got it" note | true |
+   | `model` | model id | `claude-haiku-5-5` |
+   | `prompt.about` | one line on what the business does | none |
+   | `prompt.urgent` | up to 10 lines: what counts as urgent | none |
+   | `prompt.firstInLine` | who goes first | none |
+   | `prompt.replySuggests` | the next step the draft reply suggests | none |
+
+   The prompt pack is baked into the workflow at build time as data; the
+   fixed safety rules (untrusted input, no promises of prices or times, no
+   links) always stay. Addresses and switches go into the env file instead, so
+   no address is in the workflow export. An empty pack gives exactly the
+   prompt bustamam.tech had before #194 (tested).
+2. **Accounts the business creates**: a model API key with a spend limit; an
+   SMTP account that can send as `fromEmail` (implicit TLS; on Hetzner use a
+   port other than 465, see owner step 1); DNS for the intake host; an uptime
+   monitor check (see "Monitoring").
+3. **Run the setup script** on the server, from a checkout of this repo:
+
+   ```bash
+   export INTAKE_ANTHROPIC_API_KEY=... SMTP_HOST=... SMTP_PORT=2465 SMTP_USER=... SMTP_PASSWORD=...
+   export GATEWAY_ALLOWED_ORIGINS=https://www.acme.example,https://acme.example
+   export INTAKE_HEARTBEAT_URL=https://hc-ping.com/<uuid>   # optional
+   services/n8n-intake/scripts/setup.sh --business services/n8n-intake/businesses/<slug>.json --dir /srv/intake-<slug>
+   ```
+
+   It builds the workflow; writes `stack.env`, `n8n-intake.env` and
+   `credentials.json` in `--dir` (mode 600, secrets generated once and never
+   overwritten); starts Postgres; creates the roles and databases from
+   `schema.sql` once and runs every migration; starts n8n, imports the
+   credentials and workflow, publishes and restarts; starts the gateway and
+   Caddy; and checks that the four webhooks are registered, that a honeypot
+   post through the gateway stores nothing, and that the workflow role can
+   call `intake_purge()`. Running it again re-applies the config (for example
+   after changing the prompt pack) and keeps every secret.
+   Back up `--dir`: `N8N_ENCRYPTION_KEY` in it is what decrypts the stored
+   credentials.
+4. **By hand**, as the script's last lines list: DNS for the intake host;
+   the mail provider's bounce webhook; the monitor; the editor owner account
+   (owner step 9); the checks in "Before turning it on".
+5. **The business's site form** posts JSON to `https://<intake host>/intake`
+   with the fields and honeypot in the gateway's README, and shows a notice
+   like the one under "Data rules".
+
+The public paths on a business's intake host are exactly three (see
+`stack/Caddyfile`): `/intake` (the gateway), `/api/intake/approve` and
+`/api/intake/bounce`. Everything else, the n8n editor included, is 404.
+
+MEASURED on 2026-12-03, locally on Docker with `n8nio/n8n:2.47.7`,
+`postgres:16`, `caddy:2.11.4` (`local_certs`), a mail catcher and a heartbeat
+stub, through Caddy over HTTPS:
+
+| Check | Result |
+|---|---|
+| `setup.sh` on an empty directory | exit 0; four webhooks registered; honeypot 200 and 0 rows; purge callable |
+| Valid post from an allowed origin / another origin / invalid | 200 / 403 / 400 |
+| Fake model key (401 from the API) | owner mail `[model key problem] ...`, customer note, alert to the monitor's `/fail` |
+| Second request from the same address, any case | owner mail, no second note |
+| Approval page | draft in an escaped `<textarea>` |
+| Edited draft, 2001 characters | 400 "longer than 2000 characters", row still `awaiting_approval` |
+| Edited draft with Unicode and `<tags>` | page "Sent"; stored text and mail body equal the edit; second POST 409 |
+| Bounce report, right token / wrong token / `email.delivered` | 200 with owner mail and alert / 401 / 200, nothing |
+| Bounce of a mail to the owner | alert, no owner mail |
+| `GET` on the bounce route, `/rest/settings`, `/webhook/intake` | 404 |
+| Morning run (cron set to every minute) | one digest for the request older than 4 hours, `reminded_at` set; the 100-day-old request and an old note claim purged; heartbeat `GET`; the next tick sent no mail and still pinged |
+| Mail server stopped | post 200, owner mail failed, alert "owner notification could not be sent" within 20 s |
+| `intake_purge(3)` / `delete` as the workflow role | refused / permission denied |
+| `setup.sh` again with `customerNote: false` | exit 0, schema skipped, migration re-run, encryption key unchanged, daily cron restored; next post sent the owner mail and no note |
+| Gateway limit through Caddy | the 6th post in the hour from one address got 429 |
+| Memory | n8n 399 MiB of 768 MiB, gateway 13 MiB |
+
+Not measured: a real SMTP account and DNS for a second business, a real
+monitor service, and a real provider's bounce event (the payload shape is
+Resend's documented `email.bounced`; ASSUMED until one arrives).
+
+## Data rules
+
+- **Retention.** Requests are deleted `retentionDays` after they arrive
+  (default 90), whatever their status. The workflow role has no delete
+  grant; the morning run calls `intake_purge(days)` (migration 002), a
+  `security definer` function that refuses fewer than 7 days, so a wrong unit
+  cannot wipe requests the owner has not seen. It also deletes note claims
+  and hourly counters older than two days. n8n's own execution data is pruned
+  after 7 days (`EXECUTIONS_DATA_MAX_AGE=168`). Backups keep data as long as
+  the backups are kept: rotate them on the same 90 days.
+- **What goes where.** The request is stored in the business's database. Its
+  text (name, business, message, vertical) is sent to Anthropic to draft the
+  summary and reply. Mail goes through the business's mail provider. The note
+  limit stores `md5(lower(address))` and the day, not the address.
+- **Notice.** Every form that posts to the workflow says so, next to the form.
+  The site's forms use: "What you type is stored on our server and deleted
+  after 90 days. To write the summary and draft reply, its text is sent to
+  Anthropic's Claude model." (`/automation/` and the ai-demo; tested).
+
+## Monitoring
+
+Set `INTAKE_HEARTBEAT_URL` to a check on an uptime monitor that takes a ping
+URL and a `/fail` suffix (healthchecks.io works this way; MEASURED from its
+docs on 2026-12-03 for the URL shape only). Schedule the check as a cron of
+`0 <reminderHour> * * *` in the business's time zone with an hour's grace.
+
+| Event | What happens |
+|---|---|
+| The morning run finishes (reminder, purge) | `GET` the heartbeat URL, last step |
+| The morning run fails anywhere, or n8n is down at that hour | no ping: the monitor alerts after the grace period |
+| A mail fails to send (owner mail, customer note, reminder, bounce alert) | `POST <url>/fail` naming which mail, no customer data |
+| The model key is rejected (401, 403) or out of credit | owner mail tagged `[model key problem]` and a `/fail` alert, on each request |
+| The mail provider reports a bounce or spam complaint | owner mail "Mail bounce: <address>" (not if the bounced mail was to the owner or was itself a bounce alert) and a `/fail` alert |
+
+**Bounce webhook.** In the mail provider, add a webhook for bounce and
+complaint events to `https://<host>/api/intake/bounce?token=<INTAKE_BOUNCE_TOKEN>`.
+On Resend: Webhooks, events `email.bounced` and `email.complained`. The token
+is compared in constant time and must be at least 32 characters; any other
+event with a good token gets 200 and is ignored. The provider's own signature
+header is not checked: n8n hands the Code node the parsed body, not the raw
+bytes a signature covers. A leaked token lets someone send fake bounce
+alerts, nothing more; rotate it in the env file and the provider.
+
+What this cannot see: a dead key while no requests arrive (the next request
+reports it); a bounce from a provider that does not post webhooks; mail that
+was accepted and then filtered as spam. The editor's own health is covered by
+the health check below, not by the heartbeat.
+
 ## Rotate the approval secret
 
 Rotate when a link might have leaked or when you rotate secrets as a habit.
@@ -556,10 +740,10 @@ credentials do not decrypt: recreate them in the editor.
   `docker exec -i postgres psql -U postgres -d n8n_intake -c "select id, name, created_at from intake_requests where status = 'sending';"`
   Check the owner's sent mail. If it did not go, set the row back to
   `awaiting_approval`; if it did, set it to `sent`.
-- Customer text and drafts stay in `n8n_intake` until someone deletes rows
-  (the workflow role cannot). n8n's own execution history is pruned after 7
-  days (`EXECUTIONS_DATA_MAX_AGE=168`); successful runs are marked deleted at
-  once and removed by the next pruning pass (see "Dry run results").
+- Customer text and drafts are deleted by the morning run after
+  `INTAKE_RETENTION_DAYS` (see "Data rules"). n8n's own execution history is
+  pruned after 7 days (`EXECUTIONS_DATA_MAX_AGE=168`); successful runs are
+  marked deleted at once and removed by the next pruning pass.
 - An approval pressed while the mail server is unreachable takes about 70
   seconds to answer. The page then says the reply was not sent, and the link
   works again.
@@ -573,24 +757,18 @@ credentials do not decrypt: recreate them in the editor.
   will front it (`/api/ai-quiz/inquiry`, rate limiting option A) is written but
   not deployed: the owner steps under "Rate limiting" are still to do, and the
   form on `/automation/` is a separate change.
-- No alert when the model key stops working (for example, a key created with
-  an expiry date). Nothing errors: the owner mail carries
-  the fallback summary and the generic draft. Rotate it before the expiry date
-  (replace `INTAKE_ANTHROPIC_API_KEY` in `/srv/n8n-intake.env`, then
+- A rejected model key is reported on the next request, not before (see
+  "Monitoring"). Rotate a key with an expiry date before it expires (replace
+  `INTAKE_ANTHROPIC_API_KEY` in `/srv/n8n-intake.env`, then
   `docker compose up -d --force-recreate --no-deps n8n-intake`).
 - Rate limiting is decided (option A, built, not deployed). The demo at
   `ai-demo.bustamam.tech` posts to this workflow (`/api/ai-quiz/demo`, tagged
   `[ai-demo]`); since #194 its page lives in this repo (`src/pages/ai-demo/`).
 - `/automation/` still says no workflow is running. Update that note once the
   checklist passes, and not before.
-- The owner cannot edit the draft before sending; they can reply by hand
-  instead. No SMS for emergencies.
-- No alert if the 08:00 reminder fails or mail bounces. The health check covers
-  only whether n8n is up. A heartbeat from the reminder to an uptime monitor
-  would close that.
-- CORS: if the form is served from another origin, set the webhook's allowed
-  origins and also add `OPTIONS` to the `@intake_post` method list in the
-  Caddyfile, or the preflight fails; the same-origin site form needs nothing.
+- No SMS for emergencies.
+- A form on another origin goes through `services/intake-gateway`, which
+  answers the CORS preflight; n8n's webhook stays same-origin only.
 - The server's compose file names its default network `srv-network` and does
   not declare it external (read 2026-12-02). When merging `compose.n8n.yml`
   into it, drop the snippet's `networks:` blocks; the `wud.watch=false` label

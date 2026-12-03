@@ -34,7 +34,7 @@ The limiter lives in memory, so run one container and expect a restart to reset 
 
 ## Caddy
 
-On the business's intake host, send only `/intake` (POST and OPTIONS) to the gateway and set the IP header from the real client address. Caddy overwrites any `X-Real-IP` the client sent.
+On the business's intake host, send only `/intake` (POST and OPTIONS) to the gateway and set the IP header from the real client address. Caddy overwrites any `X-Real-IP` the client sent. `services/n8n-intake/stack/Caddyfile` is the full site block for a business's intake host (this route plus the approval and bounce routes), and `services/n8n-intake/scripts/setup.sh` deploys it.
 
 ```caddyfile
 intake.acme.example {
@@ -75,6 +75,11 @@ Build context is the repo root.
 ```
 
 ## Browser side
+
+Show a notice next to the form. The workflow stores the request and sends its
+text to Anthropic to draft the reply; the business's notice should say so and
+say how long requests are kept (its `retentionDays`). See "Data rules" in
+`docs/n8n-intake-setup.md`.
 
 ```js
 fetch('https://intake.acme.example/intake', {

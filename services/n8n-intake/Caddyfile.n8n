@@ -30,6 +30,7 @@ bustamam.tech {
 		method GET POST
 	}
 	handle @intake_approve {
+		# An edited draft is up to 2000 characters, form-encoded (#194).
 		request_body {
 			max_size 32KB
 		}
@@ -37,6 +38,19 @@ bustamam.tech {
 		reverse_proxy n8n-intake:5678 {
 			header_up X-Real-IP {client_ip}
 		}
+	}
+
+	# Bounce and complaint reports from the mail provider (token in the query; #194).
+	@intake_bounce {
+		path /api/intake/bounce
+		method POST
+	}
+	handle @intake_bounce {
+		request_body {
+			max_size 64KB
+		}
+		rewrite * /webhook/intake-bounce
+		reverse_proxy n8n-intake:5678
 	}
 
 	# Anything else under /api/intake is closed.

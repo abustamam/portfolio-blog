@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkBusiness, envLines, loadBusiness } from '../scripts/business-config.mjs';
+import { checkBusiness as check, envLines, loadBusiness } from '../scripts/business-config.mjs';
 import { buildWorkflow } from '../scripts/build-workflow.mjs';
 
 const root = join(import.meta.dir, '..');
 const example = JSON.parse(readFileSync(join(root, 'businesses/example.json'), 'utf8'));
-const ours = loadBusiness(join(root, 'businesses/bustamam-tech.json'));
+const ours: any = loadBusiness(join(root, 'businesses/bustamam-tech.json'));
+// The module is plain JS; its result type is a union the tests read either side of.
+const checkBusiness = (raw: unknown): any => check(raw);
 
 const codeOf = (wf: any, name: string): string => wf.nodes.find((n: any) => n.name === name).parameters.jsCode;
 // Run the generated "Build model request" node the way n8n does.
