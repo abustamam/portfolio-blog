@@ -1,12 +1,14 @@
 # Self-hosted n8n: intake workflow
 
-Status: **deployed on 2026-12-02, approval route only.** n8n runs on the server
-with the workflow published. `/api/intake/approve` is public; the form route
-`/api/intake` is not routed until per-IP rate limiting exists (see "Rate
-limiting"), so requests can only be posted from the server itself. See "Server
-results". Facts below are tagged MEASURED (checked in this repo, from n8n's
-published pages, in the local dry run, or on the server, all on 2026-12-02) or
-ASSUMED (not yet checked against a running instance).
+Status: **deployed on 2026-12-02; the forms are live since 2026-12-03.** n8n
+runs on the server with the workflow published. Three paths are public:
+`/api/intake/approve` (the approval link), `/api/ai-quiz/inquiry` (the form on
+`/automation/`) and `/api/ai-quiz/demo` on `ai-demo.bustamam.tech` (the demo).
+The two form paths go through `ai-quiz-intake`, which holds the per-IP limit
+(see "Rate limiting"); n8n's own webhook `/api/intake` is still not routed.
+See "Server results". Facts below are tagged MEASURED (checked in this repo,
+from n8n's published pages, in the local dry run, or on the server, on the
+dates given) or ASSUMED (not yet checked against a running instance).
 
 The dry run used the pinned image `n8nio/n8n:2.47.7` with this repo's compose
 service and Caddy routes, a throwaway `postgres:16`, and a local mail catcher in
@@ -398,6 +400,25 @@ logo (#200) were deployed:
 Not measured: Outlook, Apple Mail and dark mode; the HTML mails in a mailbox
 outside the domain (all three went to the owner's own domain).
 
+MEASURED on 2026-12-03, the inquiry and demo routes (#195), from the server
+and from outside:
+
+| Check | Result |
+|---|---|
+| Column migration | `business` and `source` are present on `intake_requests`, both nullable |
+| Webhooks | `POST intake`, `GET` and `POST intake-approve`, `POST intake-bounce` registered; n8n `healthy` |
+| `ai-quiz-intake` | `healthy`; `N8N_INTAKE_URL` is `http://n8n-intake:5678/webhook/intake` |
+| Network | `fetch` of `http://n8n-intake:5678/healthz` from inside `ai-quiz-intake`: 200 |
+| Inquiry route from outside | Empty fields: 400 with the field's error. Not JSON: 415. Honeypot filled: 200 `{"ok":true}` |
+| Demo route from outside, on `ai-demo.bustamam.tech` | Empty fields: 400. Honeypot filled: 200 `{"ok":true}`. The old `/api/demo-intake`: 404 |
+| Nothing stored by those posts | 3 rows before, 3 after |
+| Routes that stay closed | `POST /api/intake` and `POST /webhook/intake`: 404. `/api/intake/approve` without parameters: 400 |
+| A real inquiry through the form | One stored request has `source` `site`, with business, priority, summary and draft, and it was approved and sent (created 2026-12-02 16:38 Pacific) |
+
+Not measured: the owner mail's subject for that inquiry (it should start with
+`[site]`; needs the owner's inbox), and a demo post end to end (no stored
+request has the source `ai-demo`).
+
 ### Before turning it on
 
 Run on the server, where the mail account and the model key are real:
@@ -639,7 +660,7 @@ per-IP limit has to come from outside n8n.
 
 | Option | Per-IP limit | Cost and trade-offs |
 |---|---|---|
-| **A. Front the webhook with `ai-quiz-intake`** (issue #183) | Yes: its 10 per hour per `X-Real-IP`, plus honeypot, JSON-only and body limit, already tested | **Built.** The site's form posts to `POST /api/ai-quiz/inquiry`; the service validates and forwards to `N8N_INTAKE_URL` over the docker network. The form path needs no public route to n8n at all (only the approval link does). Costs a dependency from this workflow on that service's uptime. The honeypot and validation exist twice (kept in n8n too, so the webhook is safe if reached another way). |
+| **A. Front the webhook with `ai-quiz-intake`** (issue #183) | Yes: its 10 per hour per `X-Real-IP`, plus honeypot, JSON-only and body limit, already tested | **Built and live** (2026-12-03). The site's form posts to `POST /api/ai-quiz/inquiry`; the service validates and forwards to `N8N_INTAKE_URL` over the docker network. The form path needs no public route to n8n at all (only the approval link does). Costs a dependency from this workflow on that service's uptime. The honeypot and validation exist twice (kept in n8n too, so the webhook is safe if reached another way). |
 | **B. Caddy build with a rate-limit module** (e.g. `caddy-ratelimit`) | Yes, at the edge, per `client_ip` | Replaces the stock Caddy image on the server with a custom build that must be kept up to date, and every other site on that Caddy is on the new binary. Not chosen. |
 | **C. Cloudflare rate limiting rule** on `/api/ai-quiz/inquiry` | Yes, per IP, at Cloudflare | Optional stopgap or second layer. No server change. Counted by Cloudflare, so it works even if Caddy or the service is down; depends on the plan's rule limits (the free plan has a small allowance and coarse periods) and ties the protection to one vendor's dashboard rather than to the repo. |
 | **D. Global cap only** | No | Already in the workflow. Not enough alone for a public form that mails strangers; it stays as the backstop behind A. |
@@ -690,9 +711,10 @@ longer reads that secret or the Worker's `x-demo-client-ip` header.
 
 ### Owner steps for the inquiry and demo routes
 
-In this order. None is done yet. After step 1 the old workflow still works
-(the columns are nullable); steps 2 to 4 can then go in any order, but the form
-works only when all are done.
+In this order. All five are done on bustamam.tech (see "Server results"); they
+stay here for a server that predates the two columns. After step 1 the old
+workflow still works (the columns are nullable); steps 2 to 4 can then go in
+any order, but the form works only when all are done.
 
 1. **Migrate the existing database** (adds two nullable columns; safe to repeat):
 
@@ -708,9 +730,10 @@ works only when all are done.
    `ai-quiz-intake` (see `docs/ai-quiz-setup.md`, step 2) add
    `N8N_INTAKE_URL: http://n8n-intake:5678/webhook/intake`. (The demo route
    needed `DEMO_FORWARD_SECRET` too until #194; it no longer does.) Both containers are on the server's default network
-   (`srv-network`), so the name `n8n-intake` resolves (ASSUMED: check with
-   `docker exec ai-quiz-intake wget -qO- http://n8n-intake:5678/healthz`; if it
-   fails, put both services on one network).
+   (`srv-network`), so the name `n8n-intake` resolves (MEASURED 2026-12-03: a
+   `fetch` of `http://n8n-intake:5678/healthz` from inside `ai-quiz-intake`
+   returned 200; if it fails on another server, put both services on one
+   network).
 3. **Re-import and publish the workflow** (see "Import the workflow"): the
    regenerated `intake.json` stores `business` and `source` and tags the owner
    mail's subject.
@@ -724,9 +747,9 @@ works only when all are done.
 Do not add a public Caddy route for `/api/intake`. The `/api/ai-quiz*` route
 already covers the new paths.
 
-Nothing in this section has run against a server (ASSUMED until step 5 passes).
 The unit tests (MEASURED) cover the route's behavior with the forwarder
-injected, and the n8n node tests cover the new fields; neither calls n8n.
+injected, and the n8n node tests cover the new fields; neither calls n8n. What
+ran against the server is under "Server results".
 
 ## Backup and restore
 
@@ -790,20 +813,16 @@ credentials do not decrypt: recreate them in the editor.
 
 ## What is not done
 
-- The public form route. The workflow is deployed, but only the approval route
-  is public; requests can be posted only from the server. The code path that
-  will front it (`/api/ai-quiz/inquiry`, rate limiting option A) is written but
-  not deployed: the owner steps under "Rate limiting" are still to do, and the
-  form on `/automation/` is a separate change.
+- `/automation/` is live with the form but unlisted (`noindex`) and makes no
+  offer yet (#184).
 - A rejected model key is reported on the next request, not before (see
   "Monitoring"). Rotate a key with an expiry date before it expires (replace
   `INTAKE_ANTHROPIC_API_KEY` in `/srv/n8n-intake.env`, then
   `docker compose up -d --force-recreate --no-deps n8n-intake`).
-- Rate limiting is decided (option A, built, not deployed). The demo at
-  `ai-demo.bustamam.tech` posts to this workflow (`/api/ai-quiz/demo`, tagged
-  `[ai-demo]`); since #194 its page lives in this repo (`src/pages/ai-demo/`).
-- `/automation/` still says no workflow is running. Update that note once the
-  checklist passes, and not before.
+- A demo post has not been followed end to end on the server: the route
+  answers (see "Server results"), but no stored request carries the source
+  `ai-demo` yet, and no owner mail tagged `[ai-demo]` has been checked.
+- The owner mail's `[site]` subject tag has not been checked in the inbox.
 - No SMS for emergencies.
 - A form on another origin goes through `services/intake-gateway`, which
   answers the CORS preflight; n8n's webhook stays same-origin only.
