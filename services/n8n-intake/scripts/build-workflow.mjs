@@ -128,8 +128,20 @@ export function buildWorkflow(cfg) {
     '[ $json.id, $json.summary, $json.priority, $json.draft ]',
   );
   code('Build mails', [2640, 0], withModule('buildMails'));
-  mail('Mail owner', [2860, 0], OWNER, '={{ $json.ownerSubject }}', '={{ $json.ownerText }}', null);
-  mail('Mail customer', [3080, 0], "={{ $('Build mails').first().json.ackTo }}", "={{ $('Build mails').first().json.ackSubject }}", "={{ $('Build mails').first().json.ackText }}", OWNER);
+  mail('Mail owner', [2860, 0], OWNER, '={{ $json.ownerSubject }}', '={{ $json.ownerText }}', null, { onError: 'continueErrorOutput' });
+  iff('Key problem?', [3080, -160], "$('Parse model reply').first().json.keyProblem");
+  // The customer note: on unless INTAKE_CUSTOMER_NOTE=off, and at most one per
+  // address per day. The claim insert wins once per (address, day).
+  iff('Note on?', [3080, 0], "($env.INTAKE_CUSTOMER_NOTE || 'on') !== 'off'");
+  pg(
+    'Claim note',
+    [3300, 0],
+    'insert into intake_note_sent (addr_hash, day) values (md5(lower($1)), current_date) on conflict do nothing returning day;',
+    "[ $('Validate').first().json.email ]",
+    { alwaysOutputData: true },
+  );
+  iff('First note today?', [3520, 0], '!!$json.day');
+  mail('Mail customer', [3740, 0], "={{ $('Build mails').first().json.ackTo }}", "={{ $('Build mails').first().json.ackSubject }}", "={{ $('Build mails').first().json.ackText }}", OWNER, { onError: 'continueErrorOutput' });
 
   // B. Approval page: GET only verifies and shows the draft.
   webhook('Approve link (GET)', 'GET', 'intake-approve', [0, 520], '6f1c6b0e-0a52-4f0e-9d0e-0b6a3b6e1a02');
@@ -152,8 +164,10 @@ export function buildWorkflow(cfg) {
   pg(
     'Claim',
     [660, 900],
-    "update intake_requests set status = 'sending', approved_at = now() where id = $1 and status = 'awaiting_approval' and coalesce(draft_reply, '') <> '' returning id, email, draft_reply;",
-    '[ $json.id ]',
+    // $2 is the owner's edited draft, or '' to send the stored one. The edit is
+    // saved in the same statement that claims the row, so what is stored is what is sent.
+    "update intake_requests set status = 'sending', approved_at = now(), draft_reply = coalesce(nullif($2, ''), draft_reply) where id = $1 and status = 'awaiting_approval' and coalesce(nullif($2, ''), draft_reply, '') <> '' returning id, email, draft_reply;",
+    '[ $json.id, $json.draft ]',
     { alwaysOutputData: true },
   );
   iff('Claimed?', [880, 900], '!!$json.id');
@@ -188,14 +202,46 @@ export function buildWorkflow(cfg) {
     [220, 1300],
     "select id, name, summary, priority from intake_requests where status = 'awaiting_approval' and reminded_at is null and created_at < now() - interval '4 hours' order by created_at;",
     null,
+    { alwaysOutputData: true },
   );
   code('Build reminder', [440, 1300], withModule('buildReminder'));
-  mail('Mail reminder', [660, 1300], OWNER, '={{ $json.subject }}', '={{ $json.text }}', null);
+  iff('Any unsent?', [660, 1300], '$json.send');
+  mail('Mail reminder', [880, 1240], OWNER, '={{ $json.subject }}', '={{ $json.text }}', null, { onError: 'continueErrorOutput' });
   pg(
     'Mark reminded',
-    [880, 1300],
+    [1100, 1240],
     'update intake_requests set reminded_at = now() where id = any(string_to_array($1, \',\'));',
     "[ $('Build reminder').first().json.ids ]",
+    { alwaysOutputData: true },
+  );
+  // Retention: the workflow role cannot delete rows; intake_purge() (schema
+  // migration 002) can, and only rows older than the given number of days.
+  pg('Purge old', [1320, 1300], 'select * from intake_purge($1::int);', '[ Number($env.INTAKE_RETENTION_DAYS || 90) ]', { alwaysOutputData: true });
+  // The heartbeat is the last step, so a missing ping means this run failed
+  // somewhere: reminder mail, database or n8n itself.
+  iff('Heartbeat set?', [1540, 1300], "/^https?:\\/\\//.test(String($env.INTAKE_HEARTBEAT_URL || ''))");
+  add('Ping heartbeat', 'httpRequest', 4.2, [1760, 1300], { method: 'GET', url: '={{ $env.INTAKE_HEARTBEAT_URL }}', options: { timeout: 10000 } }, { onError: 'continueRegularOutput' });
+
+  // E. Bounce and complaint reports from the mail provider.
+  webhook('Bounce report', 'POST', 'intake-bounce', [0, 1700], '6f1c6b0e-0a52-4f0e-9d0e-0b6a3b6e1a04');
+  code('Verify bounce', [220, 1700], tail('verifyBounce'));
+  respondJson('Respond bounce', [440, 1700], "{ ok: $('Verify bounce').first().json.status === 200 }", "={{ $('Verify bounce').first().json.status }}");
+  iff('Bounce ok?', [660, 1700], "$('Verify bounce').first().json.ok");
+  iff('Mail owner about it?', [880, 1640], "$('Verify bounce').first().json.mailOwner");
+  mail('Mail bounce alert', [1100, 1640], OWNER, "={{ $('Verify bounce').first().json.subject }}", "={{ $('Verify bounce').first().json.text }}", null, { onError: 'continueErrorOutput' });
+
+  // F. Failure alerts go to the uptime monitor's /fail URL, not by mail: the
+  // mail may be what is broken. One small node per source names what failed.
+  const ALERTS = ['Mail owner', 'Mail customer', 'Mail reminder', 'Mail bounce alert', 'Key problem?', 'Bounce ok?'];
+  ALERTS.forEach((from, i) => code(`Alert: ${from}`, [1980, 1900 + i * 140], `const ALERT_FROM = ${JSON.stringify(from)};\n${tail('buildAlert')}`));
+  iff('Alert configured?', [2200, 2200], '$json.configured');
+  add(
+    'Ping failure',
+    'httpRequest',
+    4.2,
+    [2420, 2200],
+    { method: 'POST', url: '={{ $json.url }}', sendBody: true, contentType: 'raw', rawContentType: 'text/plain', body: '={{ $json.text }}', options: { timeout: 10000 } },
+    { onError: 'continueRegularOutput' },
   );
 
   const link = (from, ...outs) => [from, outs];
@@ -213,7 +259,12 @@ export function buildWorkflow(cfg) {
     link('Parse model reply', ['Save classification']),
     link('Save classification', ['Build mails']),
     link('Build mails', ['Mail owner']),
-    link('Mail owner', ['Mail customer']),
+    link('Mail owner', ['Note on?', 'Key problem?'], ['Alert: Mail owner']),
+    link('Key problem?', ['Alert: Key problem?']),
+    link('Note on?', ['Claim note']),
+    link('Claim note', ['First note today?']),
+    link('First note today?', ['Mail customer']),
+    link('Mail customer', [], ['Alert: Mail customer']),
     link('Approve link (GET)', ['Verify GET']),
     link('Verify GET', ['Link ok?']),
     link('Link ok?', ['Load request'], ['Render GET page']),
@@ -230,8 +281,20 @@ export function buildWorkflow(cfg) {
     link('Render POST page', ['Respond POST page']),
     link('Every morning', ['Find unsent']),
     link('Find unsent', ['Build reminder']),
-    link('Build reminder', ['Mail reminder']),
-    link('Mail reminder', ['Mark reminded']),
+    link('Build reminder', ['Any unsent?']),
+    link('Any unsent?', ['Mail reminder'], ['Purge old']),
+    link('Mail reminder', ['Mark reminded'], ['Alert: Mail reminder']),
+    link('Mark reminded', ['Purge old']),
+    link('Purge old', ['Heartbeat set?']),
+    link('Heartbeat set?', ['Ping heartbeat']),
+    link('Bounce report', ['Verify bounce']),
+    link('Verify bounce', ['Respond bounce']),
+    link('Respond bounce', ['Bounce ok?']),
+    link('Bounce ok?', ['Mail owner about it?', 'Alert: Bounce ok?']),
+    link('Mail owner about it?', ['Mail bounce alert']),
+    link('Mail bounce alert', [], ['Alert: Mail bounce alert']),
+    ...ALERTS.map((from) => link(`Alert: ${from}`, ['Alert configured?'])),
+    link('Alert configured?', ['Ping failure']),
   ];
   const connections = {};
   for (const [from, outs] of edges) {

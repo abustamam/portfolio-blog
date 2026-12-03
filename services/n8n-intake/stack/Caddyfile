@@ -1,0 +1,54 @@
+# One business's intake host. Only three things are public:
+#   /intake                the form, through the gateway (POST and the CORS preflight)
+#   /api/intake/approve    the owner's approval page (GET shows, POST sends; both signed)
+#   /api/intake/bounce     the mail provider's bounce reports (token in the query)
+# The n8n editor, /rest, /healthz and every other path answer 404.
+{
+	{$CADDY_GLOBAL}
+}
+
+{$INTAKE_HOST} {
+	@form {
+		path /intake
+		method POST OPTIONS
+	}
+	handle @form {
+		request_body {
+			max_size 32KB
+		}
+		reverse_proxy intake-gateway:3000 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	@approve {
+		path /api/intake/approve
+		method GET POST
+	}
+	handle @approve {
+		# An edited draft is up to 2000 characters, form-encoded.
+		request_body {
+			max_size 32KB
+		}
+		rewrite * /webhook/intake-approve
+		reverse_proxy n8n-intake:5678 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	@bounce {
+		path /api/intake/bounce
+		method POST
+	}
+	handle @bounce {
+		request_body {
+			max_size 64KB
+		}
+		rewrite * /webhook/intake-bounce
+		reverse_proxy n8n-intake:5678
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}

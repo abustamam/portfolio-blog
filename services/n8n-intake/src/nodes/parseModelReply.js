@@ -7,8 +7,13 @@ let summary = fallbackSummary;
 let priority = 'normal';
 let draft = '';
 let modelOk = false;
+// A rejected key or an empty credit balance fails every request until someone
+// acts, so it is reported apart from a one-off timeout or a bad reply.
+// "Classify and draft" continues on error, so its error arrives here as data.
+const reply = $input.first().json;
+const KEY_PROBLEM = /\b(401|403)\b|authentication_error|permission_error|invalid x-api-key|credit balance/i;
+const keyProblem = !(reply && Array.isArray(reply.content)) && KEY_PROBLEM.test(JSON.stringify(reply || {}).slice(0, 4000));
 try {
-  const reply = $input.first().json;
   const block = reply && Array.isArray(reply.content) ? reply.content.find((b) => b && b.type === 'text') : undefined;
   const text = block ? String(block.text || '') : '';
   const start = text.indexOf('{');
@@ -24,4 +29,4 @@ try {
 if (!draft) {
   draft = 'Hi ' + req.name.split(' ')[0] + ',\n\nThanks for reaching out. We read your request and will get back to you soon.';
 }
-return [{ json: { id: req.id, summary, priority, draft, modelOk } }];
+return [{ json: { id: req.id, summary, priority, draft, modelOk, keyProblem } }];

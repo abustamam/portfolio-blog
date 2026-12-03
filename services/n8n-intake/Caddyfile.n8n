@@ -31,7 +31,7 @@ bustamam.tech {
 	}
 	handle @intake_approve {
 		request_body {
-			max_size 4KB
+			max_size 32KB
 		}
 		rewrite * /webhook/intake-approve
 		reverse_proxy n8n-intake:5678 {

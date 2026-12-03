@@ -55,7 +55,7 @@ describe('workflow shape', () => {
   test('no mail carries the n8n footer', () => {
     // emailSend appends "This email was sent automatically with n8n" unless told not to.
     const mails = nodes.filter((n) => n.type === 'n8n-nodes-base.emailSend');
-    expect(mails.length).toBe(4);
+    expect(mails.length).toBe(5);
     for (const n of mails) expect(n.parameters.options.appendAttribution).toBe(false);
   });
 
@@ -65,7 +65,7 @@ describe('workflow shape', () => {
 
   test('the only POST that sends is behind Signed? and Claimed?', () => {
     const sends = nodes.filter((n) => n.type === 'n8n-nodes-base.emailSend').map((n) => n.name);
-    expect(sends.sort()).toEqual(['Mail customer', 'Mail owner', 'Mail reminder', 'Send approved reply']);
+    expect(sends.sort()).toEqual(['Mail bounce alert', 'Mail customer', 'Mail owner', 'Mail reminder', 'Send approved reply']);
     // Walk back from the approved-reply mail: its only ancestors are the POST webhook path.
     const parents = (target: string) =>
       Object.entries(wf.connections as Record<string, any>)

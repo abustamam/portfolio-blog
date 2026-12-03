@@ -1,5 +1,5 @@
 # Build context is the repo root, like the other services.
-FROM oven/bun:1-alpine
+FROM oven/bun:1.3.14-alpine
 WORKDIR /app
 COPY services/intake-gateway/src services/intake-gateway/src
 # The commit this image was built from.
