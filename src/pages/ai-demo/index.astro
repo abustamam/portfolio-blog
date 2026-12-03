@@ -1176,9 +1176,37 @@
 
   // ── URL param routing ──────────────────────────────────────────────────
 
+  // The agency's concept sites (studio.bustamam.tech/demos/*) hand a visitor
+  // over here with what they picked there, e.g. ?v=electrical&service=EV+charger+installation.
+  // Only these choice fields are read: no name, email or phone ever rides in a URL.
+  // A value that matches no option is ignored.
+  const PREFILL = {
+    electrical: ['service', 'urgency'],
+    dental:     ['service', 'new_patient'],
+    coffee:     ['brew_method', 'roast_pref'],
+  };
+
+  function prefill(vertical, params) {
+    const fields = document.querySelector(`.fields[data-v="${vertical}"]`);
+    for (const name of PREFILL[vertical] || []) {
+      const want = params.get(name);
+      if (!want) continue;
+      const select = fields.querySelector(`select[name="${name}"]`);
+      if (select) {
+        const opt = [...select.options].find(o => o.value && o.value === want);
+        if (opt) select.value = opt.value;
+        continue;
+      }
+      const radio = [...fields.querySelectorAll(`input[type="radio"][name="${name}"]`)].find(r => r.value === want);
+      if (radio) radio.checked = true;
+    }
+  }
+
   // On load: if ?v=electrical (etc.) is present, skip picker and go straight to the form
-  const initialVertical = new URLSearchParams(location.search).get('v');
+  const initialParams   = new URLSearchParams(location.search);
+  const initialVertical = initialParams.get('v');
   if (initialVertical && VERTICALS[initialVertical]) {
+    prefill(initialVertical, initialParams);
     showForm(initialVertical, { replace: true });
   }
 

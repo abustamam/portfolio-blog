@@ -70,3 +70,24 @@ test.describe('ai-demo', () => {
     await expect(page.locator('#view-result')).toBeHidden();
   });
 });
+
+test.describe('ai-demo hand-off from the concept sites', () => {
+  test('choice fields in the URL prefill the form; personal fields and unknown values do not', async ({ page }) => {
+    await page.goto('/ai-demo/?v=electrical&service=EV+charger+installation&urgency=soon&first_name=Eve&email=eve%40example.com&phone=555');
+    await expect(page.locator('#e-service')).toHaveValue('EV charger installation');
+    await expect(page.locator('#e-urgency')).toHaveValue('soon');
+    await expect(page.locator('#e-first')).toHaveValue('');
+    await expect(page.locator('#e-email')).toHaveValue('');
+    await expect(page.locator('#e-phone')).toHaveValue('');
+    // The address bar drops the hand-off fields once the form is shown.
+    expect(new URL(page.url()).search).toBe('?v=electrical');
+
+    await page.goto('/ai-demo/?v=dental&service=Invisalign&new_patient=yes');
+    await expect(page.locator('#d-service')).toHaveValue('Invisalign');
+    await expect(page.locator('input[name="new_patient"][value="yes"]')).toBeChecked();
+
+    await page.goto('/ai-demo/?v=coffee&brew_method=Espresso&roast_pref=not-a-roast');
+    await expect(page.locator('#c-brew')).toHaveValue('Espresso');
+    await expect(page.locator('#c-roast')).toHaveValue('');
+  });
+});
