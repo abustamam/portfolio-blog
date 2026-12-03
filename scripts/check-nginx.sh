@@ -24,9 +24,9 @@ curl -sS -o /dev/null --retry 20 --retry-all-errors --retry-delay 1 "$URL/"
 
 fail=0
 
-# check <path> <expected status> <expected Location header, or - for none>
+# check <path> <expected status> <expected Location header, or - for none> [Host header]
 check() {
-  headers=$(curl -sS -o /dev/null -D - --path-as-is "$URL$1" | tr -d '\r')
+  headers=$(curl -sS -o /dev/null -D - --path-as-is ${4:+-H "Host: $4"} "$URL$1" | tr -d '\r')
   status=$(printf '%s\n' "$headers" | sed -n '1s/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p')
   location=$(printf '%s\n' "$headers" | sed -n 's/^[Ll]ocation: //p')
   [ -n "$location" ] || location=-
@@ -56,6 +56,13 @@ check /work/cdk-global                      301 /work/salty/
 check /work/embedded-insurance/             301 /work/salty-ai/
 check /ai-cohort-1                          301 '/ai-training/#everyday'
 check /ai-cohort-2/                         301 '/ai-training/#connect'
+check /ai-demo                               301 https://ai-demo.bustamam.tech/
+check '/ai-demo/?v=dental'                  301 'https://ai-demo.bustamam.tech/?v=dental'
+D=ai-demo.bustamam.tech
+check /ai-demo/                             301 /                         $D
+check '/ai-demo?v=coffee'                   301 '/?v=coffee'              $D
+check /writing/                             404 -                         $D
+check /api/demo-intake                      404 -                         $D
 
 if [ "$fail" -ne 0 ]; then
   echo "nginx checks FAILED"

@@ -245,19 +245,16 @@ describe('createInquiryForwarder', () => {
 
 describe('POST /api/ai-quiz/demo', () => {
   const demo = { name: 'Sam', email: 'sam@example.com', message: 'Leaky tap', vertical: 'plumbing', website: '' };
-  const SECRET = 'demo-secret-not-real';
 
-  function setupDemo(opts: { secret?: string | undefined; forward?: 'ok' | 'throw' | 'none'; demoLimit?: number; limit?: number } = {}) {
+  function setupDemo(opts: { forward?: 'ok' | 'throw' | 'none'; demoLimit?: number; limit?: number } = {}) {
     const sent: InquiryPayload[] = [];
     const logs: string[] = [];
     const mode = opts.forward ?? 'ok';
-    const secret = 'secret' in opts ? opts.secret : SECRET;
     const handle = createHandler({
       insert: async () => {},
       ping: async () => {},
       limit: opts.limit ?? 10,
       demoLimit: opts.demoLimit ?? 10,
-      demoSecret: secret,
       log: (m, e) => void logs.push(JSON.stringify({ m, ...e })),
       forwardInquiry:
         mode === 'none'
@@ -271,14 +268,14 @@ describe('POST /api/ai-quiz/demo', () => {
       handle(
         new Request(`http://x${path}`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-demo-secret': SECRET, 'x-demo-client-ip': '5.5.5.5', 'x-real-ip': '10.0.0.1', ...headers },
+          headers: { 'content-type': 'application/json', 'x-real-ip': '5.5.5.5', ...headers },
           body: typeof body === 'string' ? body : JSON.stringify(body),
         }),
       );
     return { sent, logs, post };
   }
 
-  test('a valid post is forwarded with source "ai-demo" and the vertical, and answers 200', async () => {
+  test('a valid post from the browser is forwarded with source "ai-demo" and the vertical, and answers 200', async () => {
     const { sent, post } = setupDemo();
     const res = await post(demo);
     expect(res.status).toBe(200);
@@ -301,67 +298,27 @@ describe('POST /api/ai-quiz/demo', () => {
     expect('business' in sent[0]).toBe(false);
   });
 
-  test('secret unset is a 503 "not available", even with a header', async () => {
-    const { sent, post } = setupDemo({ secret: undefined });
-    const res = await post(demo);
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ ok: false, error: 'not available' });
-    expect(sent).toHaveLength(0);
+  test('the limit is per x-real-ip, the address Caddy sets', async () => {
+    const { post } = setupDemo({ demoLimit: 1 });
+    expect((await post(demo, { 'x-real-ip': '1.1.1.1' })).status).toBe(200);
+    expect((await post(demo, { 'x-real-ip': '1.1.1.1' })).status).toBe(429);
+    expect((await post(demo, { 'x-real-ip': '2.2.2.2' })).status).toBe(200);
   });
 
-  test.each([
-    ['a missing header', { 'x-demo-secret': '' }],
-    ['a wrong secret', { 'x-demo-secret': 'nope' }],
-    ['a secret that is a prefix of the real one', { 'x-demo-secret': 'demo-secret' }],
-  ])('%s is a 403 "forbidden" and forwards nothing', async (_l, headers) => {
-    const { sent, post } = setupDemo();
-    const res = await post(demo, headers);
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ ok: false, error: 'forbidden' });
-    expect(sent).toHaveLength(0);
-  });
-
-  test('no header at all is a 403', async () => {
-    const { sent } = setupDemo();
-    const handle = createHandler({ insert: async () => {}, ping: async () => {}, log: () => {}, demoSecret: SECRET, forwardInquiry: async (p) => void sent.push(p) });
-    const res = await handle(new Request(`http://x${DEMO_PATH}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(demo) }));
-    expect(res.status).toBe(403);
-    expect(sent).toHaveLength(0);
-  });
-
-  test('refused requests do not use up anyone\'s limit', async () => {
-    const { sent, post } = setupDemo({ demoLimit: 1 });
-    for (let i = 0; i < 5; i++) expect((await post(demo, { 'x-demo-secret': 'wrong' })).status).toBe(403);
-    expect((await post(demo)).status).toBe(200);
-    expect(sent).toHaveLength(1);
-  });
-
-  test('the limit is per x-demo-client-ip, not x-real-ip', async () => {
+  test('a client-sent x-demo-client-ip cannot pick its own bucket', async () => {
     const { post } = setupDemo({ demoLimit: 1 });
     expect((await post(demo, { 'x-demo-client-ip': '1.1.1.1' })).status).toBe(200);
-    expect((await post(demo, { 'x-demo-client-ip': '1.1.1.1', 'x-real-ip': '9.9.9.9' })).status).toBe(429);
-    expect((await post(demo, { 'x-demo-client-ip': '2.2.2.2', 'x-real-ip': '10.0.0.1' })).status).toBe(200);
+    expect((await post(demo, { 'x-demo-client-ip': '2.2.2.2' })).status).toBe(429);
   });
 
   test('demo traffic cannot lock out site inquiries, and the reverse', async () => {
     const { post } = setupDemo({ demoLimit: 1, limit: 1 });
     expect((await post(demo)).status).toBe(200);
     expect((await post(demo)).status).toBe(429);
-    // Same address string on the site route is a different limiter.
-    expect((await post(good, { 'x-real-ip': '5.5.5.5' }, INQUIRY_PATH)).status).toBe(200);
-    expect((await post(good, { 'x-real-ip': '5.5.5.5' }, INQUIRY_PATH)).status).toBe(429);
-  });
-
-  test('x-demo-client-ip is ignored on the inquiry route', async () => {
-    const { post } = setupDemo({ limit: 1 });
-    const h = (ip: string) => ({ 'x-real-ip': '7.7.7.7', 'x-demo-client-ip': ip });
-    expect((await post(good, h('1.1.1.1'), INQUIRY_PATH)).status).toBe(200);
-    expect((await post(good, h('2.2.2.2'), INQUIRY_PATH)).status).toBe(429);
-  });
-
-  test('the inquiry route does not need or look at the demo secret', async () => {
-    const { post } = setupDemo();
-    expect((await post(good, { 'x-demo-secret': 'wrong' }, INQUIRY_PATH)).status).toBe(200);
+    // Same address on the site route is a different limiter.
+    expect((await post(good, {}, INQUIRY_PATH)).status).toBe(200);
+    expect((await post(good, {}, INQUIRY_PATH)).status).toBe(429);
+    expect((await post(demo, { 'x-real-ip': '6.6.6.6' })).status).toBe(200);
   });
 
   test('the honeypot answers 200 and forwards nothing', async () => {
@@ -409,11 +366,11 @@ describe('POST /api/ai-quiz/demo', () => {
     expect(await res.json()).toEqual({ ok: false, error: 'not available' });
   });
 
-  test('a non-JSON content type is a 415, after the gate', async () => {
-    const { sent, post } = setupDemo();
-    expect((await post(JSON.stringify(demo), { 'content-type': 'text/plain' })).status).toBe(415);
-    expect((await post(JSON.stringify(demo), { 'content-type': 'text/plain', 'x-demo-secret': 'wrong' })).status).toBe(403);
+  test('a non-JSON content type is a 415 and uses up no submissions', async () => {
+    const { sent, post } = setupDemo({ demoLimit: 1 });
+    for (let i = 0; i < 3; i++) expect((await post(JSON.stringify(demo), { 'content-type': 'text/plain' })).status).toBe(415);
     expect(sent).toHaveLength(0);
+    expect((await post(demo)).status).toBe(200);
   });
 
   test('a body over 16 KiB is a 413 and invalid JSON is a 400', async () => {

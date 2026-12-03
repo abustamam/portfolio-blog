@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 
 // The automation inquiry form (/automation/). Validated here, then forwarded to
 // the self-hosted n8n intake webhook over the docker network. Nothing is stored
@@ -6,7 +5,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 // if it is ever reached another way.
 
 export const INQUIRY_LIMITS = { name: 120, business: 120, email: 160, message: 2000 } as const;
-/** Set by this service, never by the client. A later `ai-demo` source tags its own posts in n8n. */
+/** Set by this service, never by the client. The demo route tags its posts `ai-demo`. */
 export const INQUIRY_SOURCE = 'site';
 /** Same pattern as the n8n Validate node. */
 const EMAIL = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
@@ -59,7 +58,7 @@ export function parseInquiry(raw: unknown): ParsedInquiry {
  * throws otherwise (non-2xx, timeout, network error). The thrown message never
  * carries the payload.
  */
-/** Source tag for posts that come through the ai-demo's Worker. Set by the route, never by the client. */
+/** Source tag for posts from the ai-demo page. Set by the route, never by the client. */
 export const DEMO_SOURCE = 'ai-demo';
 export const DEMO_VERTICAL_MAX = 60;
 
@@ -84,12 +83,6 @@ export function parseDemo(raw: unknown): ParsedDemo {
   return { kind: 'ok', payload: { name, email, message, vertical, website: '', source: DEMO_SOURCE } };
 }
 
-/** Constant-time string equality (hashes first so lengths do not leak). */
-export function secretsMatch(given: string | null, expected: string): boolean {
-  if (given === null) return false;
-  const h = (s: string) => createHash('sha256').update(s).digest();
-  return timingSafeEqual(h(given), h(expected));
-}
 
 export function createInquiryForwarder(opts: {
   url: string;

@@ -1,0 +1,64 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { test, expect, type Page, type Request } from '@playwright/test';
+
+// The ai-demo, moved from bustamam-tech-agency (#194). In production nginx
+// serves it at https://ai-demo.bustamam.tech/; the preview serves it at /ai-demo/.
+const PATH = '/ai-demo/?v=coffee';
+const ENDPOINT = '**/api/ai-quiz/demo';
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+
+async function fill(page: Page) {
+  await page.goto(PATH);
+  await page.locator('#c-first').fill('Jordan');
+  await page.locator('#c-email').fill('jordan@example.com');
+  await page.locator('#c-brew').selectOption({ index: 1 });
+  await page.locator('#c-roast').selectOption({ index: 1 });
+}
+
+test.describe('ai-demo', () => {
+  test('the built page posts to the intake route on its own host, not the old Worker route', () => {
+    const html = readFileSync(`${DIST}ai-demo/index.html`, 'utf8');
+    expect(html).toContain("fetch('/api/ai-quiz/demo'");
+    expect(html).not.toContain('/api/demo-intake');
+    expect(html).toContain('href="/ai-demo/favicon.svg"');
+    // Every root-relative asset must exist under the root that nginx serves for ai-demo.*.
+    for (const [, path] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
+      expect(path.startsWith('/_astro/') || path === '/ai-demo/favicon.svg', path).toBe(true);
+    }
+  });
+
+  test('a submission sends name, email, message, vertical and the honeypot, then shows the result', async ({ page }) => {
+    let sent: Request | undefined;
+    await page.route(ENDPOINT, (route) => {
+      sent = route.request();
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    });
+    await fill(page);
+    await page.locator('#btn-submit').click();
+    await expect(page.locator('#view-result')).toBeVisible();
+    expect(sent!.method()).toBe('POST');
+    expect(sent!.headers()['content-type']).toBe('application/json');
+    const body = sent!.postDataJSON();
+    expect(Object.keys(body).sort()).toEqual(['email', 'message', 'name', 'vertical', 'website']);
+    expect(body).toMatchObject({ email: 'jordan@example.com', vertical: 'coffee', website: '' });
+    expect(body.name).toContain('Jordan');
+  });
+
+  test('a 429 says nothing was sent and keeps the form', async ({ page }) => {
+    await page.route(ENDPOINT, (route) => route.fulfill({ status: 429, contentType: 'application/json', body: '{"ok":false}' }));
+    await fill(page);
+    await page.locator('#btn-submit').click();
+    await expect(page.locator('#form-error')).toContainText('Too many demo submissions');
+    await expect(page.locator('#view-result')).toBeHidden();
+    await expect(page.locator('#c-first')).toHaveValue('Jordan');
+  });
+
+  test('a 503 (intake not configured) is an error, never a success', async ({ page }) => {
+    await page.route(ENDPOINT, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"error":"not available"}' }));
+    await fill(page);
+    await page.locator('#btn-submit').click();
+    await expect(page.locator('#form-error')).toContainText('Nothing was sent');
+    await expect(page.locator('#view-result')).toBeHidden();
+  });
+});

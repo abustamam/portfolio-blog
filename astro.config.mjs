@@ -19,6 +19,7 @@ export default defineConfig({
         !/\/work\/(cdk-global|embedded-insurance)\/?$/.test(page) &&
         !/\/ai-cohort\//.test(page) && // unlisted cohort pages (noindex too)
         !/\/automation\/?$/.test(page) && // draft small business automation page (noindex too)
+        !/\/ai-demo\/?$/.test(page) && // served on ai-demo.bustamam.tech; redirects from here
         !/\/ai-training\/reserved\/?$/.test(page), // post-deposit landing page (noindex too)
     }),
   ],

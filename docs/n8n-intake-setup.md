@@ -447,23 +447,24 @@ network):
 
 ### The demo route (for the ai-demo)
 
-The ai-demo's Cloudflare Worker forwards server to server (abustamam/bustamam-tech-agency#20):
-`POST /api/ai-quiz/demo`, JSON `{ name, email, message, vertical?, website }`
-(no `business`; `vertical` an optional kebab-case token up to 60).
+The ai-demo page (`src/pages/ai-demo/`, served at `ai-demo.bustamam.tech`)
+posts from the browser to its own host: `POST /api/ai-quiz/demo`, JSON
+`{ name, email, message, vertical?, website }` (no `business`; `vertical` an
+optional kebab-case token up to 60). Caddy sends that one path on the ai-demo
+host to this service and everything else to nginx (abustamam/portfolio-blog#194).
+Until then a Cloudflare Worker in abustamam/bustamam-tech-agency forwarded it
+server to server behind a shared secret (`DEMO_FORWARD_SECRET`); the route no
+longer reads that secret or the Worker's `x-demo-client-ip` header.
 
-- Gate first: header `x-demo-secret` must equal `DEMO_FORWARD_SECRET`
-  (constant-time compare). Env unset: `503 not available`. Header missing or
-  wrong: `403 {"ok":false,"error":"forbidden"}`. A refused request does not use
-  up anyone's limit.
-- Once the secret checks out, the limiter key is `x-demo-client-ip` (the
-  visitor's `CF-Connecting-IP`, which the Worker sends), on a limiter separate
-  from the site forms (same 10 per hour), so demo traffic cannot lock out site
-  inquiries. `x-demo-client-ip` is ignored on every other route.
+- The limiter key is `X-Real-IP`, which Caddy sets from `Cf-Connecting-Ip`, the
+  same as the site forms, but on a limiter of its own (same 10 per hour), so
+  demo traffic cannot lock out site inquiries.
+- JSON only (`415` otherwise), checked before the limiter, like the other forms.
 - Forwarded with `source: "ai-demo"` (set by the route) and the vertical; the
   200, 502, 503 and honeypot behaviour match the inquiry route.
 - **n8n's customer note goes to whatever address a demo visitor types.** The
-  limit, the secret and the global hourly cap are what keep that from being a
-  mail relay for strangers; it is the same exposure as the site form.
+  limit and the global hourly cap are what keep that from being a mail relay
+  for strangers; it is the same exposure as the site form.
 
 ### Owner steps for the inquiry and demo routes
 
@@ -483,11 +484,8 @@ works only when all are done.
    the same two statements for a fresh install.)
 2. **Point `ai-quiz-intake` at n8n.** In the compose service for
    `ai-quiz-intake` (see `docs/ai-quiz-setup.md`, step 2) add
-   `N8N_INTAKE_URL: http://n8n-intake:5678/webhook/intake`. Generate the demo
-   secret with `openssl rand -hex 32`, put it in `/srv/.env` as
-   `DEMO_FORWARD_SECRET`, add `DEMO_FORWARD_SECRET: ${DEMO_FORWARD_SECRET}` to
-   the same service, and set **the same value** as a Cloudflare Worker secret
-   for the studio site. Both containers are on the server's default network
+   `N8N_INTAKE_URL: http://n8n-intake:5678/webhook/intake`. (The demo route
+   needed `DEMO_FORWARD_SECRET` too until #194; it no longer does.) Both containers are on the server's default network
    (`srv-network`), so the name `n8n-intake` resolves (ASSUMED: check with
    `docker exec ai-quiz-intake wget -qO- http://n8n-intake:5678/healthz`; if it
    fails, put both services on one network).
@@ -580,11 +578,9 @@ credentials do not decrypt: recreate them in the editor.
   the fallback summary and the generic draft. Rotate it before the expiry date
   (replace `INTAKE_ANTHROPIC_API_KEY` in `/srv/n8n-intake.env`, then
   `docker compose up -d --force-recreate --no-deps n8n-intake`).
-- Rate limiting is decided (option A, built, not deployed). The repoint of the demo form: the demo at
-  `ai-demo.bustamam.tech` sends nothing since 2026-12-02 (its result screen is a
-  simulation). Pointing it at this workflow is abustamam/bustamam-tech-agency#20;
-  that form's source is not in this repo. This repo now has the backend for it
-  (`/api/ai-quiz/demo`, tagged `[ai-demo]`).
+- Rate limiting is decided (option A, built, not deployed). The demo at
+  `ai-demo.bustamam.tech` posts to this workflow (`/api/ai-quiz/demo`, tagged
+  `[ai-demo]`); since #194 its page lives in this repo (`src/pages/ai-demo/`).
 - `/automation/` still says no workflow is running. Update that note once the
   checklist passes, and not before.
 - The owner cannot edit the draft before sending; they can reply by hand
