@@ -1,5 +1,6 @@
 import { SQL } from 'bun';
 import { createHandler } from './app';
+import { createInquiryForwarder } from './inquiry';
 import { createTrackCounter, linkToTrack, parseTrackLinks } from './tracks';
 import { createIntakeNotifier, createPaymentNotifier, createTelegramNotifier, createWaitlistNotifier } from './notify';
 
@@ -72,6 +73,10 @@ const handle = createHandler({
   limit: Number(process.env.RATE_LIMIT ?? 10),
   // Optional: /api/ai-quiz/whatsapp redirects to this chat. Unset = the path is a 404.
   whatsappNumber: process.env.WHATSAPP_NUMBER || undefined,
+  // Optional: the ai-demo Worker's shared secret. Unset = /api/ai-quiz/demo answers 503.
+  demoSecret: process.env.DEMO_FORWARD_SECRET || undefined,
+  // Optional: where /api/ai-quiz/inquiry forwards, e.g. http://n8n-intake:5678/webhook/intake. Unset = that path answers 503.
+  forwardInquiry: process.env.N8N_INTAKE_URL ? createInquiryForwarder({ url: process.env.N8N_INTAKE_URL }) : undefined,
 });
 
 const server = Bun.serve({ port: Number(process.env.PORT ?? 3000), fetch: handle });

@@ -136,6 +136,20 @@ function scan(text: string) {
   return hits;
 }
 
+describe('storing business and source', () => {
+  const store = wf.nodes.find((n: any) => n.name === 'Store request');
+  test('the insert names both columns and passes both values', () => {
+    expect(store.parameters.query).toContain('business, source');
+    expect(store.parameters.options.queryReplacement).toContain('.business');
+    expect(store.parameters.options.queryReplacement).toContain('.source');
+  });
+  test('schema.sql adds both columns nullable and idempotently', () => {
+    const sql = readFileSync(join(import.meta.dir, '../schema.sql'), 'utf8');
+    expect(sql).toMatch(/alter table intake_requests add column if not exists business text(?! not null)/);
+    expect(sql).toMatch(/alter table intake_requests add column if not exists source text(?! not null)/);
+  });
+});
+
 describe('no secrets or personal data in the export', () => {
   test('the scan finds nothing in intake.json', () => {
     expect(scan(raw)).toEqual([]);

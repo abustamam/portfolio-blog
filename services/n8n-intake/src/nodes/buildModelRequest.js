@@ -13,6 +13,7 @@ const system =
 const user =
   'Business type: ' + (req.vertical || 'not given') + '\n' +
   'Customer name: ' + req.name + '\n' +
+  'Customer business: ' + (req.business || 'not given') + '\n' +
   'Request (between the markers):\n<<<REQUEST\n' + req.message + '\nREQUEST>>>';
 return [{
   json: {

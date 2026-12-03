@@ -85,8 +85,8 @@ respondJson('Respond busy', [1320, -140], "{ ok: false, error: 'busy' }", 429);
 pg(
   'Store request',
   [1320, 0],
-  "insert into intake_requests (id, name, email, message, vertical, status) values ($1, $2, $3, $4, nullif($5, ''), 'new') on conflict (id) do nothing;",
-  "[ $('Validate').first().json.id, $('Validate').first().json.name, $('Validate').first().json.email, $('Validate').first().json.message, $('Validate').first().json.vertical ]",
+  "insert into intake_requests (id, name, email, message, vertical, business, source, status) values ($1, $2, $3, $4, nullif($5, ''), nullif($6, ''), $7, 'new') on conflict (id) do nothing;",
+  "[ $('Validate').first().json.id, $('Validate').first().json.name, $('Validate').first().json.email, $('Validate').first().json.message, $('Validate').first().json.vertical, $('Validate').first().json.business, $('Validate').first().json.source ]",
 );
 respondJson('Reply OK', [1540, 0], '{ ok: true }', 200);
 code('Build model request', [1760, 0], tail('buildModelRequest'));

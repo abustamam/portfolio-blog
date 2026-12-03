@@ -6,6 +6,8 @@ const business = $env.INTAKE_BUSINESS_NAME || 'us';
 const line = (s) => String(s).replace(/[\r\n]+/g, ' ');
 const ownerText = [
   'New request from ' + line(req.name) + ' <' + line(req.email) + '>',
+  req.business ? 'Business: ' + line(req.business) : '',
+  'Source: ' + line(req.source),
   '',
   'Priority: ' + cls.priority,
   'Summary: ' + line(cls.summary),
@@ -30,7 +32,7 @@ const ackText = [
 ].join('\n');
 return [{
   json: {
-    ownerSubject: '[' + cls.priority + '] ' + line(cls.summary).slice(0, 120),
+    ownerSubject: '[' + line(req.source) + '] [' + cls.priority + '] ' + line(cls.summary).slice(0, 120),
     ownerText,
     ackTo: req.email,
     ackSubject: 'We got your request',

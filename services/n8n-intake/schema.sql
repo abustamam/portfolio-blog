@@ -36,6 +36,12 @@ create table if not exists intake_requests (
   sent_at      timestamptz,
   reminded_at  timestamptz
 );
+-- Added for the site's automation inquiry form (#183). Nullable, and written
+-- as `add column if not exists`, so the same two lines migrate a database that
+-- already holds requests (the rest of this file is not re-runnable; see
+-- docs/n8n-intake-setup.md, "Owner steps for the inquiry and demo routes").
+alter table intake_requests add column if not exists business text check (char_length(business) <= 120);
+alter table intake_requests add column if not exists source text check (char_length(source) <= 40);
 create index if not exists intake_requests_status_created on intake_requests (status, created_at);
 create index if not exists intake_requests_created on intake_requests (created_at);
 
