@@ -39,7 +39,10 @@ test.describe('automation inquiry form', () => {
     await expect(explain).toContainText('AI model drafts');
     await expect(explain).toContainText('I read all of it and decide what to send');
     await expect(explain).toContainText('automatic email saying we got your request');
-    await expect(explain).toContainText('my own server');
+    await expect(explain).toContainText('stored on a server I run');
+    await expect(explain).toContainText('sent to Anthropic');
+    await expect(explain).toContainText('email delivery service');
+    await expect(explain).toContainText('Apart from the automatic note below, nothing goes back to you that I have not read');
     const text = await page.locator('body').innerText();
     expect(text).not.toMatch(/within \d+ ?(hours?|minutes?|days?)/i);
     expect(text).not.toMatch(/\$\s?\d/);
