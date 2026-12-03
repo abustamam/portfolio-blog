@@ -178,8 +178,8 @@ means no mail.
   `scripts/build-wordmark.ts` on solid white so dark-mode clients do not hide
   it. "Build reply mail" sits
   between the claim and the send; its error output releases the claim, like a
-  failed send. MEASURED in tests; how Gmail and other clients render it is
-  not yet checked on the server.
+  failed send. MEASURED in tests, and on the server in Gmail (see "Server
+  results"); Outlook and Apple Mail are not checked.
 - **Customer note abuse.** The "we got it" note goes to whatever address the
   form gave, so the form can be used to send one short note to a stranger. One
   note per address per day, the hourly cap and the per-IP limit bound that; they
@@ -382,6 +382,22 @@ real model key (`claude-haiku-5-5`).
 | Expired link | 400 |
 | Key variable renamed to `INTAKE_ANTHROPIC_API_KEY` | Before: the editor's "Connect a model" dialog showed provider and key as set by the environment. After the rename, re-import and restart: the container has no `ANTHROPIC_API_KEY`, and a new post still got the model's summary and draft (not the fallback) |
 
+MEASURED on 2026-12-03 on the server, after the sender name, HTML mails and
+logo (#200) were deployed:
+
+| Check | Result |
+|---|---|
+| Morning run | The two requests left unapproved on 2026-12-02 got `reminded_at` 2026-12-03 08:00:01 Pacific |
+| Outside mailbox | A customer note to a Gmail mailbox outside the domain landed in the inbox, not spam (the owner's report; the plain-text note, before #200) |
+| Logo | `https://bustamam.tech/bustamam-technology-wordmark.png` returns 200 and is byte-identical to the file in `public/` |
+| Import and publish | 62 nodes; after publish and restart the container was `healthy` in about 21 s with 4 webhooks registered, and the other containers stayed up |
+| Valid post | Row `awaiting_approval` within about 4 s; owner notice and customer note sent with the HTML part |
+| Approval through "Build reply mail" | A request from 2026-12-02 approved with a signed form POST: 200, page "Sent", row `sent` |
+| How the mails look | The owner checked all three HTML mails (owner notice, customer note, approved reply) in the owner mailbox, which is Google Workspace: sender shown as "Bustamam Technology", logo shown, layout right |
+
+Not measured: Outlook, Apple Mail and dark mode; the HTML mails in a mailbox
+outside the domain (all three went to the owner's own domain).
+
 ### Before turning it on
 
 Run on the server, where the mail account and the model key are real:
@@ -392,13 +408,15 @@ Run on the server, where the mail account and the model key are real:
       `curl -H 'content-type: application/json' -d '{"name":"...","email":"...","message":"...","website":""}' http://127.0.0.1:5678/webhook/intake`
 - [x] The owner mail's summary is the model's, not the fallback (the mail says
       so when the model did not answer).
-- [ ] The customer note is not in spam. (The test used the owner's own address
-      as the customer; not yet checked with an outside mailbox.)
+- [x] The customer note is not in spam. (2026-12-03: a note to an outside
+      Gmail mailbox landed in the inbox, as the owner reported. That was the
+      plain-text note; the HTML note has only gone to the owner's own domain.)
 - [x] The confirm page's button sends once; pressing it again sends nothing.
 - [x] A link with one character changed returns the error page and sends
       nothing.
-- [ ] The reminder fires at 08:00 Pacific: leave one test request unapproved
-      overnight. (One was left on 2026-12-02; check the 2026-12-03 digest.)
+- [x] The reminder fires at 08:00 Pacific: leave one test request unapproved
+      overnight. (2026-12-03: two requests left on 2026-12-02 got
+      `reminded_at` 08:00:01 Pacific.)
 
 ### Owner steps for #194 on bustamam.tech
 
