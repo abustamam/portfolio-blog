@@ -1,0 +1,1213 @@
+---
+// The ai-demo, served at https://ai-demo.bustamam.tech/ (nginx maps that host's
+// / to this page; on bustamam.tech, /ai-demo/ redirects there). Moved from
+// abustamam/bustamam-tech-agency (src/pages/ai/index.astro) in #194. The form
+// posts from the browser to /api/ai-quiz/demo on the same host, which Caddy
+// sends to services/ai-quiz-intake; that route forwards to the n8n intake
+// workflow with source "ai-demo".
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/ai-demo/favicon.svg" type="image/svg+xml" />
+  <title>See it in action — Bustamam Technology</title>
+  <meta name="description" content="Experience client intake automation from both sides. Fill in a demo form and see exactly what fires." />
+  <link rel="canonical" href="https://ai-demo.bustamam.tech/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ai-demo.bustamam.tech/" />
+  <meta property="og:title" content="See it in action — Bustamam Technology" />
+  <meta property="og:description" content="Experience client intake automation from both sides. Fill in a demo form and see exactly what fires." />
+  <meta property="og:image" content="https://bustamam.tech/og/default.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="https://ai-demo.bustamam.tech/" />
+  <meta property="twitter:title" content="See it in action — Bustamam Technology" />
+  <meta property="twitter:description" content="Experience client intake automation from both sides. Fill in a demo form and see exactly what fires." />
+  <meta property="twitter:image" content="https://bustamam.tech/og/default.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #0C0D12;
+      --surface:   #13151E;
+      --surface-2: #1C1F2D;
+      --amber:     #F5A623;
+      --amber-dim: rgba(245,166,35,0.12);
+      --amber-border: rgba(245,166,35,0.30);
+      --text:      #EEEEF2;
+      --text-2:    #7E8299;
+      --border:    #252838;
+      --green:     #22C55E;
+      --radius:    10px;
+      --display:   'Syne', sans-serif;
+      --body:      'DM Sans', sans-serif;
+      --ease:      cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; scroll-behavior: smooth; }
+    body {
+      font-family: var(--body);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Nav ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(12,13,18,0.92);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+    .nav-logo {
+      font-family: var(--display);
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--amber); }
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--green);
+      border: 1px solid rgba(34,197,94,0.3);
+      border-radius: 99px;
+      padding: 0.25rem 0.75rem;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* ── Main layout ── */
+    main { max-width: 780px; margin: 0 auto; padding: 0 1.5rem 5rem; }
+
+    /* ── View: Picker ── */
+    #view-pick { padding-top: 4rem; }
+
+    .pick-hero { text-align: center; margin-bottom: 3rem; }
+    .pick-eyebrow {
+      display: inline-block;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      border-radius: 99px;
+      padding: 0.25rem 0.875rem;
+      margin-bottom: 1.5rem;
+    }
+    .pick-hero h1 {
+      font-family: var(--display);
+      font-size: clamp(2rem, 7vw, 3.25rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+    .pick-hero p {
+      font-size: 1.0625rem;
+      color: var(--text-2);
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.65;
+    }
+
+    .vertical-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.875rem;
+    }
+    @media (max-width: 560px) { .vertical-grid { grid-template-columns: 1fr; } }
+
+    .v-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 220ms var(--ease), background 220ms var(--ease), transform 180ms var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .v-card:hover {
+      border-color: var(--amber-border);
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+    .v-icon { font-size: 1.75rem; line-height: 1; }
+    .v-label {
+      font-family: var(--display);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .v-desc { font-size: 0.875rem; color: var(--text-2); }
+    .v-arrow {
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
+      color: var(--amber);
+      transition: transform 180ms var(--ease);
+    }
+    .v-card:hover .v-arrow { transform: translateX(4px); }
+
+    /* ── View: Form ── */
+    #view-form { padding-top: 2.5rem; }
+
+    .form-nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .btn-back {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-2);
+      font-family: var(--body);
+      font-size: 0.875rem;
+      padding: 0.4rem 0.875rem;
+      cursor: pointer;
+      transition: border-color 150ms, color 150ms;
+    }
+    .btn-back:hover { border-color: var(--text-2); color: var(--text); }
+    .form-brand {
+      font-family: var(--display);
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+    }
+    @media (max-width: 560px) { .form-card { padding: 1.25rem; } }
+
+    .field { margin-bottom: 1.125rem; }
+    .field:last-of-type { margin-bottom: 0; }
+    .name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 420px) { .name-row { grid-template-columns: 1fr; } }
+
+    label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-bottom: 0.375rem;
+    }
+    label .opt { font-weight: 400; opacity: 0.6; }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.625rem 0.875rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--body);
+      font-size: 0.9375rem;
+      outline: none;
+      transition: border-color 150ms;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input::placeholder, textarea::placeholder { color: var(--text-2); opacity: 0.5; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px var(--amber-dim);
+    }
+    input.invalid, select.invalid { border-color: #ef4444; }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237E8299' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.875rem center;
+      padding-right: 2.5rem;
+      cursor: pointer;
+    }
+    select option { background: var(--surface-2); }
+
+    textarea { height: 80px; resize: none; line-height: 1.55; }
+
+    /* Chips */
+    .chips-label { margin-bottom: 0.5rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; }
+    .chip label {
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      font-size: 0.8125rem;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 150ms;
+      margin: 0;
+      user-select: none;
+    }
+    .chip input:checked + label {
+      background: var(--amber-dim);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    /* Radio group */
+    .radio-group { display: flex; gap: 0.75rem; }
+    .radio-opt { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+    .radio-opt input[type="radio"] { accent-color: var(--amber); cursor: pointer; }
+    .radio-opt span { font-size: 0.9375rem; }
+
+    .email-note { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.4; opacity: 0.75; }
+    .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    .form-error { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #c0392b; color: #c0392b; font-size: 0.9rem; line-height: 1.4; }
+    .form-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.375rem 0;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.9375rem;
+      background: var(--amber);
+      color: #0C0D12;
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--body);
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 150ms, transform 120ms;
+    }
+    .btn-submit:hover { opacity: 0.88; }
+    .btn-submit:active { transform: scale(0.99); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── View: Result ── */
+    #view-result { padding-top: 3rem; }
+
+    .result-hero { text-align: center; margin-bottom: 2.5rem; }
+    .check-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.25rem;
+      font-size: 1.375rem;
+    }
+    .result-hero h2 {
+      font-family: var(--display);
+      font-size: clamp(1.75rem, 5vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 0.5rem;
+    }
+    .result-hero p { font-size: 1rem; color: var(--text-2); }
+
+    .result-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Timeline container (static HTML — scoped CSS works fine here) */
+    .timeline {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    /* Email mock container (static HTML — content inside is JS-injected, see is:global below) */
+    #email-mock {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: var(--radius);
+      overflow: hidden;
+      color: #111827;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+    }
+    #email-mock.visible { opacity: 1; transform: none; }
+
+    /* Result footer */
+    .result-footer {
+      margin-top: 2.5rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .result-footer p { font-size: 0.875rem; color: var(--text-2); }
+    .result-footer a {
+      font-size: 0.875rem;
+      color: var(--amber);
+      text-decoration: none;
+      border-bottom: 1px solid var(--amber-border);
+      transition: border-color 150ms;
+    }
+    .result-footer a:hover { border-color: var(--amber); }
+    .btn-reset {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-2);
+      font-family: var(--body);
+      font-size: 0.875rem;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      transition: border-color 150ms, color 150ms;
+    }
+    .btn-reset:hover { border-color: var(--text-2); color: var(--text); }
+
+    @media (prefers-reduced-motion: reduce) {
+      #email-mock { transition: none; }
+    }
+  </style>
+
+  <!-- Styles for JS-injected content must be global (no Astro scope attribute on innerHTML elements) -->
+  <style is:global>
+    /* ── Timeline items ── */
+    #timeline .tl-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.875rem;
+      padding-bottom: 1.375rem;
+      position: relative;
+      opacity: 0;
+      transform: translateX(-8px);
+      transition: opacity 320ms cubic-bezier(.16,1,.3,1), transform 320ms cubic-bezier(.16,1,.3,1);
+    }
+    #timeline .tl-item:last-child { padding-bottom: 0; }
+    #timeline .tl-item.visible { opacity: 1; transform: none; }
+    #timeline .tl-item:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 13px;
+      top: 30px;
+      bottom: 0;
+      width: 2px;
+      background: #252838;
+    }
+    #timeline .tl-dot {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: rgba(34,197,94,0.12);
+      border: 2px solid rgba(34,197,94,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: rgba(34,197,94,0.9);
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+    }
+    #timeline .tl-dot.pending {
+      background: rgba(245,166,35,0.12);
+      border-color: rgba(245,166,35,0.3);
+      color: #F5A623;
+      font-size: 0.875rem;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #timeline .tl-item { transition: none; }
+    }
+    #timeline .tl-title {
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #EEEEF2;
+      padding-top: 3px;
+    }
+    #timeline .tl-detail {
+      display: block;
+      font-size: 0.8125rem;
+      color: #7E8299;
+      margin-top: 0.25rem;
+    }
+    #timeline .tl-badge {
+      display: inline-block;
+      margin-top: 0.3rem;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border-radius: 99px;
+      padding: 0.15rem 0.55rem;
+    }
+    #timeline .tl-badge-red  { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    #timeline .tl-badge-amber { background: rgba(245,166,35,0.12); color: #F5A623; border: 1px solid rgba(245,166,35,0.3); }
+
+    /* ── Email mock content ── */
+    #email-mock .em-chrome {
+      background: #f3f4f6;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 0.875rem 1.25rem;
+    }
+    #email-mock .em-meta-row {
+      display: flex;
+      gap: 0.75rem;
+      font-size: 0.8125rem;
+      padding: 0.2rem 0;
+      color: #374151;
+      align-items: baseline;
+    }
+    #email-mock .em-meta-key {
+      color: #9ca3af;
+      font-weight: 600;
+      min-width: 3.75rem;
+      flex-shrink: 0;
+    }
+    #email-mock .em-meta-val {
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    #email-mock .em-subject-row {
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #e5e7eb;
+      align-items: flex-start;
+    }
+    #email-mock .em-subject-row .em-meta-key { font-size: 0.875rem; }
+    #email-mock .em-subject-row .em-meta-val {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: #111827;
+      overflow-wrap: anywhere;
+    }
+    #email-mock .em-body { padding: 1.25rem; background: #ffffff; }
+    #email-mock .em-lead-block {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+    }
+    #email-mock .em-block-title {
+      display: block;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    #email-mock .em-details { width: 100%; border-collapse: collapse; font-size: 0.8125rem; color: #374151; }
+    #email-mock .em-details td { padding-top: 0.4rem; padding-bottom: 0.4rem; vertical-align: top; }
+    #email-mock .em-label { color: #9ca3af; padding-right: 1.75rem; white-space: nowrap; width: 1%; }
+    #email-mock .em-ai-block {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-left: 3px solid #22c55e;
+      border-radius: 8px;
+      padding: 0.875rem;
+      margin-bottom: 1rem;
+    }
+    #email-mock .em-ai-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+    #email-mock .em-ai-title {
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #16a34a;
+    }
+    #email-mock .em-priority {
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: 99px;
+      padding: 0.15rem 0.55rem;
+    }
+    #email-mock .priority-high, #email-mock .priority-emergency {
+      background: #fef2f2; color: #ef4444; border: 1px solid #fecaca;
+    }
+    #email-mock .priority-medium {
+      background: #fffbeb; color: #d97706; border: 1px solid #fde68a;
+    }
+    #email-mock .em-ai-text { font-size: 0.875rem; color: #374151; line-height: 1.55; margin: 0; }
+    #email-mock .em-draft-block {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 0.875rem;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    #email-mock .em-draft-text {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8125rem;
+      color: #374151;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      line-height: 1.7;
+      margin: 0;
+    }
+    #email-mock .em-send-btn {
+      width: 100%;
+      padding: 0.75rem;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: not-allowed;
+      opacity: 0.55;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+    #email-mock .em-send-note { font-size: 0.75rem; font-weight: 400; opacity: 0.85; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="https://bustamam.tech/automation/" class="nav-logo">Bustamam <span>Technology</span></a>
+  <div class="live-pill">
+    <span class="live-dot"></span>
+    Interactive demo
+  </div>
+</nav>
+
+<main>
+
+  <!-- ── View 1: Pick vertical ── -->
+  <div id="view-pick">
+    <div class="pick-hero">
+      <span class="pick-eyebrow">Automation demo</span>
+      <h1>This is what your clients experience.</h1>
+      <p>Pick your business type. Fill it out as a new client would. See what would land in the owner's inbox.</p>
+    </div>
+    <div class="vertical-grid">
+      <button class="v-card" data-vertical="wellness">
+        <span class="v-icon">🌿</span>
+        <span class="v-label">Wellness / Coaching</span>
+        <span class="v-desc">Coaches, therapists &amp; practitioners</span>
+        <span class="v-arrow">Try this one →</span>
+      </button>
+      <button class="v-card" data-vertical="electrical">
+        <span class="v-icon">⚡</span>
+        <span class="v-label">Electrical Contractor</span>
+        <span class="v-desc">Home &amp; commercial electrical services</span>
+        <span class="v-arrow">Try this one →</span>
+      </button>
+      <button class="v-card" data-vertical="dental">
+        <span class="v-icon">🦷</span>
+        <span class="v-label">Dental Practice</span>
+        <span class="v-desc">General &amp; cosmetic dentistry</span>
+        <span class="v-arrow">Try this one →</span>
+      </button>
+      <button class="v-card" data-vertical="coffee">
+        <span class="v-icon">☕</span>
+        <span class="v-label">Coffee / Retail</span>
+        <span class="v-desc">Small-batch roasters &amp; specialty shops</span>
+        <span class="v-arrow">Try this one →</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── View 2: Intake form ── -->
+  <div id="view-form" hidden>
+    <div class="form-nav">
+      <button class="btn-back" id="btn-back">← Change</button>
+      <span class="form-brand" id="form-brand"></span>
+    </div>
+
+    <div class="form-card">
+      <form id="intake-form" method="post" novalidate>
+
+        <!-- Wellness fields -->
+        <div class="fields" data-v="wellness">
+          <div class="name-row">
+            <div class="field">
+              <label for="w-first">First name</label>
+              <input id="w-first" name="first_name" type="text" placeholder="Sarah" autocomplete="given-name" />
+            </div>
+            <div class="field">
+              <label for="w-last">Last name</label>
+              <input id="w-last" name="last_name" type="text" placeholder="Rivera" autocomplete="family-name" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="w-email">Email address</label>
+            <input id="w-email" name="email" type="email" placeholder="sarah@example.com" autocomplete="email" />
+            <p class="email-note">A real automated email goes to this address, so use your own. The owner reads what you submit.</p>
+          </div>
+          <div class="field">
+            <label for="w-biz">What kind of work do you do?</label>
+            <select id="w-biz" name="business_type">
+              <option value="">Select...</option>
+              <option>Life coach</option>
+              <option>Health &amp; wellness coach</option>
+              <option>Business coach</option>
+              <option>Therapist / counselor</option>
+              <option>EFT practitioner</option>
+              <option>Creative / artist</option>
+              <option>Other healer or practitioner</option>
+            </select>
+          </div>
+          <hr class="form-divider" />
+          <div class="field">
+            <p class="label chips-label">What's taking up too much of your time? <span class="opt">(pick any)</span></p>
+            <div class="chips">
+              <span class="chip"><input type="checkbox" id="w-p1" name="pain_points" value="Too much admin"><label for="w-p1">Too much admin</label></span>
+              <span class="chip"><input type="checkbox" id="w-p2" name="pain_points" value="Following up with leads"><label for="w-p2">Following up with leads</label></span>
+              <span class="chip"><input type="checkbox" id="w-p3" name="pain_points" value="Scheduling chaos"><label for="w-p3">Scheduling chaos</label></span>
+              <span class="chip"><input type="checkbox" id="w-p4" name="pain_points" value="Sending invoices"><label for="w-p4">Sending invoices</label></span>
+              <span class="chip"><input type="checkbox" id="w-p5" name="pain_points" value="Onboarding new clients"><label for="w-p5">Onboarding new clients</label></span>
+              <span class="chip"><input type="checkbox" id="w-p6" name="pain_points" value="Staying consistent on social"><label for="w-p6">Social media consistency</label></span>
+            </div>
+          </div>
+          <div class="field" style="margin-top:1rem">
+            <label for="w-notes">Anything else? <span class="opt">(optional)</span></label>
+            <textarea id="w-notes" name="notes" placeholder="e.g. I use Calendly and HoneyBook, looking to grow my 1-on-1 practice..."></textarea>
+          </div>
+        </div>
+
+        <!-- Electrical fields -->
+        <div class="fields" data-v="electrical" hidden>
+          <div class="name-row">
+            <div class="field">
+              <label for="e-first">First name</label>
+              <input id="e-first" name="first_name" type="text" placeholder="Marcus" autocomplete="given-name" />
+            </div>
+            <div class="field">
+              <label for="e-last">Last name</label>
+              <input id="e-last" name="last_name" type="text" placeholder="Torres" autocomplete="family-name" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="e-email">Email address</label>
+            <input id="e-email" name="email" type="email" placeholder="marcus@example.com" autocomplete="email" />
+            <p class="email-note">A real automated email goes to this address, so use your own. The owner reads what you submit.</p>
+          </div>
+          <div class="field">
+            <label for="e-phone">Phone number</label>
+            <input id="e-phone" name="phone" type="tel" placeholder="(916) 555-0100" autocomplete="tel" />
+          </div>
+          <div class="field">
+            <label for="e-service">What do you need?</label>
+            <select id="e-service" name="service">
+              <option value="">Select a service...</option>
+              <option>Panel upgrade (200-amp)</option>
+              <option>EV charger installation</option>
+              <option>Wiring &amp; repair</option>
+              <option>Lighting &amp; smart home</option>
+              <option>Solar &amp; battery backup</option>
+              <option>Emergency service</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="e-urgency">How soon do you need it?</label>
+            <select id="e-urgency" name="urgency">
+              <option value="">Select...</option>
+              <option value="normal">Within a week — no rush</option>
+              <option value="soon">This week</option>
+              <option value="emergency">Today — it's urgent</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dental fields -->
+        <div class="fields" data-v="dental" hidden>
+          <div class="name-row">
+            <div class="field">
+              <label for="d-first">First name</label>
+              <input id="d-first" name="first_name" type="text" placeholder="Elena" autocomplete="given-name" />
+            </div>
+            <div class="field">
+              <label for="d-last">Last name</label>
+              <input id="d-last" name="last_name" type="text" placeholder="Ruiz" autocomplete="family-name" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="d-email">Email address</label>
+            <input id="d-email" name="email" type="email" placeholder="elena@example.com" autocomplete="email" />
+            <p class="email-note">A real automated email goes to this address, so use your own. The owner reads what you submit.</p>
+          </div>
+          <div class="field">
+            <label for="d-phone">Phone number</label>
+            <input id="d-phone" name="phone" type="tel" placeholder="(916) 555-0200" autocomplete="tel" />
+          </div>
+          <div class="field">
+            <label for="d-service">What brings you in?</label>
+            <select id="d-service" name="service">
+              <option value="">Select a service...</option>
+              <option>Cleaning &amp; exam</option>
+              <option>Cosmetic &amp; whitening</option>
+              <option>Invisalign</option>
+              <option>Crown or implant</option>
+              <option>Emergency care</option>
+              <option>Kids' dentistry</option>
+            </select>
+          </div>
+          <div class="field">
+            <p class="label" style="margin-bottom:0.5rem">New patient?</p>
+            <div class="radio-group">
+              <label class="radio-opt"><input type="radio" name="new_patient" value="yes" /> <span>Yes, first visit</span></label>
+              <label class="radio-opt"><input type="radio" name="new_patient" value="no" /> <span>No, I've been here before</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coffee fields -->
+        <div class="fields" data-v="coffee" hidden>
+          <div class="field">
+            <label for="c-first">First name</label>
+            <input id="c-first" name="first_name" type="text" placeholder="Jordan" autocomplete="given-name" />
+          </div>
+          <div class="field">
+            <label for="c-email">Email address</label>
+            <input id="c-email" name="email" type="email" placeholder="jordan@example.com" autocomplete="email" />
+            <p class="email-note">A real automated email goes to this address, so use your own. The owner reads what you submit.</p>
+          </div>
+          <div class="field">
+            <label for="c-brew">How do you brew at home?</label>
+            <select id="c-brew" name="brew_method">
+              <option value="">Select...</option>
+              <option>Pour-over</option>
+              <option>Espresso</option>
+              <option>French press</option>
+              <option>Drip / automatic</option>
+              <option>AeroPress</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-roast">What do you usually reach for?</label>
+            <select id="c-roast" name="roast_pref">
+              <option value="">Select...</option>
+              <option value="light">Light — bright, fruity, floral</option>
+              <option value="medium">Medium — balanced, caramel, nutty</option>
+              <option value="dark">Dark — bold, chocolaty, rich</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-note">Anything else? <span class="opt">(optional)</span></label>
+            <textarea id="c-note" name="notes" placeholder="e.g. Looking for a subscription, love Ethiopian naturals..."></textarea>
+          </div>
+        </div>
+
+        <div class="hp" aria-hidden="true"><label for="hp-website">Website</label><input id="hp-website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn-submit" id="btn-submit">
+          <span id="btn-submit-text">Submit</span>
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ── View 3: Result ── -->
+  <div id="view-result" hidden>
+    <div class="result-hero">
+      <div class="check-circle">✓</div>
+      <h2>Your submission went through.</h2>
+      <p>Your submission reached the real workflow. It is emailing the owner a summary written by an AI model, and sending a confirmation note to the address you typed. Both should arrive shortly. Below is an example of what the owner's summary looks like.</p>
+    </div>
+
+    <div class="result-body">
+      <div id="timeline" class="timeline"></div>
+      <div id="email-mock"></div>
+    </div>
+
+    <div class="result-footer">
+      <p>The two emails are real, but they are still being prepared and sent. The summary, priority and draft reply shown on this screen are an example this page built from what you typed; the owner's email carries its own, written by an AI model, which you are not watching. The &ldquo;Send this reply&rdquo; button is a mock and sends nothing.</p>
+      <a href="https://bustamam.tech/automation/">Want this for your business →</a>
+      <button class="btn-reset" id="btn-reset">Try another vertical</button>
+    </div>
+  </div>
+
+</main>
+
+<script is:inline>
+  const VERTICALS = {
+    wellness:   { brand: 'Quillbrook Wellness',  submit: 'Send my intro' },
+    electrical: { brand: 'Zappa Electric',        submit: 'Request a quote' },
+    dental:     { brand: 'Brightwater Dental',    submit: 'Book my visit' },
+    coffee:     { brand: 'Ember & Oak',           submit: 'Get in touch' },
+  };
+
+  let activeVertical = null;
+  let activeSim      = null;
+
+  // ── State transitions ──────────────────────────────────────────────────
+
+  function showPicker() {
+    document.getElementById('view-result').hidden = true;
+    document.getElementById('view-form').hidden   = true;
+    document.getElementById('view-pick').hidden   = false;
+    document.getElementById('intake-form').reset();
+    activeVertical = null;
+    activeSim      = null;
+    history.pushState({ view: 'pick' }, '', location.pathname);
+  }
+
+  function showForm(vertical, { replace = false } = {}) {
+    activeVertical = vertical;
+    const cfg = VERTICALS[vertical];
+    const method = replace ? 'replaceState' : 'pushState';
+    history[method]({ view: 'form', vertical }, '', `?v=${vertical}`);
+
+    document.getElementById('form-brand').textContent         = cfg.brand;
+    document.getElementById('btn-submit-text').textContent    = cfg.submit;
+    document.getElementById('btn-submit').disabled            = false;
+    document.getElementById('form-error').hidden              = true;
+
+    document.querySelectorAll('.fields').forEach(el => {
+      el.hidden = el.dataset.v !== vertical;
+    });
+
+    document.getElementById('view-pick').hidden   = true;
+    document.getElementById('view-form').hidden   = false;
+    document.getElementById('view-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function showResult(vertical, data) {
+    activeSim = buildSim(vertical, data);
+
+    document.getElementById('view-form').hidden   = true;
+    document.getElementById('view-result').hidden = false;
+    document.getElementById('view-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    renderTimeline(activeSim);
+    renderEmailMock(vertical, data, activeSim);
+  }
+
+  // ── Form helpers ───────────────────────────────────────────────────────
+
+  function getFormData() {
+    const fields = document.querySelector(`.fields[data-v="${activeVertical}"]`);
+    const data = {};
+    fields.querySelectorAll('input, select, textarea').forEach(el => {
+      if (!el.name) return;
+      if (el.type === 'checkbox') {
+        if (el.checked) { data[el.name] = data[el.name] || []; data[el.name].push(el.value); }
+      } else if (el.type === 'radio') {
+        if (el.checked) data[el.name] = el.value;
+      } else {
+        data[el.name] = el.value.trim();
+      }
+    });
+    return data;
+  }
+
+  const REQUIRED = {
+    wellness:   ['first_name', 'last_name', 'email', 'business_type'],
+    electrical: ['first_name', 'last_name', 'email', 'phone', 'service'],
+    dental:     ['first_name', 'last_name', 'email', 'phone', 'service'],
+    coffee:     ['first_name', 'email'],
+  };
+
+  function validate(data) {
+    const fields = document.querySelector(`.fields[data-v="${activeVertical}"]`);
+    fields.querySelectorAll('input, select').forEach(el => el.classList.remove('invalid'));
+    let ok = true;
+    for (const name of REQUIRED[activeVertical]) {
+      const val = Array.isArray(data[name]) ? data[name].length > 0 : !!data[name];
+      if (!val) {
+        const el = fields.querySelector(`[name="${name}"]`);
+        if (el) el.classList.add('invalid');
+        ok = false;
+      }
+    }
+    return ok;
+  }
+
+  // ── Simulation builder ─────────────────────────────────────────────────
+
+  function buildSim(v, d) {
+    const name     = d.first_name || 'the lead';
+    const lastName = d.last_name  || '';
+    const full     = lastName ? `${name} ${lastName}` : name;
+    const time     = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    let priority, summary, draft, next;
+
+    if (v === 'wellness') {
+      const count = (d.pain_points || []).length;
+      priority = count >= 3 ? 'High' : 'Medium';
+      const biz  = d.business_type || 'practitioner';
+      const pain = (d.pain_points  || []).join(', ') || 'general admin';
+      summary = `New ${biz} seeking help with ${pain}. ${priority === 'High' ? 'Strong fit — respond today.' : 'Follow up within 24 hours.'}`;
+      draft   = `Hi ${name},\n\nThanks for reaching out! I love connecting with ${biz}s who are ready to stop spending their best hours on admin.\n\nBased on what you shared, it sounds like ${pain} is taking up more space than it should. That's exactly what I help with — let me show you.\n\nI'll be in touch within 24 hours to set up a quick discovery call.\n\nLooking forward to it,\nRasheed`;
+      next    = 'Follow-up reminder would be queued for tomorrow 9am';
+
+    } else if (v === 'electrical') {
+      const svc = d.service  || 'electrical work';
+      const urg = d.urgency  || 'normal';
+      priority = urg === 'emergency' ? 'Emergency' : urg === 'soon' ? 'High' : 'Medium';
+      summary  = `New lead for ${svc}. ${priority === 'Emergency' ? 'EMERGENCY — call within 1 hour.' : `Urgency: ${urg}.`}`;
+      draft    = `Hi ${name},\n\nThanks for contacting Zappa Electric! We received your request for ${svc}.\n\n${urg === 'emergency' ? "I see you need emergency service — we're on it. Expect a call within the hour." : "We'll follow up shortly to get you on the schedule."} We give you a flat-rate quote before any work begins.\n\nTalk soon,\nZappa Electric`;
+      next     = urg === 'emergency' ? '🚨 SMS alert would go out: respond within 1 hour' : 'Follow-up reminder would be queued for tomorrow';
+
+    } else if (v === 'dental') {
+      const svc   = d.service     || 'dental care';
+      const isNew = d.new_patient === 'yes';
+      priority = isNew ? 'High' : 'Medium';
+      summary  = `${isNew ? 'New patient' : 'Returning patient'} inquiry for ${svc}. ${isNew ? 'Prioritize — first-time patient.' : 'Standard follow-up.'}`;
+      draft    = `Hi ${name},\n\nThank you for reaching out to Brightwater Dental!${isNew ? ' We love welcoming new patients.' : ''} We'd be happy to help with your ${svc} needs.\n\nWe'll be in touch shortly to find a time that works for you. We keep same-day slots available for urgent needs.\n\nSee you soon,\nBrightwater Dental`;
+      next     = 'Booking link email would be queued for tomorrow 9am';
+
+    } else {
+      const brew  = d.brew_method || 'brewing';
+      const roast = d.roast_pref  || 'medium';
+      priority = 'Medium';
+      const rec = roast === 'light' ? 'First Light Ethiopian' : roast === 'dark' ? 'Ember Dark Sumatran' : 'Morning Oak Colombian';
+      summary  = `New customer interested in ${roast} roasts, brews via ${brew.toLowerCase()}. Good fit for subscription.`;
+      draft    = `Hi ${name},\n\nThanks for reaching out to Ember & Oak! We love connecting with fellow ${brew.toLowerCase()} fans.\n\nBased on your preferences, I think you'd love our ${rec}. I'll put together a personalized sample recommendation for you.\n\nRoasting something special,\nEmber & Oak`;
+      next     = 'Product recommendation email would be queued';
+    }
+
+    return { name, full, time, priority, summary, draft, next };
+  }
+
+  // ── Render timeline ────────────────────────────────────────────────────
+
+  function renderTimeline(sim) {
+    const isUrgent = sim.priority === 'Emergency' || sim.priority === 'High';
+    const priorityBadge = `<span class="tl-badge ${isUrgent ? 'tl-badge-red' : 'tl-badge-amber'}">${sim.priority} priority</span>`;
+
+    const items = [
+      { icon: '✓', title: 'Submission received by the workflow', detail: sim.time, pending: false },
+      { icon: '✓', title: 'AI summary (example shown here)',    badge: priorityBadge,                    pending: false },
+      { icon: '⏳', title: 'Owner email in progress', detail: 'A real email with an AI summary is being sent to the owner', pending: true },
+      { icon: '⏳', title: 'Confirmation note in progress', detail: 'Being sent to the address you typed', pending: true },
+      { icon: '⏳', title: sim.next + ' (example, not scheduled)',                  detail: '',                               pending: true  },
+    ];
+
+    const tl = document.getElementById('timeline');
+    tl.innerHTML = items.map((item, i) => `
+      <div class="tl-item" data-i="${i}">
+        <div class="tl-dot${item.pending ? ' pending' : ''}">${item.icon}</div>
+        <div>
+          <span class="tl-title">${item.title}</span>
+          ${item.detail ? `<span class="tl-detail">${item.detail}</span>` : ''}
+          ${item.badge  ? item.badge : ''}
+        </div>
+      </div>
+    `).join('');
+
+    const delays = [0, 500, 950, 1400, 1900];
+    tl.querySelectorAll('.tl-item').forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), delays[i]);
+    });
+  }
+
+  // ── Render email mock ──────────────────────────────────────────────────
+
+  function renderEmailMock(v, d, sim) {
+    const subjects = {
+      wellness:   `New lead: ${sim.full} — ${d.business_type || 'Wellness'}`,
+      electrical: `New lead: ${sim.full} — ${d.service || 'Service request'}`,
+      dental:     `New lead: ${sim.full} — ${d.service || 'Dental inquiry'}`,
+      coffee:     `New inquiry: ${sim.full}`,
+    };
+
+    const rows = [];
+    if (sim.full)              rows.push(`<tr><td class="em-label">Name</td><td>${sim.full}</td></tr>`);
+    if (d.email)               rows.push(`<tr><td class="em-label">Email</td><td>${d.email}</td></tr>`);
+    if (d.phone)               rows.push(`<tr><td class="em-label">Phone</td><td>${d.phone}</td></tr>`);
+    if (d.business_type)       rows.push(`<tr><td class="em-label">Type</td><td>${d.business_type}</td></tr>`);
+    if (d.service)             rows.push(`<tr><td class="em-label">Service</td><td>${d.service}</td></tr>`);
+    if (d.urgency)             rows.push(`<tr><td class="em-label">Urgency</td><td>${d.urgency}</td></tr>`);
+    if (d.pain_points?.length) rows.push(`<tr><td class="em-label">Interests</td><td>${d.pain_points.join(', ')}</td></tr>`);
+    if (d.new_patient)         rows.push(`<tr><td class="em-label">Patient</td><td>${d.new_patient === 'yes' ? 'New' : 'Returning'}</td></tr>`);
+    if (d.brew_method)         rows.push(`<tr><td class="em-label">Brew</td><td>${d.brew_method}</td></tr>`);
+    if (d.roast_pref)          rows.push(`<tr><td class="em-label">Roast</td><td>${d.roast_pref}</td></tr>`);
+
+    const mock = document.getElementById('email-mock');
+    mock.innerHTML = `
+      <div class="em-chrome">
+        <div class="em-meta-row"><span class="em-meta-key">From</span><span class="em-meta-val">notify@bustamam.tech</span></div>
+        <div class="em-meta-row"><span class="em-meta-key">To</span><span class="em-meta-val">rasheed@bustamam.tech</span></div>
+        <div class="em-meta-row em-subject-row"><span class="em-meta-key">Subject</span><span class="em-meta-val">${subjects[v]}</span></div>
+      </div>
+      <div class="em-body">
+        <div class="em-lead-block">
+          <div class="em-block-title">Lead Details</div>
+          <table class="em-details">${rows.join('')}</table>
+        </div>
+        <div class="em-ai-block">
+          <div class="em-ai-header">
+            <span class="em-ai-title">AI Summary</span>
+            <span class="em-priority priority-${sim.priority.toLowerCase()}">${sim.priority} priority</span>
+          </div>
+          <p class="em-ai-text">${sim.summary}</p>
+        </div>
+        <div class="em-draft-block">
+          <div class="em-block-title">Draft Reply</div>
+          <pre class="em-draft-text">${sim.draft}</pre>
+        </div>
+        <button class="em-send-btn" disabled>✉&nbsp; Send this reply&nbsp;<span class="em-send-note">(demo only)</span></button>
+      </div>
+    `;
+    mock.hidden = false;
+
+    setTimeout(() => mock.classList.add('visible'), 2300);
+  }
+
+  // ── Event listeners ────────────────────────────────────────────────────
+
+  document.querySelectorAll('.v-card').forEach(card => {
+    card.addEventListener('click', () => showForm(card.dataset.vertical));
+  });
+
+  document.getElementById('btn-back').addEventListener('click', showPicker);
+  document.getElementById('btn-reset').addEventListener('click', showPicker);
+
+  document.getElementById('intake-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const data = getFormData();
+    if (!validate(data)) return;
+
+    const btn   = document.getElementById('btn-submit');
+    const errEl = document.getElementById('form-error');
+    errEl.hidden = true;
+    btn.disabled = true;
+    document.getElementById('btn-submit-text').textContent = 'Sending…';
+
+    const sim = buildSim(activeVertical, data);
+    const lines = [];
+    for (const [k, val] of Object.entries(data)) {
+      if (k === 'first_name' || k === 'last_name' || k === 'email') continue;
+      const v = Array.isArray(val) ? val.join(', ') : val;
+      if (v) lines.push(`${k.replace(/_/g, ' ')}: ${v}`);
+    }
+    const message = (lines.join('\n') || 'Demo submission with no extra details.').slice(0, 2000);
+
+    let ok = false;
+    let status = 0;
+    try {
+      const res = await fetch('/api/ai-quiz/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: sim.full.slice(0, 120),
+          email: data.email,
+          message,
+          vertical: activeVertical,
+          website: document.getElementById('hp-website').value,
+        }),
+      });
+      status = res.status;
+      const payload = await res.json().catch(() => null);
+      ok = res.status === 200 && !!payload && payload.ok === true;
+    } catch {
+      ok = false;
+    }
+
+    btn.disabled = false;
+    document.getElementById('btn-submit-text').textContent = VERTICALS[activeVertical].submit;
+    if (!ok) {
+      errEl.textContent = status === 429
+        ? 'Too many demo submissions from your connection just now. Nothing was sent. Please try again in a little while. What you typed is still here.'
+        : status === 400
+          ? 'The demo could not accept those details. Nothing was sent. Please check your email address and the other fields. What you typed is still here.'
+          : 'Something went wrong on our side. Nothing was sent and no email went out. Please try again in a moment. What you typed is still here.';
+      errEl.hidden = false;
+      return;
+    }
+
+    showResult(activeVertical, data);
+  });
+
+  // ── URL param routing ──────────────────────────────────────────────────
+
+  // On load: if ?v=electrical (etc.) is present, skip picker and go straight to the form
+  const initialVertical = new URLSearchParams(location.search).get('v');
+  if (initialVertical && VERTICALS[initialVertical]) {
+    showForm(initialVertical, { replace: true });
+  }
+
+  // Back/forward button support
+  window.addEventListener('popstate', e => {
+    const state = e.state;
+    if (!state || state.view === 'pick') {
+      // Navigated back to picker
+      document.getElementById('view-result').hidden = true;
+      document.getElementById('view-form').hidden   = true;
+      document.getElementById('view-pick').hidden   = false;
+      document.getElementById('intake-form').reset();
+      activeVertical = null;
+      activeSim      = null;
+    } else if (state.view === 'form' && state.vertical) {
+      // Navigated back to a specific vertical form
+      document.getElementById('view-result').hidden = true;
+      activeVertical = state.vertical;
+      const cfg = VERTICALS[state.vertical];
+      document.getElementById('form-brand').textContent      = cfg.brand;
+      document.getElementById('btn-submit-text').textContent = cfg.submit;
+      document.getElementById('btn-submit').disabled         = false;
+      document.querySelectorAll('.fields').forEach(el => {
+        el.hidden = el.dataset.v !== state.vertical;
+      });
+      document.getElementById('view-form').hidden = false;
+      document.getElementById('view-pick').hidden = true;
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,7 +1,7 @@
 import { parseSubmission, type Row } from './validate';
 import { parseIntake, type IntakeRow } from './intake';
 import { parseWaitlist, type WaitlistRow } from './waitlist';
-import { parseDemo, parseInquiry, secretsMatch, type InquiryPayload } from './inquiry';
+import { parseDemo, parseInquiry, type InquiryPayload } from './inquiry';
 import { createRateLimiter } from './rateLimit';
 import { paymentFromEvent, verifyStripeSignature, type Payment } from './stripe';
 
@@ -16,7 +16,7 @@ export const TRACKS_PATH = `${PATH}/tracks`;
 export const STRIPE_PATH = `${PATH}/stripe-webhook`;
 /** The automation inquiry form: validated here, forwarded to n8n. Same Caddy route. */
 export const INQUIRY_PATH = `${PATH}/inquiry`;
-/** The ai-demo's Worker posts here, server to server, behind a shared secret. Same Caddy route. */
+/** The ai-demo page (ai-demo.bustamam.tech) posts here from the browser. Its own limiter. */
 export const DEMO_PATH = `${PATH}/demo`;
 /** Redirects to a WhatsApp chat, so the number lives in the server's env, not the site's HTML or JS. */
 export const WHATSAPP_PATH = `${PATH}/whatsapp`;
@@ -59,8 +59,6 @@ export interface Deps {
    * path answers 503 (it never reports success when nothing was forwarded).
    */
   forwardInquiry?: (payload: InquiryPayload) => Promise<void>;
-  /** Shared secret for the demo route (header x-demo-secret). Unset = that path answers 503. */
-  demoSecret?: string;
   /** Demo posts per visitor IP per window, on a limiter of their own. */
   demoLimit?: number;
   /** Digits only, e.g. 15551234567. Without a valid one, the WhatsApp path is a 404. */
@@ -157,12 +155,7 @@ export function createHandler(deps: Deps) {
     if (url.pathname !== PATH && url.pathname !== INQUIRY_PATH && url.pathname !== DEMO_PATH && !form) return json(404, { ok: false, error: 'not found' });
     if (req.method !== 'POST') return json(405, { ok: false, error: 'method not allowed' });
 
-    // The demo's gate comes first, so a refused request uses up nobody's limit.
     const isDemo = url.pathname === DEMO_PATH;
-    if (isDemo) {
-      if (!deps.demoSecret) return json(503, { ok: false, error: 'not available' });
-      if (!secretsMatch(req.headers.get('x-demo-secret'), deps.demoSecret)) return json(403, { ok: false, error: 'forbidden' });
-    }
 
     // The site's own fetch() always sends JSON. A page on another site can only make a
     // visitor's browser send text/plain, urlencoded or multipart without a preflight,
@@ -170,9 +163,9 @@ export function createHandler(deps: Deps) {
     // post costs the visitor none of their submissions.
     if (!isJson(req.headers.get('content-type'))) return json(415, { ok: false, error: 'expected application/json' });
 
-    // One limiter for every form. Caddy sets X-Real-IP from Cf-Connecting-Ip (see docs/ai-quiz-setup.md).
-    // The demo is keyed on the visitor's IP as the Worker saw it, on its own limiter.
-    const ip = isDemo ? (req.headers.get('x-demo-client-ip') ?? 'unknown') : (req.headers.get('x-real-ip') ?? 'unknown');
+    // One limiter for every site form, and one for the demo. Caddy sets X-Real-IP from
+    // Cf-Connecting-Ip (see docs/ai-quiz-setup.md).
+    const ip = req.headers.get('x-real-ip') ?? 'unknown';
     if (!(isDemo ? allowDemo : allow)(ip)) return json(429, { ok: false, error: 'too many submissions, try again later' });
 
     const declared = Number(req.headers.get('content-length') ?? 0);

@@ -49,11 +49,11 @@ Tests: `bun test services/ai-quiz-intake` (runs in CI).
 ## Automation inquiry and demo forwarding
 
 `POST /api/ai-quiz/inquiry` (the `/automation/` form) and `POST /api/ai-quiz/demo`
-(the ai-demo's Worker, behind `x-demo-secret`) store nothing here. They validate,
-go through the same guards as the other forms, and forward to the self-hosted n8n
-intake webhook at `N8N_INTAKE_URL`. Without that variable both answer 503. The
-demo route also needs `DEMO_FORWARD_SECRET`, and counts its limit per
-`x-demo-client-ip` on a limiter of its own. The full contract, the owner steps
+(the ai-demo page at `ai-demo.bustamam.tech`, `src/pages/ai-demo/`) store nothing
+here. They validate, go through the same guards as the other forms, and forward to
+the self-hosted n8n intake webhook at `N8N_INTAKE_URL`. Without that variable both
+answer 503. The demo route counts its limit per `X-Real-IP` on a limiter of its
+own. The full contract, the owner steps
 and the n8n side are in [n8n-intake-setup.md](n8n-intake-setup.md), "Rate
 limiting".
 
@@ -419,9 +419,6 @@ SQL
       # Optional: /api/ai-quiz/inquiry (the /automation/ form) forwards valid posts here, over
       # the docker network. Unset = that path answers 503 "not available".
       N8N_INTAKE_URL: http://n8n-intake:5678/webhook/intake
-      # Optional: shared secret for /api/ai-quiz/demo (the ai-demo's Worker). Unset = 503.
-      # Generate with `openssl rand -hex 32`; the Worker gets the same value as a secret.
-      DEMO_FORWARD_SECRET: ${DEMO_FORWARD_SECRET}
     depends_on:
       postgres:
         condition: service_healthy

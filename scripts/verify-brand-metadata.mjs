@@ -36,6 +36,9 @@ const meta = (page, attr, name) => {
 };
 
 const APEX = 'https://bustamam.tech/';
+// Pages built here but served on a host of their own (nginx.conf). Their
+// canonical and og:url must be exactly that host; images still come from the apex.
+const OWN_HOST = { 'ai-demo/index.html': 'https://ai-demo.bustamam.tech/' };
 const pages = walk(dist).filter((f) => f.endsWith('.html'));
 const imageCache = new Map();
 let checked = 0;
@@ -57,7 +60,9 @@ for (const file of pages) {
   for (const [label, value] of [['canonical', canonical], ['og:url', ogUrl]]) {
     if (!value) fail(`${rel}: missing ${label}`);
     else if (value.includes('blog.bustamam.tech')) fail(`${rel}: ${label} contains blog.bustamam.tech (${value})`);
-    else if (!value.startsWith(APEX)) fail(`${rel}: ${label} is not an apex URL (${value})`);
+    else if (OWN_HOST[rel] ? value !== OWN_HOST[rel] : !value.startsWith(APEX)) {
+      fail(`${rel}: ${label} is not ${OWN_HOST[rel] ?? 'an apex URL'} (${value})`);
+    }
   }
 
   for (const prop of ['og:image', 'twitter:image']) {
