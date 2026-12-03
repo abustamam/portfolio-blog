@@ -1,0 +1,20 @@
+// Uptime monitor for the bustamam.tech intake copy (README.md here).
+// Deploy: npx wrangler@4 deploy -c services/intake-heartbeat/wrangler.jsonc
+// Secrets (wrangler secret put ... -c this file): PING_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID.
+{
+  "name": "intake-heartbeat",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // Hourly; the Worker decides in the business's time zone whether a ping is overdue.
+  "triggers": { "crons": ["5 * * * *"] },
+  "kv_namespaces": [{ "binding": "STATE", "id": "3b8a42ce3c144e77933bc07f21b88c50" }],
+  "vars": {
+    "LABEL": "bustamam.tech intake",
+    "TIME_ZONE": "America/Los_Angeles",
+    "EXPECT_HOUR": "8",
+    "GRACE_HOURS": "1",
+    "MAX_FAILS_PER_HOUR": "10"
+  },
+  "observability": { "enabled": true }
+}

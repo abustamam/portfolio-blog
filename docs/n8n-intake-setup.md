@@ -395,7 +395,8 @@ The live server predates the template. To bring it up to date, in this order:
    `intake_purge()` and its note claim uses `intake_note_sent`.
 2. Add to `/srv/n8n-intake.env`: `INTAKE_RETENTION_DAYS=90`,
    `INTAKE_CUSTOMER_NOTE=on`, `INTAKE_BOUNCE_TOKEN=$(openssl rand -hex 24)`,
-   and `INTAKE_HEARTBEAT_URL` once the monitor check exists.
+   and `INTAKE_HEARTBEAT_URL` once the monitor check exists. (Done
+   2026-12-03: all four are set, the heartbeat pointing at `services/intake-heartbeat`.)
 3. Caddy (abustamam/hetzner-deploy): the `bustamam.tech` block gets the
    bounce route, and the approval route's body limit goes from 4 KB to 32 KB,
    as in `Caddyfile.n8n`.
@@ -519,8 +520,10 @@ Resend's documented `email.bounced`; ASSUMED until one arrives).
 ## Monitoring
 
 Set `INTAKE_HEARTBEAT_URL` to a check on an uptime monitor that takes a ping
-URL and a `/fail` suffix (healthchecks.io works this way; MEASURED from its
-docs on 2026-12-03 for the URL shape only). Schedule the check as a cron of
+URL and a `/fail` suffix. bustamam.tech uses `services/intake-heartbeat`, a
+Cloudflare Worker that alerts on Telegram (deployed and measured 2026-12-03;
+see its README). healthchecks.io takes the same URL shape (MEASURED from its
+docs for the URL shape only); there, schedule the check as a cron of
 `0 <reminderHour> * * *` in the business's time zone with an hour's grace.
 
 | Event | What happens |
