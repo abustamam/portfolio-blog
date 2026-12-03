@@ -170,8 +170,13 @@ means no mail.
   the customer note and the approved reply go out with an HTML part next to
   the plain text (same words; the owner notice gets a button for the approval
   link). The reminder and the bounce alert stay plain text. The HTML uses
-  inline styles and tables only, no images and no remote content, and every
-  value a person or the model wrote is escaped. "Build reply mail" sits
+  inline styles and tables only, and every value a person or the model wrote
+  is escaped. The only remote content is the logo, when `logoUrl` is set: one
+  image from the business's own site, with the business name as its alt text
+  for clients that block images. Bustamam Technology's is
+  `public/bustamam-technology-wordmark.png`, written by
+  `scripts/build-wordmark.ts` on solid white so dark-mode clients do not hide
+  it. "Build reply mail" sits
   between the claim and the send; its error output releases the claim, like a
   failed send. MEASURED in tests; how Gmail and other clients render it is
   not yet checked on the server.
@@ -437,6 +442,7 @@ database and backups. Nothing is shared with bustamam.tech.
    | `customerNote` | send the "we got it" note | true |
    | `model` | model id | `claude-haiku-5-5` |
    | `brandColor` | `#rrggbb` accent of the HTML mails: top rule, business name, button | `#1f2937` |
+   | `logoUrl` | `https` address of a PNG, JPEG or GIF shown at the top of the HTML mails in place of the name (not SVG: Gmail does not show it) | none |
    | `prompt.about` | one line on what the business does | none |
    | `prompt.urgent` | up to 10 lines: what counts as urgent | none |
    | `prompt.firstInLine` | who goes first | none |

@@ -10,7 +10,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Only these keys are allowed, so a typo fails the build instead of being ignored.
 const KEYS = [
   'slug', 'businessName', 'ownerEmail', 'fromEmail', 'publicBaseUrl', 'timeZone', 'reminderHour',
-  'maxPerHour', 'retentionDays', 'customerNote', 'model', 'brandColor', 'prompt',
+  'maxPerHour', 'retentionDays', 'customerNote', 'model', 'brandColor', 'logoUrl', 'prompt',
 ];
 const PROMPT_KEYS = ['about', 'urgent', 'firstInLine', 'replySuggests'];
 
@@ -63,6 +63,12 @@ export function checkBusiness(raw) {
   // The accent color of the HTML mails: the top rule, the business name and the button.
   const brandColor = raw.brandColor === undefined ? '#1f2937' : raw.brandColor;
   if (typeof brandColor !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(brandColor)) errors.push('brandColor: a color such as #1f6f43');
+  // The logo at the top of the HTML mails. PNG, JPEG or GIF only: Gmail and
+  // others do not show SVG. Empty means the business name is shown as text.
+  const logoUrl = raw.logoUrl === undefined ? '' : raw.logoUrl;
+  if (typeof logoUrl !== 'string' || (logoUrl !== '' && !/^https:\/\/[^\s"'<>\\?#]{1,280}\.(png|jpe?g|gif)$/i.test(logoUrl))) {
+    errors.push('logoUrl: an https address of a .png, .jpg or .gif image');
+  }
 
   const p = raw.prompt === undefined ? {} : raw.prompt;
   if (p === null || typeof p !== 'object' || Array.isArray(p)) {
@@ -92,6 +98,7 @@ export function checkBusiness(raw) {
       customerNote,
       model,
       brandColor,
+      logoUrl,
       prompt: {
         about: (p.about || '').trim(),
         urgent: (p.urgent || []).map((u) => u.trim()),
@@ -133,5 +140,6 @@ export function envLines(c) {
     `INTAKE_CUSTOMER_NOTE=${c.customerNote ? 'on' : 'off'}`,
     `INTAKE_MODEL=${c.model}`,
     `INTAKE_BRAND_COLOR=${c.brandColor}`,
+    `INTAKE_LOGO_URL=${c.logoUrl}`,
   ];
 }

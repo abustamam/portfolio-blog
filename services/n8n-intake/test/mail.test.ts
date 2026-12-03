@@ -165,3 +165,58 @@ describe('brand color in the business config', () => {
     }
   });
 });
+
+describe('logo', () => {
+  const LOGO = 'https://example.com/logo.png';
+  const reply = (env: Record<string, string>) => run('Build reply mail', { id: 'a'.repeat(32), email: 'ada@example.com', draft_reply: 'Hi' }, env).html as string;
+  const HEADER_TEXT = />Acme &amp; Sons<\/td>/;
+  test('with a logo, all three HTML mails show it, with the name as alt text', () => {
+    const env = { ...ENV, INTAKE_LOGO_URL: LOGO };
+    const m = mails({}, {}, env);
+    for (const html of [m.ackHtml, m.ownerHtml, reply(env)] as string[]) {
+      expect(html).toContain(`<img src="${LOGO}" alt="Acme &amp; Sons" height="40"`);
+      expect(html).not.toMatch(HEADER_TEXT);
+      expect(html.split('<img ').length - 1).toBe(1);
+    }
+  });
+  test('with no logo the name is shown as text and no image is loaded', () => {
+    for (const html of [mails().ackHtml, mails().ownerHtml, reply(ENV)] as string[]) {
+      expect(html).toMatch(HEADER_TEXT);
+      expect(html).not.toContain('<img');
+    }
+  });
+  test('anything but a plain https address is ignored', () => {
+    for (const bad of ['http://example.com/logo.png', 'javascript:alert(1)', 'https://example.com/x.png" onerror="alert(1)', 'https://example.com/a b.png', 'data:image/png;base64,AAAA', '//example.com/logo.png']) {
+      const html = reply({ ...ENV, INTAKE_LOGO_URL: bad });
+      expect(html).not.toContain('<img');
+      expect(html).not.toContain('onerror');
+      expect(html).toMatch(HEADER_TEXT);
+    }
+  });
+});
+
+describe('logo in the business config', () => {
+  const example = JSON.parse(readFileSync(join(root, 'businesses/example.json'), 'utf8'));
+  test('it is optional and reaches the env file', () => {
+    const none = checkBusiness(example);
+    expect(none.config!.logoUrl).toBe('');
+    expect(envLines(none.config!)).toContain('INTAKE_LOGO_URL=');
+    const set = checkBusiness({ ...example, logoUrl: 'https://example.com/img/logo.PNG' });
+    expect(envLines(set.config!)).toContain('INTAKE_LOGO_URL=https://example.com/img/logo.PNG');
+  });
+  test('SVG, http, and addresses with a query or odd characters are refused', () => {
+    for (const bad of ['https://example.com/logo.svg', 'http://example.com/logo.png', 'https://example.com/logo.png?v=1', 'https://example.com/lo go.png', 'logo.png', 7]) {
+      const r = checkBusiness({ ...example, logoUrl: bad });
+      expect(r.ok).toBe(false);
+      expect(r.errors!.join(' ')).toContain('logoUrl');
+    }
+  });
+  test("Bustamam Technology's logo is a file this repo publishes: a 660x120 PNG", () => {
+    const cfg = JSON.parse(readFileSync(join(root, 'businesses/bustamam-tech.json'), 'utf8'));
+    expect(cfg.businessName).toBe('Bustamam Technology');
+    expect(cfg.logoUrl).toBe(`${cfg.publicBaseUrl}/bustamam-technology-wordmark.png`);
+    const png = readFileSync(join(root, '../../public/bustamam-technology-wordmark.png'));
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([660, 120]);
+  });
+});

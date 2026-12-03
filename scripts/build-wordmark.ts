@@ -6,6 +6,7 @@
 // Writes:
 //   src/components/wordmark-data.ts         (used by BrandLogo.astro)
 //   public/bustamam-technology-wordmark.svg (canonical standalone logo)
+//   public/bustamam-technology-wordmark.png (for mail: clients such as Gmail do not show SVG)
 //
 // Layout: BUSTAMAM in Archivo Black; TECHNOLOGY in Archivo Medium, letter-
 // spaced so its ink spans exactly BUSTAMAM's ink, left edge to right edge.
@@ -13,6 +14,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
+import sharp from 'sharp';
 
 const require = createRequire(import.meta.url);
 const loadFont = (spec: string) => {
@@ -113,5 +115,16 @@ ${[...topPaths, ...subPaths].map((p) => `    <path d="${p.d}"/>`).join('\n')}
 </svg>
 `;
 writeFileSync(new URL('../public/bustamam-technology-wordmark.svg', import.meta.url), svg);
+
+// The mail logo: dark ink on solid white, three times its 220px display width.
+// Solid, not transparent, because mail clients in dark mode darken the
+// background behind an image but not the image, which would hide dark ink.
+const MAIL_LOGO_WIDTH = 660;
+const lightSvg = svg.replace(/\s*@media \(prefers-color-scheme: dark\) \{[^}]*\}\s*\}/, '');
+await sharp(Buffer.from(lightSvg), { density: 72 * (MAIL_LOGO_WIDTH / width) * 4 })
+  .resize({ width: MAIL_LOGO_WIDTH })
+  .flatten({ background: '#ffffff' })
+  .png({ compressionLevel: 9, palette: true })
+  .toFile(new URL('../public/bustamam-technology-wordmark.png', import.meta.url).pathname);
 
 console.log(`viewBox ${viewBox}; BUSTAMAM ink ${round(targetWidth)}; TECHNOLOGY tracking ${round(subTracking)}`);

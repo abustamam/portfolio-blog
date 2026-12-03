@@ -30,6 +30,7 @@ const ackText = ['Hi ' + firstName + ',', '', ACK_BODY, '', business].join('\n')
 
 // HTML twins of the two mails above: same words, same link.
 const color = $env.INTAKE_BRAND_COLOR;
+const logo = $env.INTAKE_LOGO_URL;
 const p = (html) => '<p style="margin:0 0 16px">' + html + '</p>';
 const label = (text) => '<p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#6b7280">' + escapeHtml(text) + '</p>';
 const warn = (text) => '<p style="margin:0 0 16px;padding:12px 14px;background:#fef3c7;border-radius:6px;color:#78350f">' + escapeHtml(text) + '</p>';
@@ -38,6 +39,7 @@ const ackHtml = mailShell(
   color,
   p('Hi ' + escapeHtml(firstName) + ',') + p(escapeHtml(ACK_BODY)) + p(escapeHtml(business)),
   'You are getting this note because this address was entered in a request form for ' + business + '. If that was not you, you can ignore it.',
+  logo,
 );
 const ownerHtml = mailShell(
   business,
@@ -56,6 +58,7 @@ const ownerHtml = mailShell(
     p('To send this reply, open the link, read the draft, and press the button. Opening the link does not send anything. It expires in 72 hours.') +
     '<p style="margin:0 0 16px;font-size:13px;color:#6b7280;word-break:break-all">' + escapeHtml(link.url) + '</p>',
   'Sent by the ' + business + ' intake workflow.',
+  logo,
 );
 return [{
   json: {

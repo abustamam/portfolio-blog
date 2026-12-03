@@ -11,5 +11,6 @@
   "customerNote": true,
   "model": "claude-haiku-5-5",
   "brandColor": "#1f6f43",
+  "logoUrl": "https://bustamam.tech/bustamam-technology-wordmark.png",
   "prompt": {}
 }

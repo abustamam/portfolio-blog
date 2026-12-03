@@ -8,6 +8,6 @@ return [{
     to: row.email,
     subject: 'Your request to ' + business,
     text: row.draft_reply,
-    html: mailShell(business, $env.INTAKE_BRAND_COLOR, mailTextToHtml(row.draft_reply), 'You can reply to this email to reach ' + business + '.'),
+    html: mailShell(business, $env.INTAKE_BRAND_COLOR, mailTextToHtml(row.draft_reply), 'You can reply to this email to reach ' + business + '.', $env.INTAKE_LOGO_URL),
   },
 }];

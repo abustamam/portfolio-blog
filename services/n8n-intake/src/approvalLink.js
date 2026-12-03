@@ -123,9 +123,21 @@ function mailBox(innerHtml) {
   return '<div style="background:#f3f4f6;border-radius:6px;padding:16px 16px 1px;margin:0 0 16px">' + innerHtml + '</div>';
 }
 
-function mailShell(business, color, bodyHtml, footerText) {
+// The logo is the one remote image a mail may carry. Only a plain https URL is
+// accepted; anything else means no image, and the business name is shown as text.
+function mailLogoUrl(value) {
+  const v = String(value == null ? '' : value);
+  return /^https:\/\/[^\s"'<>\\]{1,300}$/.test(v) ? v : '';
+}
+
+function mailShell(business, color, bodyHtml, footerText, logoUrl) {
   const c = mailColor(color);
   const name = escapeHtml(business);
+  const logo = mailLogoUrl(logoUrl);
+  // The alt text is styled like the text header, so a client that blocks images shows the name.
+  const header = logo
+    ? '<img src="' + escapeHtml(logo) + '" alt="' + name + '" height="40" style="display:block;border:0;outline:none;height:40px;width:auto;max-width:100%;color:' + c + '">'
+    : name;
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -133,7 +145,7 @@ function mailShell(business, color, bodyHtml, footerText) {
     '<body style="margin:0;padding:0;background:#f3f4f6">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px;border-top:4px solid ' + c + '">' +
-    '<tr><td style="padding:24px 28px 4px;font:600 18px/1.3 ' + MAIL_FONT + ';color:' + c + '">' + name + '</td></tr>' +
+    '<tr><td style="padding:24px 28px 4px;font:600 18px/1.3 ' + MAIL_FONT + ';color:' + c + '">' + header + '</td></tr>' +
     '<tr><td style="padding:12px 28px 12px;font:16px/1.55 ' + MAIL_FONT + ';color:#1f2937">' + bodyHtml + '</td></tr>' +
     '</table>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">' +
