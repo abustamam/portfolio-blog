@@ -1,0 +1,110 @@
+---
+// Job search handout for a data analyst. Unlisted (noindex via CohortPage, out
+// of the sitemap via astro.config.mjs, not in the cohort nav). The method and
+// the redaction, tracker and before-you-send parts are the public guide's
+// (/ai-guides/job-search/); this page links there rather than copying them.
+// The prompts are in src/consts/guides/jobSearchAnalystPresets.ts.
+import CohortPage from '../../layouts/CohortPage.astro';
+import PromptBuilder from '../../components/guides/PromptBuilder.astro';
+import { assemblePrompt } from '../../utils/promptBuilder';
+import {
+  ANALYST_PRESETS, ANALYST_CHECK_LINES, FIND_NUMBERS, ANALYST_FIND_TITLES, ANALYST_TAILOR_RESUME,
+  ANALYST_COVER_LETTER, SQL_PRACTICE, PROJECT_WALKTHROUGH,
+} from '../../consts/guides/jobSearchAnalystPresets';
+
+const B = 'analyst-builder';
+const sections = [
+  {
+    preset: FIND_NUMBERS,
+    heading: '1. Find your real results first',
+    before: 'An analyst résumé is judged on results, and the AI tool will happily make some up if you don\'t supply them. So before any tailoring, use the tool to draw your own results out of you. It asks; you answer. It never suggests a number.',
+    after: 'If a figure is confidential, say it the way you could in an interview: a percentage, a rough size ("about 40 shipments a day"), or what changed ("managers stopped asking for the spreadsheet"). Anything marked "my estimate" either gets checked or gets softened.',
+  },
+  {
+    preset: ANALYST_FIND_TITLES,
+    heading: '2. Job titles to search for',
+    before: 'The same work goes by many names: reporting analyst, BI analyst, business analyst, analytics engineer. Ask for titles and the tools each one expects, then search the job boards yourself.',
+    after: 'Don\'t ask the tool to find open jobs. It can invent postings, or show ones that have closed. Open every lead on the employer\'s own site.',
+  },
+  {
+    preset: ANALYST_TAILOR_RESUME,
+    heading: '3. Tailor your résumé to one posting',
+    before: 'For an analyst, the risk is a tool name. If the posting says Tableau and you use Power BI, the tool may "helpfully" write Tableau. Automated screeners will pass it, and the technical interview will catch it. So this prompt splits the result in two: the résumé, and a separate list of what the posting wants that you don\'t show.',
+    after: 'The gap list is useful on its own. A gap you can close in a weekend (a Tableau tutorial on a public dataset) is worth closing before you apply. A gap you can\'t close stays off the résumé.',
+  },
+  {
+    preset: ANALYST_COVER_LETTER,
+    heading: '4. A cover letter in your own words',
+    before: 'Give the tool the content in rough notes. Its job is only the order. The banned words in the Format line are the ones that make an analyst\'s letter sound generated.',
+    after: 'Cut any sentence you wouldn\'t say to the interviewer, then read what is left out loud.',
+  },
+  {
+    preset: SQL_PRACTICE,
+    heading: '5. Practice SQL questions',
+    before: 'Write the query yourself, in the chat, before you see any answer. The tool plays the interviewer and pushes on the edge cases interviewers like: nulls, duplicates and ties.',
+    after: 'The tool\'s review of your SQL can be wrong too. When it says a query is wrong, or right, run it on a small sample table to be sure. An online SQL playground or a spreadsheet of ten rows is enough.',
+  },
+  {
+    preset: PROJECT_WALKTHROUGH,
+    heading: '6. Explain a project out loud',
+    before: 'Most analyst interviews include "walk me through a project". The follow-ups are where people stall: where the data came from, how it was cleaned, what someone decided because of it. Answer the way you would say it in the room, not in bullet points.',
+    after: 'Practice the 60-second version until you can say it without reading it.',
+  },
+];
+---
+<CohortPage
+  title="AI for a data analyst job search"
+  kicker="handout · job search"
+  lead="The method from the public job-search guide, with every prompt rewritten for a data analyst: your real results, the tools a posting asks for, SQL practice and the project walkthrough."
+>
+  <p>Start with the public guide, <a href="/ai-guides/job-search/">AI for your job search</a>. It covers what to redact before you upload a résumé, why "make my résumé better" on its own goes wrong, and the tracker sheet. This page doesn't repeat those parts. It replaces the guide's example (a front desk job) with a data analyst posting and adds the parts an analyst interview needs.</p>
+
+  <h2 id="redact">One more thing to redact</h2>
+
+  <p>On top of the guide's list: your current employer's internal figures. An analyst's résumé often has them, because the work is figures. Keep your own results (section 1 shows how to say them without the confidential numbers), and remove client names, revenue, table names and anything copied out of a work dashboard. See <a href="/ai-guides/never-paste/">what's safe to paste into AI</a>.</p>
+
+  <h2 id="the-example">The example on this page</h2>
+
+  <p class="ai-label">Illustration</p>
+
+  <p>Every prompt below uses one invented person and one invented job. The person has been an operations analyst at a regional logistics company since 2022. They write SQL, keep a weekly report in Excel and built a Power BI dashboard. They are applying to be a data analyst at an online retailer whose posting asks for SQL, Tableau or Power BI, and Python as a plus. Swap in your own experience and your own posting.</p>
+
+  {sections.map((s) => (
+    <>
+      <h2 id={s.preset.id}>{s.heading}</h2>
+      <p>{s.before}</p>
+      <pre><code>{assemblePrompt(s.preset)}</code></pre>
+      <p><button type="button" class="ai-link" data-prompt-fill={s.preset.id} data-prompt-target={B}>Put this in the prompt builder ↓</button></p>
+      <p>{s.after}</p>
+    </>
+  ))}
+
+  <h2 id="take-home">Take-home exercises</h2>
+
+  <p>Read the instructions before you open an AI tool. Many employers don't allow it on a take-home, and some ask you to say how you used it. If it is allowed, use it the way you would at work: to check your own analysis, not to write it. Either way, you will be asked to explain every step in the next interview.</p>
+
+  <p>To practice checking an AI tool's analysis against the true answer, the <a href="/ai-cohort/data-analysis/">data analysis kit</a> has a sample spreadsheet with planted mistakes, four prompts, and the answers to check them against.</p>
+
+  <h2 id="builder">Write your own version</h2>
+
+  <p>Tap one of the six examples, then replace the invented details with your own. For the résumé prompt, upload your redacted copy alongside it. Copy the result into whichever AI tool you use.</p>
+
+  <PromptBuilder
+    presets={ANALYST_PRESETS}
+    checkLines={ANALYST_CHECK_LINES}
+    storageKey="job-search-analyst"
+    id={B}
+    chipsNote="These examples are an illustration: an invented person and an invented job. Tap one, then change it to fit your own application."
+  />
+
+  <h2 id="before-you-send">Before you send</h2>
+
+  <p>The <a href="/ai-guides/job-search/">public guide's checklist</a> still applies. Add these two:</p>
+
+  <ul class="contains-task-list" data-before-send>
+    <li class="task-list-item"><label><input type="checkbox" /> Every tool on my résumé is one I could use in a live screen today.</label></li>
+    <li class="task-list-item"><label><input type="checkbox" /> For every number, I can say how I measured it.</label></li>
+  </ul>
+
+  <p>Keep track of where you applied with the <a href="/downloads/job-application-tracker.csv" download="job-application-tracker.csv">tracker (CSV)</a>.</p>
+</CohortPage>

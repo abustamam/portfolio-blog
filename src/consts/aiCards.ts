@@ -100,6 +100,14 @@ export const AI_CARDS: AiCard[] = [
     subtitle: 'Sample file · four prompts · the true answers',
     motif: 'never-paste',
   },
+  {
+    id: 'job-search-data-analyst',
+    path: '/ai-cohort/job-search-data-analyst/',
+    eyebrow: 'AI training · resource',
+    title: 'AI for a data analyst job search',
+    subtitle: 'Your real results · SQL practice · project walkthrough',
+    motif: 'prompt',
+  },
 ];
 
 /** What guideCards() needs from each published guide (the collection entry fits). */
