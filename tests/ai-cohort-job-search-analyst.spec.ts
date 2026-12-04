@@ -57,6 +57,7 @@ test.describe('data analyst job-search page', () => {
   test('links back to the public guide and carries no email address or phone number', async ({ page }) => {
     await page.goto(PAGE);
     await expect(page.locator('.cohort-prose a[href="/ai-guides/job-search/"]').first()).toBeVisible();
+    await expect(page.locator('.cohort-prose a[href="/ai-guides/job-search/#or-have-the-ai-tool-build-it"]')).toHaveCount(1);
     const text = await page.locator('body').innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/);
     expect(text).not.toMatch(/\+?\d[\d\s().-]{7,}\d/);

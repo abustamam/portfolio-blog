@@ -72,8 +72,6 @@ export const INTERVIEW_PRACTICE: PromptPreset = {
     'Base your feedback only on what I actually said. Tell me when you are guessing what the employer wants.',
 };
 
-export const JOB_SEARCH_PRESETS: PromptPreset[] = [FIND_TITLES, TAILOR_RESUME, COVER_LETTER, INTERVIEW_PRACTICE];
-
 /** Tap-to-add Check lines for job-search prompts. */
 export const JOB_SEARCH_CHECK_LINES: string[] = [
   'List anything in the result that is not in my original.',
@@ -94,3 +92,19 @@ export const TRACKER_COLUMNS: { name: string; note: string }[] = [
   { name: 'Next step date', note: 'When to follow up if you hear nothing.' },
   { name: 'Notes', note: 'Anything you want to remember for the interview.' },
 ];
+
+/** Section 4's optional version: the AI tool builds the tracker. The columns are the CSV's own. */
+export const BUILD_TRACKER: PromptPreset = {
+  id: 'build-tracker',
+  label: 'Build an application tracker',
+  situation:
+    'I am applying for jobs and want one place to keep where I applied and what happens next. Only I will use it.',
+  task:
+    'Build me a simple tracker that keeps what I type into it, so it is still there when I open it again. One row per application. Keep it private to me. Do not add any sample applications.',
+  input: `The columns, in this order: ${TRACKER_COLUMNS.map((c) => c.name).join(', ')}.`,
+  format:
+    'A form to add an application, a table I can sort by Next step date, and a way to change the Status. A button that downloads everything as a CSV file.',
+  check: 'When it is built, tell me where my entries are saved, who else can see them, and what would delete them.',
+};
+
+export const JOB_SEARCH_PRESETS: PromptPreset[] = [FIND_TITLES, TAILOR_RESUME, COVER_LETTER, INTERVIEW_PRACTICE, BUILD_TRACKER];
