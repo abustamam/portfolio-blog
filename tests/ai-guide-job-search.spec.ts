@@ -3,9 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { PROMPT_FIELDS, assemblePrompt } from '../src/utils/promptBuilder';
 import {
-  FIND_TITLES, JOB_SEARCH_CHECK_LINES, JOB_SEARCH_PRESETS, MAKE_IT_BETTER, TAILOR_RESUME, TRACKER_COLUMNS,
+  BUILD_TRACKER, FIND_TITLES, JOB_SEARCH_CHECK_LINES, JOB_SEARCH_PRESETS, MAKE_IT_BETTER, TAILOR_RESUME, TRACKER_COLUMNS,
 } from '../src/consts/guides/jobSearchPresets';
 import { GUIDE_STORE_KEY } from '../src/utils/guideStore';
+import { TRACKER_APPS, TRACKER_ORDER, trackerSources } from '../src/consts/guides/jobTrackers';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const PAGE = '/ai-guides/job-search/';
@@ -35,8 +36,8 @@ const field = (page: Page, f: string, root = B) => page.locator(`${root} [data-p
 const out = (page: Page) => page.locator(`${B} [data-pb-output]`);
 
 test.describe('job-search presets', () => {
-  test('four presets, each with all five parts and a Check line', () => {
-    expect(JOB_SEARCH_PRESETS.map((p) => p.id)).toEqual(['find-titles', 'tailor-resume', 'cover-letter', 'interview-practice']);
+  test('five presets, each with all five parts and a Check line', () => {
+    expect(JOB_SEARCH_PRESETS.map((p) => p.id)).toEqual(['find-titles', 'tailor-resume', 'cover-letter', 'interview-practice', 'build-tracker']);
     for (const p of JOB_SEARCH_PRESETS) {
       for (const f of PROMPT_FIELDS) expect(p[f].trim(), `${p.id}.${f}`).not.toBe('');
     }
@@ -57,9 +58,9 @@ test.describe('job-search presets', () => {
 test.describe('job-search guide page', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-  test('the builder shows the four presets, the search one first, and each fills the five fields', async ({ page }) => {
+  test('the builder shows the five presets, the search one first, and each fills the five fields', async ({ page }) => {
     await page.goto(PAGE);
-    await expect(page.locator(`${B} [data-pb-chip]`)).toHaveCount(4);
+    await expect(page.locator(`${B} [data-pb-chip]`)).toHaveCount(5);
     await expect(page.locator(`${B} [data-pb-chip="find-titles"]`)).toHaveText(FIND_TITLES.label);
     for (const p of JOB_SEARCH_PRESETS) {
       await page.locator(`${B} [data-pb-chip="${p.id}"]`).click();
@@ -264,6 +265,57 @@ test.describe('job-search copy and the free/paid line', () => {
     expect(hrefs).toContain(PROMPT_PAGE);
     expect(hrefs).toContain(WRONG_PAGE);
     expect(article(dist(PAGE))).toMatch(/<a href="\/ai-guides\/never-paste\/">what(&#39;|&#x27;|'|’)s safe to paste into AI<\/a>/);
-    for (const h of hrefs) expect(['/ai-guides/never-paste/', PROMPT_PAGE, WRONG_PAGE, CSV_PATH, '/ai-guides/photos-files-voice/', '/ai-guides/what-is-ai/'], h).toContain(h);
+    // The tracker table links each company's own help page as its source.
+    for (const h of hrefs) expect(['/ai-guides/never-paste/', PROMPT_PAGE, WRONG_PAGE, CSV_PATH, '/ai-guides/photos-files-voice/', '/ai-guides/what-is-ai/', '/ai-guides/usage-limits/', ...trackerSources()], h).toContain(h);
+  });
+});
+
+test.describe('job-search: the AI-built tracker', () => {
+  test('the tracker prompt asks for the CSV columns, privacy, no sample rows, a CSV download, and where the entries live', () => {
+    for (const c of TRACKER_COLUMNS) expect(BUILD_TRACKER.input).toContain(c.name);
+    expect(BUILD_TRACKER.input).toBe(`The columns, in this order: ${TRACKER_COLUMNS.map((c) => c.name).join(', ')}.`);
+    expect(BUILD_TRACKER.task).toMatch(/Keep it private to me/);
+    expect(BUILD_TRACKER.task).toMatch(/Do not add any sample applications/);
+    expect(BUILD_TRACKER.format).toMatch(/downloads everything as a CSV/);
+    expect(BUILD_TRACKER.check).toMatch(/where my entries are saved, who else can see them, and what would delete them/);
+  });
+
+  test('every company fact has its own source page and a checked date; unconfirmed ones claim nothing', () => {
+    expect(TRACKER_APPS.map((a) => a.id)).toEqual(['chatgpt', 'gemini', 'copilot', 'claude']);
+    for (const app of TRACKER_APPS) {
+      for (const k of TRACKER_ORDER) {
+        const f = app.facts[k];
+        expect(f.source, `${app.id}.${k}`).toMatch(/^https:\/\/(help\.openai\.com|support\.google\.com|support\.microsoft\.com|support\.claude\.com)\//);
+        expect(f.checked, `${app.id}.${k}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        if (!f.confirmed) expect(f.text, `${app.id}.${k}`).toBe('(not stated)');
+      }
+    }
+  });
+
+  test('the page shows the table: a cell per fact, a source link each, and the CSV stays the default', async ({ page }) => {
+    await page.goto(PAGE);
+    const table = page.locator('[data-trackers-table]');
+    await expect(table.locator('tbody tr')).toHaveCount(TRACKER_APPS.length);
+    for (const app of TRACKER_APPS) {
+      for (const k of TRACKER_ORDER) {
+        const cell = table.locator(`tr[data-app="${app.id}"] td[data-fact="${k}"]`);
+        const f = app.facts[k];
+        await expect(cell.locator('a[data-source]')).toHaveAttribute('href', f.source);
+        if (f.confirmed) await expect(cell).toContainText(f.text);
+        else await expect(cell).toHaveText("Check the company's page");
+      }
+    }
+    // The download comes before the AI-built option.
+    const a = article(dist(PAGE));
+    expect(a.indexOf('job-application-tracker.csv')).toBeLessThan(a.indexOf('Or have the AI tool build it'));
+    await expect(page.locator('[data-tracker-rules] li')).toHaveCount(4);
+    await expect(page.locator('[data-tracker-rules]')).toContainText(/Don.t share the link/);
+    await expect(page.locator('[data-tracker-rules]')).toContainText('Leave out the names, emails and phone numbers of recruiters');
+  });
+
+  test('its button loads the tracker prompt into the builder', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.locator('button[data-prompt-fill="build-tracker"]').click();
+    for (const f of PROMPT_FIELDS) await expect(field(page, f), f).toHaveValue(BUILD_TRACKER[f]);
   });
 });

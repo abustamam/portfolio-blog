@@ -6,14 +6,18 @@ step: 6
 minutes: 12
 tool: Prompt builder
 ctaLine: "The hands-on training works on a task from your own week, and a job application can be that task."
-updatedDate: '2026-11-25'
+updatedDate: '2026-12-04'
 ---
 import Term from '../../components/guides/Term.astro';
 import PromptBuilder from '../../components/guides/PromptBuilder.astro';
 import { assemblePrompt } from '../../utils/promptBuilder';
 import {
-  JOB_SEARCH_PRESETS, JOB_SEARCH_CHECK_LINES, MAKE_IT_BETTER, FIND_TITLES, TAILOR_RESUME, COVER_LETTER, INTERVIEW_PRACTICE, TRACKER_COLUMNS,
+  JOB_SEARCH_PRESETS, JOB_SEARCH_CHECK_LINES, MAKE_IT_BETTER, FIND_TITLES, TAILOR_RESUME, COVER_LETTER, INTERVIEW_PRACTICE, BUILD_TRACKER, TRACKER_COLUMNS,
 } from '../../consts/guides/jobSearchPresets';
+import { TRACKER_APPS, TRACKER_LABELS, TRACKER_ORDER, UNCONFIRMED, trackerOldestChecked } from '../../consts/guides/jobTrackers';
+import { fmtLongDate } from '../../utils/date';
+
+{/* Company facts for the AI-built tracker live in src/consts/guides/jobTrackers.ts, each with its source and checked date. Re-check every quarter. */}
 
 I am happily employed and am not looking but I get a lot of people asking me how to use <Term>AI</Term> to help them with their job searches, and I never had a good answer for them because it wasn't something that I had done myself. So I decided to put myself in a job seeker's shoes and started "looking" for jobs. I <Term id="attach">uploaded</Term> my current résumé, I did a prose dump of my experience (and I asked it to ask me for more detail on anything relevant), and I pasted a few links to some job postings. It would generate a new résumé tailored to each job posting.
 
@@ -98,7 +102,7 @@ Treat the feedback as a starting point. The tool doesn't know the clinic or the 
 
 ## Write your own version
 
-Tap one of the four examples, then replace the invented details with your own: your situation, your posting, your notes. For the résumé prompt, upload your redacted copy alongside it. Your prompt appears underneath as you type. Copy it into whichever AI tool you use. New to the five parts? [The five-part prompt](/ai-guides/prompt/) explains each one.
+Tap one of the five examples, then replace the invented details with your own: your situation, your posting, your notes. For the résumé prompt, upload your redacted copy alongside it. Your prompt appears underneath as you type. Copy it into whichever AI tool you use. New to the five parts? [The five-part prompt](/ai-guides/prompt/) explains each one.
 
 <PromptBuilder
   presets={JOB_SEARCH_PRESETS}
@@ -121,7 +125,71 @@ I'd keep a plain sheet with one row per application, with these columns:
 
 <p><a class="cohort-cta" href="/downloads/job-application-tracker.csv" download="job-application-tracker.csv">Download the tracker (CSV)</a></p>
 
-The file has the column names and nothing else. Open it in Google Sheets (File, then Import) or in Excel. Keep the sheet out of the chat app. It is only for you.
+The file has the column names and nothing else. Open it in Google Sheets (File, then Import) or in Excel. It works with any <Term>plan</Term> of any app, and the sheet stays with you.
+
+### Or have the AI tool build it
+
+Some AI apps can now build a small app that keeps what you type into it, so your applications are still there the next time you open it. I'd use a Claude artifact for this. It only makes sense if you already pay for one of these apps: none of the four companies' help pages lists it on a free plan.
+
+<pre><code>{assemblePrompt(BUILD_TRACKER)}</code></pre>
+
+<p><button type="button" class="ai-link" data-prompt-fill="build-tracker" data-prompt-target="job-search-builder">Put this in the prompt builder ↑</button></p>
+
+The Check line asks the tool where your entries are saved and who can see them. Read that answer before you add anything, then:
+
+<ul data-tracker-rules>
+  <li>Keep it private. Don't share the link: in some apps, anyone with the link to a shared app can see and change what's in it.</li>
+  <li>Company names, job titles and dates are fine to put in. Leave out the names, emails and phone numbers of recruiters and interviewers.</li>
+  <li>Add one test row, close the app, open it again and check the row is still there before you rely on it.</li>
+  <li>Download a copy now and then with the CSV button. Some of these apps can lose your entries if you delete or unpublish the app, and ChatGPT has no built-in backup of them.</li>
+</ul>
+
+<p class="ai-label" data-last-checked={trackerOldestChecked()}>Last checked <time datetime={trackerOldestChecked()}>{fmtLongDate(new Date(trackerOldestChecked()))}</time>. Each fact links the company's own page.</p>
+
+What each app says about building a tracker that keeps your entries. Where a cell says "Check the company's page", that company's help pages didn't say.
+
+<div class="trackers-table guide-wide">
+<table data-trackers-table>
+  <thead>
+    <tr>
+      <th scope="col">App</th>
+      {TRACKER_ORDER.map((key) => <th scope="col">{TRACKER_LABELS[key]}</th>)}
+    </tr>
+  </thead>
+  <tbody>
+    {TRACKER_APPS.map((app) => (
+      <tr data-app={app.id}>
+        <th scope="row">{app.name}</th>
+        {TRACKER_ORDER.map((key) => {
+          const fact = app.facts[key];
+          return (
+            <td data-fact={key} data-label={TRACKER_LABELS[key]} data-confirmed={String(fact.confirmed)}>
+              {fact.confirmed ? <>{fact.text}{' '}<a href={fact.source} data-source rel="noopener">Source</a></> : <a href={fact.source} data-source rel="noopener">{UNCONFIRMED}</a>}
+            </td>
+          );
+        })}
+      </tr>
+    ))}
+  </tbody>
+</table>
+</div>
+
+<style>{`
+  .trackers-table table { display: table; width: 100%; font-size: 15px; }
+  .trackers-table td { overflow-wrap: break-word; }
+  .trackers-table tbody th { font-family: var(--font-serif); font-size: 1.1rem; text-transform: none; letter-spacing: 0; color: var(--color-ink); }
+  @media (max-width: 47.99rem) {
+    .trackers-table table, .trackers-table tbody, .trackers-table tr, .trackers-table th, .trackers-table td { display: block; width: 100%; }
+    .trackers-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .trackers-table tr { margin: 0 0 1.5rem; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; }
+    .trackers-table th, .trackers-table td { border: 0; border-top: 1px solid var(--color-line-soft); }
+    .trackers-table tbody th { border-top: 0; }
+    .trackers-table td::before {
+      content: attr(data-label); display: block; margin-bottom: .25rem;
+      font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-mute);
+    }
+  }
+`}</style>
 
 ## Before you send
 
