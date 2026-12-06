@@ -52,3 +52,6 @@ public/downloads/log-analysis-kit.zip
 
 # built from kits/data-analysis by the same script
 public/downloads/data-analysis-kit.zip
+
+# gstack factory-scorecard output (written by /retro)
+.context/
