@@ -174,3 +174,36 @@ test('homepage selected work shows exactly the three flagships', async ({ page }
   );
   expect(ids).toEqual(FLAGSHIPS);
 });
+
+test.describe('projects', () => {
+  test('/work/ lists GavelUp under Projects, between recent engagements and the timeline', async ({ page }) => {
+    await page.goto('/work/');
+    const ids = await page.locator('[data-project-card]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('data-project-card')),
+    );
+    expect(ids).toEqual(['gavelup']);
+    await expect(page.locator('[data-project-card="gavelup"]')).toContainText('49 tools');
+    await expect(page.locator('[data-timeline-row="gavelup"]')).toHaveCount(0);
+
+    const tops = await Promise.all(
+      ['[data-recent]', '[data-projects]', '[data-work-timeline]'].map((s) =>
+        page.locator(s).evaluate((el) => el.getBoundingClientRect().top),
+      ),
+    );
+    expect(tops[0]).toBeLessThan(tops[1]);
+    expect(tops[1]).toBeLessThan(tops[2]);
+  });
+
+  test('the GavelUp page links to the live app and says how it was built', async ({ page }) => {
+    await page.goto('/work/gavelup/');
+    await expect(page.locator('h1')).toContainText('GavelUp');
+    const link = page.locator('[data-work-meta] a[href="https://gavelup.app"]');
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('rel', /noopener/);
+    // The type is lowercase in the markup and capitalized with CSS.
+    await expect(page.locator('[data-work-meta]')).toContainText(/\bproject\b/i);
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('OAuth 2.1');
+    expect(body).toContain('previewed before it applies');
+  });
+});

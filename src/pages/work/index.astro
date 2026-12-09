@@ -18,14 +18,17 @@ const byNewest = (a: (typeof allWork)[number], b: (typeof allWork)[number]) =>
 
 const flagships = allWork.filter((e) => e.data.flagship).sort(byOrder);
 const recent = allWork.filter((e) => !e.data.flagship && e.data.recent).sort(byOrder);
-const timeline = allWork.filter((e) => !e.data.flagship && !e.data.recent).sort(byNewest);
+const projects = allWork.filter((e) => !e.data.flagship && e.data.type === 'project').sort(byOrder);
+const timeline = allWork
+  .filter((e) => !e.data.flagship && !e.data.recent && e.data.type !== 'project')
+  .sort(byNewest);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <BaseLayout
   title="Work"
-  description="Three case studies from startups I helped build and carry through acquisition, then recent engagements and the full record."
+  description="Three case studies, then recent engagements, a project of my own and the full record."
   chromePath="/work"
 >
   <main class="page-shell pt-12 pb-20">
@@ -35,7 +38,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     <header class="mb-14">
       <h1 class="font-serif text-[clamp(2rem,5vw,3rem)] font-medium tracking-tight text-ink m-0 mb-3">Work</h1>
       <p class="font-serif text-lg text-mute leading-relaxed m-0 max-w-xl">
-        The three I'd point you to first, then recent clients, then everything else.
+        The three I'd point you to first, then recent clients, a project of my own, then everything else.
       </p>
     </header>
 
@@ -127,6 +130,33 @@ const pad = (n: number) => String(n).padStart(2, '0');
                     <div class="font-mono text-13 text-faint tracking-snug">{period}</div>
                   </div>
                 </div>
+                {projectName && <div class="font-mono text-13 text-mute tracking-snug mb-1">{projectName}</div>}
+                {summary && <p class="font-serif text-[0.95rem] leading-relaxed text-ink m-0 mb-3">{summary}</p>}
+                <div class="mt-auto font-mono text-13 text-mute tracking-snug">{role}</div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <!-- Projects of my own -->
+    {projects.length > 0 && (
+      <section class="mb-16" aria-labelledby="projects-heading" data-projects>
+        <h2 id="projects-heading" class="font-mono text-13 font-normal text-faint tracking-caps uppercase m-0 mb-5 pb-2 border-b border-line">
+          § Projects
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {projects.map((entry) => {
+            const { company, projectName, role, period, summary } = entry.data;
+            return (
+              <a
+                href={`/work/${entry.id}/`}
+                class="flex flex-col no-underline text-inherit border border-line rounded p-5 bg-surface transition-colors duration-150 hover:border-accent"
+                data-project-card={entry.id}
+              >
+                <div class="font-sans text-sm font-semibold text-ink">{company}</div>
+                <div class="font-mono text-13 text-faint tracking-snug mb-3">{period}</div>
                 {projectName && <div class="font-mono text-13 text-mute tracking-snug mb-1">{projectName}</div>}
                 {summary && <p class="font-serif text-[0.95rem] leading-relaxed text-ink m-0 mb-3">{summary}</p>}
                 <div class="mt-auto font-mono text-13 text-mute tracking-snug">{role}</div>
