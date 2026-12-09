@@ -89,14 +89,17 @@ test.describe('flagship case studies', () => {
     });
   }
 
-  test('Salty.ai tells the Studio and de-duplication work with its figures', async ({ page }) => {
+  test('Salty.ai gives results and leaves out how the internal tools are built', async ({ page }) => {
     await page.goto('/work/salty-ai/');
     const body = await page.locator('main').innerText();
-    expect(body).toContain('Salty Studio');
-    expect(body).toContain('TanStack Start');
+    expect(body).toContain('within a few months');
     expect(body).toContain('from 81 to zero');
     expect(body).toContain('about 3% of leads');
+    expect(body).toContain('about 10,000 warm leads');
     expect(body).not.toMatch(/innovative|seamless|leverag/i);
+    // Tool names and build details stay out of the prose. The skills list may still name the stack.
+    const prose = await page.locator('[data-section="problem"], [data-section="what-i-did"], [data-section="outcome"]').allInnerTexts();
+    expect(prose.join('\n')).not.toMatch(/Salty Studio|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
   });
 
   test('Edvo carries the WebAssembly latency figures', async ({ page }) => {
