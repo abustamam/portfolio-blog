@@ -87,11 +87,12 @@ holding a cached permanent redirect.
 
 A new `src/consts/hosts.ts` holds the business path prefixes
 (`/ai-guides`, `/ai-training`, `/ai-quiz`, `/ai-cohort`, `/automation`,
-`/consulting`) and exports `hostFor(pathname)`. Everything that needs a host
+`/consulting`) and exports `originFor(pathname)` and `hrefFrom(from, to)`.
+Everything that needs a host
 reads it:
 
 - `BaseHead.astro` builds the canonical URL, `og:url` and the social card URL
-  from `hostFor(Astro.url.pathname)` instead of `Astro.site` alone.
+  from `originFor(Astro.url.pathname)` instead of `Astro.site` alone.
 - `SiteHeader.astro` and `SiteFooter.astro` pick the portfolio nav or the
   business nav.
 - The sitemap filter in `astro.config.mjs` drops AI-host pages from the main
@@ -121,7 +122,7 @@ On `bustamam.tech`:
 |---|---|
 | `/ai-guides/*` | `https://ai.bustamam.tech/ai-guides/*` |
 | `/ai-training/*` | `https://ai.bustamam.tech/ai-training/*` |
-| `/ai-quiz` | `https://ai.bustamam.tech/ai-quiz/` |
+| `/ai-quiz` | `https://ai.bustamam.tech/ai-quiz` (path kept exactly, so one more hop adds the slash) |
 | `/ai-cohort/*` | `https://ai.bustamam.tech/ai-cohort/*` |
 | `/automation` | `https://ai.bustamam.tech/automation/` |
 | `/ai-cohort-1` | `https://ai.bustamam.tech/ai-training/#everyday` (was a same-host redirect) |
@@ -227,20 +228,23 @@ Made by Rasheed on 2026-12-09:
 
 ## Outside this repo
 
-None of these were checked (all ASSUMED). Phase 1 cannot be verified end to
-end until the first three are done. The deploy workflow points at a
-`hetzner-deploy` repository, which is probably where the proxy is configured.
+MEASURED on 2026-12-09 unless marked:
 
-- DNS record and TLS certificate for `ai.bustamam.tech`
-- The proxy in front of nginx must route `/api/ai-quiz` on the new host. The
-  quiz and training pages call that path on their own host, and `nginx.conf`
-  in this repo does not proxy it (MEASURED).
-- `GATEWAY_ALLOWED_ORIGINS` for the intake gateway must include
-  `https://ai.bustamam.tech`. The gateway refuses any other browser origin
-  (MEASURED, `services/intake-gateway/src/app.ts`).
-- Stripe payment links return to `/ai-training/reserved`. The redirect covers
-  this only if it keeps the query string; updating the links in Stripe is
-  cleaner.
+- **Caddy.** It runs in the `caddy` container on the Hetzner box. Its config is
+  `/srv/Caddyfile`, and `/srv` is a checkout of `abustamam/hetzner-deploy`. The
+  `bustamam.tech` block sends `/api/ai-quiz*` to `ai-quiz-intake:3000` and the
+  rest to `portfolio-blog:80`. The new host needs a block that does the same.
+- **DNS.** `ai.bustamam.tech` has no record. `ai-demo.bustamam.tech` is an A
+  record straight to the server; `bustamam.tech` goes through Cloudflare.
+- **Forms.** Every moved page that posts a form posts to `/api/ai-quiz/...`
+  on its own host, so no origin allowlist is involved. No `intake-gateway`
+  container runs on the server.
+- **The API on `bustamam.tech` stays.** Stripe's webhook and the links in
+  mails already sent point there (ASSUMED for Stripe; not checked in the
+  Stripe dashboard).
+- **Stripe payment links** return to `/ai-training/reserved` (ASSUMED). The
+  redirect keeps the query string, which was measured in a test container;
+  updating the links in Stripe is cleaner.
 - `publicBaseUrl` in `services/n8n-intake/businesses/bustamam-tech.json` and
   `SHARE_URL` in `src/consts/aiReserved.ts` point at `bustamam.tech`.
 
@@ -251,25 +255,28 @@ visitors.
 ## Rollout
 
 Training sign-ups are closed (`TRAINING.open` is `false`, MEASURED), so few
-people are mid-flow.
+people are mid-flow. Three parts, each its own plan and pull request:
 
-1. **Bring the AI host up.** Add `hosts.ts`, the nginx `server` block, the
-   `/consulting/` pages (copies of today's home and contact page) and the
-   per-host canonical. Business pages are reachable on both hosts; canonicals
-   already point at the AI host. Nothing on `bustamam.tech` redirects yet.
-2. **Switch.** Ship the portfolio home, remove the consulting traces, turn on
-   the redirects. One pull request, so there is no moment with no home page.
-3. **Content.** Bring the résumé's material into `/work`, add GavelUp, and
-   publish a public résumé PDF.
-
-Each phase is its own pull request.
+1. **Bring the AI host up** (`docs/superpowers/plans/2026-12-09-ai-host.md`).
+   The host list, the nginx `server` block, DNS and Caddy. Nothing on
+   `bustamam.tech` changes. Canonical URLs stay on `bustamam.tech` for now: a
+   canonical that points at a host before it is live tells search engines to
+   drop the page.
+2. **Content.** Bring the résumé's material into `/work`, swap the flagships,
+   correct the titles, add GavelUp. It can run alongside part 1. It goes
+   before the switch so that every figure on the new home page has a case
+   study behind it.
+3. **Switch.** Per-host canonical URLs and navigation, the consulting pages
+   under `/consulting/`, the portfolio home, the consulting traces removed,
+   the redirects on. One pull request, so there is no moment with no home
+   page.
 
 ## Testing
 
 - For every row of both redirect tables: request the path with the matching
   `Host` header against the built container, and assert the status code and
   the `Location` header.
-- For every built page: the canonical URL's host equals `hostFor(path)`.
+- For every built page: the canonical URL's origin equals `originFor(path)`.
 - Every built page belongs to exactly one host, and the prefix list in
   `nginx.conf` equals the list in `hosts.ts`.
 - No page on `bustamam.tech` renders `AvailabilityCard`, and the home, about
