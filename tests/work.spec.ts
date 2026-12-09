@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const FLAGSHIPS = ['salty', 'edvo', 'layerone'];
+const FLAGSHIPS = ['salty-ai', 'edvo', 'salty'];
 const RECENT = ['nuema', 'breezy', 'milken-cic'];
 const MARKETSCREENER = 'https://www.marketscreener.com/quote/stock/CDK-GLOBAL-INC-18052701/news/CDK-Global-Inc-completed-the-acquisition-of-Salty-Dot-Inc-for-approximately-150-million-37150175/';
 const BUSINESSWIRE = 'https://www.businesswire.com/news/home/20180719005086/en/Blockchain-Levels-Up-with-Another-Mega-Deal-XYO-Announces-Acquisition-of-LayerOne-and-Will-Be-Open-Sourcing-Its-Geospatial-Technology';
@@ -24,7 +24,7 @@ test.describe('/work/ index', () => {
     );
     expect(timelineIds.length).toBeGreaterThan(0);
     for (const id of [...FLAGSHIPS, ...RECENT]) expect(timelineIds).not.toContain(id);
-    expect(timelineIds).toContain('salty-ai');
+    expect(timelineIds).toContain('layerone');
     expect(timelineIds).not.toContain('embedded-insurance');
     expect(timelineIds).not.toContain('cdk-global');
 
@@ -83,6 +83,16 @@ test.describe('flagship case studies', () => {
       expect(titleTop).toBeLessThan(metaTop);
     });
   }
+
+  test('Salty.ai tells the Studio and de-duplication work with its figures', async ({ page }) => {
+    await page.goto('/work/salty-ai/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('Salty Studio');
+    expect(body).toContain('TanStack Start');
+    expect(body).toContain('from 81 to zero');
+    expect(body).toContain('about 3% of leads');
+    expect(body).not.toMatch(/innovative|seamless|leverag/i);
+  });
 
   test('Salty never claims an early or founding role', async ({ page }) => {
     await page.goto('/work/salty/');

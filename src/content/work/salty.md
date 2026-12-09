@@ -31,7 +31,7 @@ additionalRoles:
     period: "Aug 2023 – Present"
     description: "Rejoined when the team re-formed. The company was called Embedded Insurance and is now Salty.ai."
 featured: true
-order: 1
+order: 3
 ---
 
 I joined Salty in September 2021 as a front-end engineer. CDK Global bought the company soon after, and I stayed.
