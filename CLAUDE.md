@@ -39,119 +39,203 @@ Available gstack skills: /plan-ceo-review, /plan-eng-review, /review, /ship, /br
 
 This repo does not vendor gstack; `.claude/skills/gstack/` is gitignored. If skills misbehave after an update, rerun `cd ~/.claude/skills/gstack && ./setup --team`.
 
-## Git Workflow
 
-Never push directly to `main`. Every change gets its own git worktree; never switch branches in the main checkout, because another session may be working in it. Always:
+## Sessions and agents cost tokens
 
-1. `git fetch origin`, then `git worktree add .claude/worktrees/<name> -b feat/<descriptive-name> origin/main`
-2. Work inside that directory (run `bun install` there first), make changes, commit
-3. `git push -u origin feat/<descriptive-name>`
-4. `gh pr create` (or open PR via GitHub UI)
-5. Wait for PR review/merge
-6. After the merge: `git worktree remove .claude/worktrees/<name>` and delete the branch
+This file rides in every call of every session and every subagent, so it holds only what every
+session needs. The long version of each section is in `docs/agents/`, and each section names its
+file. Read that file when you touch the area; do not paste it back here. The rules below were
+ported from tm-scheduler on 2026-12-09; what was measured there, and what has not been measured
+here, is in `docs/agents/token-usage.md`.
 
-This applies to all code changes, blog posts, and config updates.
+- **Dispatch implementation to the `implementer` agent** (`.claude/agents/implementer.md`,
+  Sonnet), searches to `explorer` (Haiku). A wave agent is an implementer. The main session
+  keeps the judgement: specs, review, the merge decision.
+  A PreToolUse hook (`scripts/agent-model-guard.ts`) denies any Agent dispatch that names neither
+  a `model` nor a pinned agent; it fails open on malformed input.
+- **One wave or one issue per session, then hand off.**
+- **Write or update the handoff before ANY wait for the maintainer's input**, including a
+  question in chat, and when the session's work is done. A session idle for over an hour has
+  lost its cache, and resuming it rebuilds the whole context. The handoff is what a fresh
+  session starts from.
+  - **Only the root session writes it.** Any agent with a parent that needs a decision returns
+    at once with the question, options and recommendation as its result; the root batches every
+    open question into ONE handoff, without waiting on unrelated agents or CI.
+  - **Waiting on CI, a deploy or a running agent is not waiting on the maintainer.** Keep working
+    or wait on it; write no handoff for it.
+  - **In a `/loop`, a tick blocked on the maintainer** writes the handoff once, sets aside the
+    blocked work, and does not re-ask on later ticks. If nothing else is left to do, stop the loop.
+  - **Where:** one comment per issue or PR, headed `**Handoff** (<branch>)` and EDITED in place,
+    never a new comment per question. Find it with
+    `gh api --paginate repos/abustamam/portfolio-blog/issues/N/comments`, matching the body's
+    first line exactly, and `PATCH` it by id. If there is none, create it. Never use
+    `--edit-last`: agents post as the maintainer's account, so it edits the maintainer's own
+    latest comment. A wave's handoff goes on its tracking issue, else on each PR. With no issue
+    or PR, the handoff is the session's final message.
+  - **The repo is PUBLIC.** Write repo-relative paths, branch names and public links only. No
+    local paths, env values, tokens, or anything a visitor submitted through a form. If the
+    blocker itself is sensitive, write "needs you: see the session" and put the detail in the
+    final message.
+  - **Then notify, once per new blocker:** a push notification when the handoff gains a question,
+    never for an edit that adds none, never when it says "nothing". If the notification tool is
+    missing or fails, say so in the final message and stop anyway.
+  - **When the maintainer answers,** classify by the work the answer starts, not by its length.
+    If it is a step or two ("merge it", "use option B" on a one-line change), reply in place. If
+    it starts an implementation, they open a fresh session pointed at the handoff; that session
+    first edits the handoff to record the decision.
 
-<!-- CODELEDGER:BEGIN -->
-## CodeLedger Integration
+  ```markdown
+  **Handoff** (<branch>), updated <date>
+  - **Needs you:** each decision, with options and a recommendation; or "nothing"
+  - **State:** PR / branch, CI status
+  - **Done:** what landed, with the real test counts or CI run link
+  - **Next:** the one or two concrete steps after the decision
+  - **Gotchas:** anything a fresh session would trip on
+  ```
 
-This repo uses [CodeLedger](https://github.com/codeledgerECF/codeledger) for deterministic context selection.
-CodeLedger is a **real CLI tool** — not a prompt technique. All commands must run in a real shell.
-Version and license tier are **local runtime state**, not shared repo state. Check them with `codeledger --version` and `codeledger license status` on the current machine.
+## Git workflow
 
-### How It Works — Zero Friction
-
-CodeLedger runs **entirely in the background** via hooks. You don't need to learn any commands.
-Just describe your task in plain English and start coding — CodeLedger handles the rest:
-
-1. **You send a message** → CodeLedger automatically extracts the task intent
-2. **Context is selected** → the most relevant files are scored and bundled deterministically
-3. **Bundle is ready** → `.codeledger/active-bundle.md` contains ranked files with code excerpts
-4. **You code normally** → CodeLedger tracks progress, drift, and recall in the background
-5. **Session ends** → CodeLedger shows how well the bundle predicted the files you changed
-
-Meaningful-task auto-refresh is automatic in environments that honor CodeLedger hooks (for example Claude Code sessions).
-Repo-local ambient wrappers like `./.codeledger/bin/codex "your request"` and `./.codeledger/bin/claude "your request"` now apply the same rule before handoff in non-hook environments.
-In browser/cloud agent containers, use the pinned runtime directly: `node .codeledger/bin/codeledger-standalone.cjs auto-refresh --prompt "<user request>"`.
-If you need to trigger the rule directly, use `./.codeledger/bin/codeledger auto-refresh --prompt "<user request>"`: refresh on new meaningful tasks, skip acknowledgements like "yes please" or same-task follow-ups.
-Ambient toggles live in `.codeledger/config.json` under `ambient.auto_refresh_enabled` and `ambient.prompt_coach_enabled`.
-For mid-session retrieval, call `./.codeledger/bin/codeledger broker refresh --task "<user request>" --json` first. Use the returned ranked files and bundle delta before falling back to raw shell search.
-Broker responses include `retrievalContract.schema_version: "codeledger/broker-first/v1"`, and hooks/wrappers write `.codeledger/runtime/latest-broker-contract.json` as proof that raw search is only a fallback.
-To inspect the current session state, use `./.codeledger/bin/codeledger broker current --json` for the current bundle/delta and `./.codeledger/bin/codeledger broker timeline --limit 10 --json` for the recent truth tail.
-
-### CLI Resolution
-
-Use the repo-local wrapper at `./.codeledger/bin/codeledger` when it exists.
-It keeps repo-local behavior stable when versions differ and falls back to the vendored standalone runtime when needed.
-
-```bash
-# Preferred in a repo after `codeledger init`:
-./.codeledger/bin/codeledger <command> [args...]
-
-# Global shorthand (same machine, outside repo-local wrapper):
-codeledger <command> [args...]
-
-# Pinned fallback (browser/cloud/CI or debugging):
-node .codeledger/bin/codeledger-standalone.cjs <command> [args...]
-```
-
-**Do NOT use `npx codeledger`** — it may resolve to a stale version from the npm registry.
-
-### Auto-Activation (Hooks Handle This)
-
-Hooks in `.claude/hooks.json` run automatically — you do NOT need to run activate manually.
-When you send a message, the `UserPromptSubmit` hook checks whether the prompt starts or materially changes the task, then refreshes context only when needed.
-It is intentionally designed to refresh for meaningful prompts like "Please make sure we have this happening in all environments" and skip follow-ups like "Yes please."
-
-If you need to activate manually (e.g., to refine the task description):
+Never push to `main`, and never edit or commit in the main checkout: parallel sessions sharing
+one checkout corrupt each other's work. Every change gets its own worktree, created before the
+first write (read-only work is exempt):
 
 ```bash
-./.codeledger/bin/codeledger refresh
-./.codeledger/bin/codeledger activate --task "describe the task"
+git fetch origin
+git worktree add .claude/worktrees/<name> -b feat/<slug>-<issue> origin/main
+cd .claude/worktrees/<name> && bun install
 ```
 
-### Core Rules
+**Branch naming: `feat/<slug>-<issue>`, the number LAST, nothing after it.**
+`feat/guide-toc-168`; two issues: `feat/term-partials-137-141`. The name is the claim
+`bun run batch:issues` reads: a number in the middle, or `-168-wip` / `-168-v2`, claims NOTHING
+and the issue is handed out again. A retry needs a different slug. Work with no issue has no
+number, deliberately.
 
-1. **Execute via shell** — never simulate, fabricate, or approximate CodeLedger output. If a command fails, say so.
-2. **Verify results** — check exit codes. Show errors to the user. Suggest `codeledger init` for missing config.
-3. **`.codeledger/` is read-only** — never create/edit files there. Use CLI commands instead (`activate`, `session-progress`, `session-summary`).
-4. **Read the live truth ledger lightly** — before a new turn, inspect only the latest timeline state from `.codeledger/session/timeline.md` (for example the last 20-25 entries), not the whole file.
+Then commit, `git push -u origin <branch>`, `gh pr create`. After the merge: remove the
+worktree, delete the branch, and `git pull --ff-only` in the main checkout. This applies to
+code, posts and config alike. Full rules: `docs/agents/worktrees-and-landing.md`.
 
-### Mid-Session Commands
+## Stack and commands
 
-| Command | When to use |
-|---------|-------------|
-| `./.codeledger/bin/codeledger progress-check` | After completing a stage — see bundle coverage |
-| `./.codeledger/bin/codeledger refresh` | Force a rebuild of the repo graph/index during a long session |
-| `./.codeledger/bin/codeledger refine --learned "..."` | When you discover new context or task shifts |
-| `./.codeledger/bin/codeledger broker refresh --task "..." --json` | First retrieval step for a new or shifted task inside the same session |
-| `./.codeledger/bin/codeledger broker current --json` | Inspect the current active bundle, bundle delta, and recent timeline tail |
-| `./.codeledger/bin/codeledger broker timeline --limit 10 --json` | Inspect the recent truth ledger tail without rereading the whole file |
-| `./.codeledger/bin/codeledger review-coverage` | Mid-review — check which bundle files are unread |
+Astro 5 static site with MDX and Tailwind 4, built with **Bun**, served by nginx from a
+container. `services/` holds the intake services (their own `bun test` suites and setup docs:
+`docs/ai-quiz-setup.md`, `docs/n8n-intake-setup.md`); `kits/` the downloadable kits.
 
-### All Commands
+- `bun run dev`: dev server on port 4321. A worktree needs its own: `bun run dev --port <P>`.
+- `bun run build`, then `bun run check`: **`astro check` is the only thing that type-checks**;
+  the build passes on type-broken code.
+- `bun run test`: Playwright, against a build. `bun test <dir>`: one service, kit or `scripts`.
+- `bun run verify`: the build, the link and brand checks, the typecheck, every `bun test` suite
+  and Playwright, in one command. `.github/workflows/ci.yml` is the authority on what CI runs.
+- `bun run batch:issues`: group `ready-for-agent` issues into file-disjoint waves; a plan, not
+  an assignment. It reads the change set from a `## Files` (or `## Files Reference`) section.
 
-`activate`, `scan`, `refresh`, `bundle`, `refine`, `progress-check`, `session-progress`, `session-summary`,
-`review-coverage`, `doctor`, `verify`, `manifest`, `intent`, `checkpoint`, `setup-ci`, `vendor`, `pre-pr`, `auto-refresh`
+**Tests that silently skip read green.** Report passed and skipped counts. No browser is
+assumed on PATH: Playwright uses its own Chromium (`bunx playwright install chromium`).
 
-Run `./.codeledger/bin/codeledger help` for details on any command.
+A push to `main` deploys: `deploy.yml` builds the images, runs CI, and deploys only if CI
+passed. **Never submit a form on `https://bustamam.tech`**: each one writes a row and sends an
+alert.
 
-**Trigger phrases:** If the user asks for a "session summary" or "how did the bundle do" — run `./.codeledger/bin/codeledger session-summary`. Do not construct the output yourself.
+## Agent skills
 
-### Hooks (Automatic)
+### Issue tracker
 
-Hooks in `.claude/hooks.json` run automatically:
+GitHub issues in `abustamam/portfolio-blog` via `gh`; see `docs/agents/issue-tracker.md`.
 
-- **SessionStart** — scans repo, warms index
-- **UserPromptSubmit** — intent-aware auto-refresh; skips "yes please" style follow-ups and same-task replies
-- **PreToolUse** — reminds agent to check the active bundle before editing
-- **PostToolUse** — shows bundle recall/precision and a compact value receipt after git commits
-- **PreCompact** — saves progress snapshot before context compaction
-- **Stop** — shows final session recap with recall, precision, token savings
+#### What earns an issue
 
-### Multi-Session
+An agent does not go looking for work. What it notices goes to one of three places, tested by
+`git diff --name-only`:
 
-If `CODELEDGER_SESSION` is set, pass `--session $CODELEDGER_SESSION` to commands.
-Session bundle: `.codeledger/sessions/{session-id}/active-bundle.md`.
+- **Inside the files the PR touches:** fix it in the PR and name it in the body.
+- **Outside the diff, and a visitor-visible bug, data loss or corruption, a security hole, or a
+  dev-ex bug** (a defect in the repo's own tooling: a gate that reads green while skipping, a
+  script that exits 0 having done nothing; label `bug`): one issue whose first line is
+  `Found by an agent while working on #N`, labelled `needs-triage` plus a category. Never
+  `ready-for-agent`; that label is the maintainer's.
+- **Anything else:** one sentence in the PR body or the final message. No issue, no TODO file,
+  no code comment pointing at a number.
 
-<!-- CODELEDGER:END -->
+Why: `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Ten labels the pipeline reads: `needs-triage`, `needs-info`, `ready-for-agent`,
+`ready-for-human`, `wontfix`, `tracking`, `bug`, `enhancement`, `migration` (run alone),
+`priority` (run first; the maintainer's). **Name the consumer before adding another**
+(`docs/agents/triage-labels.md`).
+
+### Domain docs
+
+No `CONTEXT.md` or `docs/adr/` yet; `docs/agents/domain.md` says what to read instead.
+
+## Skill routing
+
+When the request matches an available skill, invoke it via the Skill tool. One maintainer who
+steers specs rather than writing code: review effort goes where it pays, and deferred debt is
+not logged.
+
+| To… | Use |
+|---|---|
+| Shape a feature or a post | brainstorming or `/grilling`, then **always `/spec`** → `ready-for-agent` issues whose file table names every path they change. |
+| Triage the tracker | `/triage` |
+| Plan a wave | `bun run batch:issues`, acted on per the `dispatching-issue-waves` project skill |
+| Debug | superpowers' `systematic-debugging` |
+| Open a PR | `gh pr create`. The agent stops there. |
+| Review a PR | `/review-pr N` from the main session; gstack `/review` in the PR's worktree **as well** for a risk category (below). |
+| Land | `gh pr checks N --watch` until `build-and-test` passes, then `gh pr merge N --squash`. Nothing on GitHub blocks a red merge here. |
+| Verify a wave | `/qa-only` against `https://bustamam.tech`, once per wave, on the pages the wave changed. Read-only: never submit a form. A finding becomes an issue only per "What earns an issue". |
+| See what shipped | `/retro` (gstack); `/session-retro` for what made a session harder than it needed to be. |
+| Park debt | Don't. No TODO files; `plans/` is written only when the maintainer asks for an audit. |
+
+### Pull requests
+
+- **Title**: conventional-commit style, `fix(ai-guides): …`.
+- **Body**: `Closes #N` whenever an issue exists; mandatory, or the next `batch:issues` hands
+  the issue out again. Work asked for directly with no issue: `Asked for directly; no issue`.
+- **A wave agent never merges its own PR.** Merging happens from the main session after
+  `/review-pr`. After a wave lands, read the `Deploy` run for the last merge commit on `main`:
+  that is what catches a cross-PR clash.
+- **The repo deletes the remote branch on merge**; never `git push origin --delete`. Remove the
+  worktree, then the local branch.
+
+Why each of these: `docs/agents/worktrees-and-landing.md`.
+
+### Which review
+
+`/review-pr` runs two axes, Standards (`CODING_STANDARDS.md`) and Spec, against the PR's branch
+on `origin`. Neither asks what a change does to a visitor's data or to the deploy, so for a
+**risk category** run gstack `/review` in the PR's worktree as well, at any size:
+
+- `nginx.conf`: redirects and headers on every response;
+- a public write path: anything under `services/*/src/`, which accepts unauthenticated posts,
+  stores names and contacts, and takes the Stripe webhook;
+- a migration or schema change (`services/*/migrations/`, `services/*/schema.sql`);
+- the n8n intake workflow and its business configs (`services/n8n-intake/workflows/`,
+  `businesses/`), which mail customers and the owner;
+- the deploy chain (`.github/workflows/`, any `Dockerfile`);
+- a page change that makes a form post somewhere new. This one has no path.
+
+`/review-pr` prints a hint when a changed path is on that list; a silent hint is not a clean
+bill. gstack `/review` needs a real Codex pass, not a Claude-subagent fallback; record it as a
+`**Risk review**` PR comment (`docs/agents/worktrees-and-landing.md`).
+
+### Shaping and pipelines
+
+A feature becomes issues and rides the same wave pipeline as a bug; `/spec` is the exit because
+its file table (`## Files Reference`) is the change set `batch:issues` plans from. A `ready-for-agent` brief satisfies
+superpowers' brainstorming gate. writing-plans and subagent-driven-development are not used
+here; `docs/plans/` and `docs/superpowers/` are the record of the earlier workflow and take no
+new files.
+
+```
+file issues → /triage → ready-for-agent → batch:issues → worktree → debug → implement
+                     │                                 → gh pr create → /review-pr → merge → /qa-only (per wave)
+                     ├→ ready-for-human → /grilling → /spec → ready-for-agent
+                     └→ needs-info → wait
+idea → [brainstorming | /grilling] → /spec → ready-for-agent issues → (as above)
+```
+
+Find the root cause (`systematic-debugging`) before implementing: given "the heading shows the
+wrong quote", an agent patches the heading; the cause is usually a line or two away.
