@@ -182,9 +182,9 @@ const offers = [
         <h2 class="ui-label m-0">Selected work</h2>
         <a href="/work" class="ui-meta text-mute no-underline">view all work →</a>
       </div>
-      <div class="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
-        {featuredWork.map((entry, i) => (
-          <WorkCard entry={entry} index={i} />
+      <div class="border-t border-line-soft">
+        {featuredWork.map((entry) => (
+          <WorkCard entry={entry} />
         ))}
       </div>
     </section>

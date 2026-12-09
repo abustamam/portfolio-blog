@@ -101,67 +101,71 @@ const timeline = allWork
     <!-- Recent engagements -->
     {recent.length > 0 && (
       <section class="mb-16" aria-labelledby="recent-heading" data-recent>
-        <h2 id="recent-heading" class="ui-label m-0 mb-5 pb-2 border-b border-line">
+        <h2 id="recent-heading" class="ui-label m-0 pb-2 border-b border-line">
           Recent engagements
         </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <ul class="list-none m-0 p-0">
           {recent.map((entry) => {
             const { company, projectName, role, period, logo, darkLogo, summary } = entry.data;
             return (
-              <a
-                href={`/work/${entry.id}/`}
-                class="flex flex-col no-underline text-inherit border border-line rounded p-5 bg-surface transition-colors duration-150 hover:border-accent"
-                data-recent-card={entry.id}
-              >
-                <div class="flex items-center gap-3 mb-3">
-                  {logo && (
-                    <Image
-                      src={logo}
-                      alt={`${company} logo`}
-                      width={36}
-                      height={36}
-                      class:list={['work-logo w-9 h-9 object-contain rounded shrink-0', darkLogo && 'is-dark']}
-                    />
-                  )}
-                  <div class="min-w-0">
-                    <div class="font-sans text-sm font-semibold text-ink">{company}</div>
-                    <div class="ui-meta">{period}</div>
+              <li class="border-b border-line-soft">
+                <a
+                  href={`/work/${entry.id}/`}
+                  class="group grid grid-cols-[2.25rem_1fr] gap-x-4 py-4 no-underline text-inherit"
+                  data-recent-card={entry.id}
+                >
+                  <div class="w-9 h-9">
+                    {logo && (
+                      <Image
+                        src={logo}
+                        alt={`${company} logo`}
+                        width={36}
+                        height={36}
+                        class:list={['work-logo w-9 h-9 object-contain rounded', darkLogo && 'is-dark']}
+                      />
+                    )}
                   </div>
-                </div>
-                {projectName && <div class="ui-meta text-mute mb-1">{projectName}</div>}
-                {summary && <p class="font-serif text-[0.95rem] leading-relaxed text-ink m-0 mb-3">{summary}</p>}
-                <div class="mt-auto ui-meta text-mute">{role}</div>
-              </a>
+                  <div class="min-w-0">
+                    <div class="font-serif text-lg font-medium text-ink transition-colors duration-150 group-hover:text-accent-ink">
+                      {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
+                    </div>
+                    <div class="ui-meta mt-0.5">{role} · {period}</div>
+                    {summary && <p class="font-serif text-base leading-relaxed text-mute m-0 mt-1.5 max-w-2xl">{summary}</p>}
+                  </div>
+                </a>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
     )}
 
     <!-- Projects of my own -->
     {projects.length > 0 && (
       <section class="mb-16" aria-labelledby="projects-heading" data-projects>
-        <h2 id="projects-heading" class="ui-label m-0 mb-5 pb-2 border-b border-line">
+        <h2 id="projects-heading" class="ui-label m-0 pb-2 border-b border-line">
           Projects
         </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <ul class="list-none m-0 p-0">
           {projects.map((entry) => {
             const { company, projectName, role, period, summary } = entry.data;
             return (
-              <a
-                href={`/work/${entry.id}/`}
-                class="flex flex-col no-underline text-inherit border border-line rounded p-5 bg-surface transition-colors duration-150 hover:border-accent"
-                data-project-card={entry.id}
-              >
-                <div class="font-sans text-sm font-semibold text-ink">{company}</div>
-                <div class="ui-meta mb-3">{period}</div>
-                {projectName && <div class="ui-meta text-mute mb-1">{projectName}</div>}
-                {summary && <p class="font-serif text-[0.95rem] leading-relaxed text-ink m-0 mb-3">{summary}</p>}
-                <div class="mt-auto ui-meta text-mute">{role}</div>
-              </a>
+              <li class="border-b border-line-soft">
+                <a
+                  href={`/work/${entry.id}/`}
+                  class="group block py-4 no-underline text-inherit"
+                  data-project-card={entry.id}
+                >
+                  <div class="font-serif text-lg font-medium text-ink transition-colors duration-150 group-hover:text-accent-ink">
+                    {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
+                  </div>
+                  <div class="ui-meta mt-0.5">{role} · {period}</div>
+                  {summary && <p class="font-serif text-base leading-relaxed text-mute m-0 mt-1.5 max-w-2xl">{summary}</p>}
+                </a>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
     )}
 

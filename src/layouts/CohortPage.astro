@@ -54,12 +54,12 @@ const nav = [
     </nav>}
 
     <header class="mb-10">
-      <div class="ai-kicker" data-rise style="--i:0">{kicker}</div>
-      <h1 class="ai-title ai-title--page" data-rise style="--i:1">{title}</h1>
-      {lead && <p class="ai-lead" data-rise style="--i:2">{lead}</p>}
+      <div class="ai-kicker">{kicker}</div>
+      <h1 class="ai-title ai-title--page">{title}</h1>
+      {lead && <p class="ai-lead">{lead}</p>}
     </header>
 
-    <article class="post-prose cohort-prose" data-rise style="--i:3">
+    <article class="post-prose cohort-prose">
       <slot />
     </article>
     <TaskLists />

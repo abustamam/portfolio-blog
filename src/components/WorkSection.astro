@@ -11,8 +11,8 @@ interface Props {
 const { title, entries } = Astro.props;
 
 const badgeLabels: Record<string, string> = {
-  acquired: 'Acquired',
-  zeroToOne: '0→1',
+  acquired: 'acquired',
+  zeroToOne: 'zero to one',
 };
 
 const yearRange = (start: Date, end?: Date) => {
@@ -59,11 +59,8 @@ const yearRange = (start: Date, end?: Date) => {
               </span>
               <span class="block ui-meta text-mute truncate">{role}</span>
             </span>
-            <span class="hidden sm:flex items-center gap-1.5">
-              {badges.map((b) => (
-                <span class="ui-label py-0.5 px-1.75 rounded-sm bg-accent-bg text-accent-ink border border-accent">{badgeLabels[b] ?? b}</span>
-              ))}
-              <span class="ui-label">{type.charAt(0).toUpperCase() + type.slice(1)}</span>
+            <span class="hidden sm:block ui-meta">
+              {[...badges.map((b) => badgeLabels[b] ?? b), type].join(' · ')}
             </span>
           </a>
         </li>

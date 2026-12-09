@@ -182,3 +182,70 @@ test('interface text renders in the sans face', async ({ page }) => {
     expect(await family(sel), sel).toMatch(/^"?Geist/);
   }
 });
+
+// PR 4: containers and motion.
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+
+test.describe('no unmotivated motion or boxes', () => {
+  test('nothing fades or slides in on load or on scroll', async ({ page }) => {
+    for (const path of ['/ai-training/', '/ai-quiz/', '/automation/', '/work/salty/']) {
+      await page.goto(path);
+      await expect(page.locator('[data-rise]'), path).toHaveCount(0);
+      await expect(page.locator('[data-reveal]:not(.stm-reveal)'), path).toHaveCount(0);
+    }
+    const css = readdirSync(join(DIST, '_astro'))
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => readFileSync(join(DIST, '_astro', f), 'utf8'))
+      .join('\n');
+    expect(css).not.toContain('reveal-up');
+    expect(css).not.toContain('shimmer');
+  });
+
+  test('hovering a list item changes color, not position', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const [path, sel] of [
+      ['/', 'a[data-work-card]'],
+      ['/ai-guides/', '.hub-card'],
+    ] as const) {
+      await page.goto(path);
+      const el = page.locator(sel).first();
+      await el.scrollIntoViewIfNeeded();
+      await el.hover();
+      await page.waitForTimeout(400);
+      const style = await el.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return { transform: s.transform, translate: s.translate, shadow: s.boxShadow };
+      });
+      expect(style, `${sel} on ${path}`).toEqual({ transform: 'none', translate: 'none', shadow: 'none' });
+    }
+  });
+
+  test('selected work is a list, not a grid of boxes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const rows = page.locator('a[data-work-card]');
+    expect(await rows.count()).toBeGreaterThan(1);
+    const boxes = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y) })));
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y);
+    await expect(rows.first()).toHaveCSS('border-top-width', '0px');
+    await expect(rows.first()).toHaveCSS('border-left-width', '0px');
+  });
+
+  test('recent engagements and projects are rows, not boxes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/work/');
+    for (const sel of ['a[data-recent-card]', 'a[data-project-card]']) {
+      const rows = page.locator(sel);
+      expect(await rows.count(), sel).toBeGreaterThan(0);
+      const xs = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
+      expect(new Set(xs).size, sel).toBe(1);
+      await expect(rows.first(), sel).toHaveCSS('border-top-width', '0px');
+    }
+  });
+
+  test('the training hero has a flat background', async ({ page }) => {
+    await page.goto('/ai-training/');
+    await expect(page.locator('.training-hero')).toHaveCSS('background-image', 'none');
+  });
+});

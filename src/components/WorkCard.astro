@@ -1,76 +1,51 @@
 ---
+// One work entry as a row in a ruled list: logo, name, one line of facts, one
+// line of outcome. The file keeps its name; `data-work-card` is used by tests.
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 
 interface Props {
   entry: CollectionEntry<'work'>;
-  index?: number;
 }
 
 const { entry } = Astro.props;
-const { company, projectName, role, period, skills, badges, logo, darkLogo, location, outcome, summary } = entry.data;
+const { company, projectName, role, period, badges, logo, darkLogo, location, outcome, summary } = entry.data;
 
-const badgeLabels: Record<string, string> = {
-  acquired: 'Acquired',
-  zeroToOne: '0→1',
+const badgeWords: Record<string, string> = {
+  acquired: 'acquired',
+  zeroToOne: 'zero to one',
 };
 
-// Lead with the result when the entry has one; fall back to skills otherwise.
+const facts = [role, period, location, ...badges.map((b) => badgeWords[b] ?? b)].filter(Boolean).join(' · ');
+// Lead with the result when the entry has one.
 const blurb = outcome ?? summary;
 ---
 
 <a
   href={`/work/${entry.id}/`}
-  class="group flex flex-col no-underline text-inherit border border-line rounded p-5 px-6 bg-surface transition-[border-color,box-shadow,translate] duration-200 ease-out hover:border-accent hover:shadow-md focus-visible:border-accent focus-visible:shadow-md motion-safe:hover:-translate-y-0.5 motion-safe:focus-visible:-translate-y-0.5"
+  class="group grid grid-cols-[2.5rem_1fr] gap-x-4 py-5 border-b border-line-soft no-underline text-inherit"
   data-work-card={entry.id}
 >
-  <div class="flex items-center gap-3.5 mb-2.5">
-    <div class="w-10 h-10 shrink-0 flex items-center justify-center">
-      {logo ? (
-        <Image
-          src={logo}
-          alt={`${company} logo`}
-          width={40}
-          height={40}
-          class:list={['work-logo w-10 h-10 object-contain rounded', darkLogo && 'is-dark']}
-        />
-      ) : (
-        <div class="w-10 h-10 rounded bg-accent-bg text-accent-ink font-sans text-13 font-semibold flex items-center justify-center">
-          {company.slice(0, 2).toUpperCase()}
-        </div>
-      )}
-    </div>
-    <div class="flex-1 min-w-0">
-      <div class="font-sans text-sm font-semibold text-ink whitespace-nowrap overflow-hidden text-ellipsis transition-colors duration-200 group-hover:text-accent-ink group-focus-visible:text-accent-ink">
-        {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
-      </div>
-      <div class="ui-meta text-mute mt-0.5">{role}</div>
-    </div>
+  <div class="w-10 h-10 flex items-center justify-center">
+    {logo ? (
+      <Image
+        src={logo}
+        alt={`${company} logo`}
+        width={40}
+        height={40}
+        class:list={['work-logo w-10 h-10 object-contain rounded', darkLogo && 'is-dark']}
+      />
+    ) : (
+      <span class="w-10 h-10 rounded bg-accent-bg text-accent-ink font-sans text-13 font-semibold flex items-center justify-center">
+        {company.slice(0, 2).toUpperCase()}
+      </span>
+    )}
   </div>
-
-  <div class="ui-meta mb-3">
-    {period}{location && <span class="text-faint"> · {location}</span>}
+  <div class="min-w-0">
+    <div class="font-serif text-xl font-medium text-ink tracking-tight transition-colors duration-150 group-hover:text-accent-ink group-focus-visible:text-accent-ink">
+      {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
+    </div>
+    <div class="ui-meta mt-0.5">{facts}</div>
+    {blurb && <p class="font-serif text-base leading-relaxed text-mute m-0 mt-2 max-w-2xl">{blurb}</p>}
   </div>
-
-  {badges.length > 0 && (
-    <div class="flex flex-wrap gap-1.5 mb-2.5">
-      {badges.map((b) => (
-        <span class="ui-label py-0.5 px-1.75 rounded-sm bg-accent-bg text-accent-ink border border-accent">
-          {badgeLabels[b] ?? b}
-        </span>
-      ))}
-    </div>
-  )}
-
-  {blurb ? (
-    <p class="font-serif text-[0.95rem] leading-relaxed text-ink m-0">{blurb}</p>
-  ) : skills.length > 0 && (
-    <div class="flex flex-wrap gap-1.5">
-      {skills.map((s) => (
-        <span class="font-sans text-12 text-mute bg-bg border border-line rounded-sm py-0.5 px-1.75">
-          {s}
-        </span>
-      ))}
-    </div>
-  )}
 </a>

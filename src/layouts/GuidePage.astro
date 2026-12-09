@@ -44,17 +44,17 @@ const showToc = headings.length >= GUIDE_TOC_MIN_SECTIONS;
 <BaseLayout title={`${title} — Free AI guides`} description={description} chromePath={guidePath(guide.id)} chrome="letterhead">
   <div class="ai-shell" data-guide={guide.id} data-toc={showToc ? "" : undefined}>
     <header class="mb-10">
-      <div class="ai-kicker" data-rise style="--i:0">
+      <div class="ai-kicker">
         <a href="/ai-guides/" class="guide-kicker-link">Free AI guides</a> · {minutes} min read
       </div>
-      <h1 class="ai-title ai-title--page" data-rise style="--i:1">{curlQuotes(title)}</h1>
-      <p class="ai-lead" data-rise style="--i:2">{curlQuotes(lead)}</p>
-      <p class="ai-label mt-4" data-rise style="--i:2" data-guide-updated={updatedIso}>Last updated <time datetime={updatedIso}>{updated}</time></p>
+      <h1 class="ai-title ai-title--page">{curlQuotes(title)}</h1>
+      <p class="ai-lead">{curlQuotes(lead)}</p>
+      <p class="ai-label mt-4" data-guide-updated={updatedIso}>Last updated <time datetime={updatedIso}>{updated}</time></p>
     </header>
 
     {showToc && <PostToc headings={headings} readMin={minutes} />}
 
-    <article class="post-prose cohort-prose" data-rise style="--i:3">
+    <article class="post-prose cohort-prose">
       <Fragment set:html={body} />
     </article>
     <TaskLists />
