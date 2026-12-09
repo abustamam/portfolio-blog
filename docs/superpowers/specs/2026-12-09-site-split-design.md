@@ -21,6 +21,8 @@ Made by Rasheed on 2026-12-09:
 - The consulting and AI pages move to `ai.bustamam.tech`.
 - The move is URL-only: a moved page keeps its path and its content, and the
   old URL redirects to the new one.
+- `ai.bustamam.tech/` opens on the AI guides hub. The consulting pitch sits one
+  level down.
 
 ## Scope
 
@@ -50,8 +52,9 @@ Out of scope:
 | `/about` | `bustamam.tech` | Rewritten for employers |
 | `/contact` | `bustamam.tech` | Consulting card removed |
 | `/colophon` | `bustamam.tech` | None |
-| `/` | `ai.bustamam.tech` | Today's consulting home, moved as is |
-| `/about`, `/contact` | `ai.bustamam.tech` | Today's pages, moved as is |
+| `/` | `ai.bustamam.tech` | Redirects to `/ai-guides/` |
+| `/consulting/` | `ai.bustamam.tech` | Today's consulting home, moved as is |
+| `/consulting/contact/` | `ai.bustamam.tech` | Today's contact page, moved as is |
 | `/ai-guides/*` | `ai.bustamam.tech` | Host only |
 | `/ai-training`, `/ai-training/reserved` | `ai.bustamam.tech` | Host only |
 | `/ai-quiz` | `ai.bustamam.tech` | Host only |
@@ -69,24 +72,22 @@ One build, routed by host in nginx. `ai-demo.bustamam.tech` already works this
 way: its page is built at `/ai-demo/index.html` and a `server` block serves it
 at that host's root (MEASURED, `nginx.conf`).
 
-### Pages that exist on both hosts
+### No page exists on both hosts
 
-Three paths collide: `/`, `/about` and `/contact`. The business versions are
-built under a private prefix and served at the clean path on the AI host:
+The consulting home and today's contact page move under `/consulting/`, a
+prefix the portfolio does not use, so no path has to be served differently per
+host. There is no separate business "about" page: the AI host's footer links
+to `bustamam.tech/about`.
 
-| Built at | Served at |
-|---|---|
-| `/ai-home/index.html` | `ai.bustamam.tech/` |
-| `/ai-home/about/index.html` | `ai.bustamam.tech/about` |
-| `/ai-home/contact/index.html` | `ai.bustamam.tech/contact` |
-
-`bustamam.tech/ai-home/*` redirects to the AI host so the prefix never shows.
+`ai.bustamam.tech/` answers with a 302 to `/ai-guides/`. A 302 is used, not a
+301, so the root can become a real landing page later without browsers
+holding a cached permanent redirect.
 
 ### One list of which path belongs to which host
 
 A new `src/consts/hosts.ts` holds the business path prefixes
 (`/ai-guides`, `/ai-training`, `/ai-quiz`, `/ai-cohort`, `/automation`,
-`/ai-home`) and exports `hostFor(pathname)`. Everything that needs a host
+`/consulting`) and exports `hostFor(pathname)`. Everything that needs a host
 reads it:
 
 - `BaseHead.astro` builds the canonical URL, `og:url` and the social card URL
@@ -111,7 +112,8 @@ both hosts from the same directory.
 
 ## Redirects
 
-All are 301 and keep the query string (`$is_args$args`).
+All are 301 and keep the query string (`$is_args$args`), except the AI
+host's root, which is a 302.
 
 On `bustamam.tech`:
 
@@ -124,12 +126,14 @@ On `bustamam.tech`:
 | `/automation` | `https://ai.bustamam.tech/automation/` |
 | `/ai-cohort-1` | `https://ai.bustamam.tech/ai-training/#everyday` (was a same-host redirect) |
 | `/ai-cohort-2` | `https://ai.bustamam.tech/ai-training/#connect` (was a same-host redirect) |
-| `/ai-home/*` | the matching clean path on `ai.bustamam.tech` |
+| `/consulting/*` | `https://ai.bustamam.tech/consulting/*` |
 
 On `ai.bustamam.tech`:
 
 | From | To |
 |---|---|
+| `/` | `/ai-guides/` (302) |
+| `/about`, `/contact` | the same path on `https://bustamam.tech` |
 | `/work/*`, `/writing/*`, `/series/*`, `/colophon` | the same path on `https://bustamam.tech` |
 | `/rss.xml`, `/feed.json` | the same path on `https://bustamam.tech` |
 
@@ -183,8 +187,8 @@ clients arriving from the AI host.
   the engagement line in `/about`
 - The consulting card in `/contact`
 
-`/about` mentions the practice in one line and links to the AI host. The
-portfolio nav has no link to it.
+`/about` mentions the practice in one line and links to
+`ai.bustamam.tech/consulting/`. The portfolio nav has no link to it.
 
 ## Content differences between the site and the résumé
 
@@ -234,8 +238,9 @@ Training sign-ups are closed (`TRAINING.open` is `false`, MEASURED), so few
 people are mid-flow.
 
 1. **Bring the AI host up.** Add `hosts.ts`, the nginx `server` block, the
-   `/ai-home/` pages and the per-host canonical. Business pages are reachable
-   on both hosts; canonicals already point at the AI host. Nothing redirects.
+   `/consulting/` pages (copies of today's home and contact page) and the
+   per-host canonical. Business pages are reachable on both hosts; canonicals
+   already point at the AI host. Nothing on `bustamam.tech` redirects yet.
 2. **Switch.** Ship the portfolio home, remove the consulting traces, turn on
    the redirects. One pull request, so there is no moment with no home page.
 3. **Content.** Bring the résumé's material into `/work`, add GavelUp, and
@@ -259,11 +264,9 @@ Each phase is its own pull request.
 
 ## Open questions
 
-1. Should `ai.bustamam.tech/` be today's consulting home (this draft), or the
-   AI guides hub with the consulting pitch one level down?
-2. LayerOne is a flagship case study on the site and absent from the résumé.
+1. LayerOne is a flagship case study on the site and absent from the résumé.
    Keep it as a flagship, or move it to the timeline and promote the current
    Salty role?
-3. Which titles are right where the site and the résumé differ?
-4. Which email goes on the public résumé, and is the phone number removed?
-5. Is GavelUp public, so the portfolio can link to it?
+2. Which titles are right where the site and the résumé differ?
+3. Which email goes on the public résumé, and is the phone number removed?
+4. Is GavelUp public, so the portfolio can link to it?
