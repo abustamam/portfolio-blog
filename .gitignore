@@ -43,6 +43,16 @@ pnpm-debug.log*
 .claude/hooks/*
 !.claude/hooks/check-gstack.cjs
 .claude/skills/gstack/
+# project agents and skills (docs/agents/). triage and code-review are
+# symlinks into .agents/skills/, like the three older skill links.
+!.claude/agents/
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/dispatching-issue-waves/
+!.claude/skills/review-pr/
+!.claude/skills/session-retro/
+!.claude/skills/triage
+!.claude/skills/code-review
 CLAUDE.local.md
 .release-worktree/
 test-results/

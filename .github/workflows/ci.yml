@@ -63,6 +63,10 @@ jobs:
       - name: Test the data-analysis kit
         run: bun test kits/data-analysis
 
+      # The wave planner and the two agent guard hooks (docs/agents/).
+      - name: Test the agent workflow scripts
+        run: bun test scripts
+
       - name: Install Playwright browsers
         run: bunx playwright install chromium
 
