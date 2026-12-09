@@ -16,6 +16,6 @@ order: 4
 
 I owned six client engagements at the same time, from discovery through architecture, build and delivery. I was the sole engineer on five of them.
 
-On the sixth, a staff augmentation engagement for Procore Technologies, I led a team of six engineers. I coordinated contributors in different places and kept the architecture consistent and the delivery on time.
+I also led a team of six engineers on a staff augmentation engagement for Procore Technologies. I coordinated contributors in different places and kept the architecture consistent and the delivery on time.
 
 The work was in React Native, Shopify and Ruby on Rails, for clients that included Procore and SunDoc Filings.

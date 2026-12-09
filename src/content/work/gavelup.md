@@ -15,6 +15,6 @@ order: 1
 
 GavelUp is an app for Toastmasters clubs. I designed and shipped it.
 
-It has an MCP connector for Claude and ChatGPT, so an assistant can work with a club's records. The connector signs in with OAuth 2.1 and has 49 tools. Every write is previewed before it applies.
+It has an MCP connector for Claude and ChatGPT. The connector signs in with OAuth 2.1 and has 49 tools. Every write is previewed before it applies.
 
 I built it solo by directing AI agents.

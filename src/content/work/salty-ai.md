@@ -19,7 +19,7 @@ I built Salty Studio, an internal CRM on TanStack Start. It shows fulfillment sp
 
 Studio has Cmd-K search over about 10,000 warm leads. It uses FlexSearch with a database lookup behind it and prefetches on hover, so opening a lead is close to instant.
 
-I set the guardrails on a customer-facing AI assistant. Its answers are limited to the customer's own policy, and sensitive fields are kept out of the prompt. Its write tools were retired once usage showed that read-only was enough.
+I set guardrails on a customer-facing AI assistant. Its answers are limited to the customer's own policy, and sensitive fields are kept out of the prompt. Its write tools were retired once usage showed that read-only was enough.
 
 I added guardrails to an LLM-assisted step that removes duplicate drivers, after about 3% of leads failed to submit to carrier sites because of them. In a replay of a week of production calls, duplicate pairs fell from 81 to zero, and both wrong AI merges were caught.
 
