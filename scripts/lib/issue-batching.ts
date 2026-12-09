@@ -1261,8 +1261,8 @@ export function isPriority(labels: readonly string[] = []): boolean {
  *
  * Free to do here and nowhere else: the serial section already runs one issue
  * at a time, merging between, so its array order *is* its run order and
- * permuting it costs nothing. Waves are not reordered — moving an issue
- * between waves would cascade through the packing.
+ * permuting it costs nothing. Waves are ordered by the packing itself, which
+ * places an issue after every wave holding one of its blockers.
  *
  * Kahn's algorithm with the original index as a stable tie-break, so an
  * unconstrained list comes back untouched. A cycle leaves its members in
@@ -1409,24 +1409,75 @@ export function planBatches(
 		}
 	}
 
-	// Greedy first-fit: walk the issues in order and drop each into the earliest
-	// wave that shares none of its files and has room. Optimal packing is graph
-	// colouring and not worth it — the input is dozens of issues, and a slightly
-	// wider plan costs nothing but an extra wave.
-	const waves: { issues: number[]; files: Set<string> }[] = [];
-
-	for (const issue of batchable) {
-		const wave = waves.find(
-			(w) =>
-				w.issues.length < maxBatchSize &&
-				issue.paths.every((p) => !w.files.has(p)),
+	// Greedy first-fit: walk the issues blockers-first and drop each into the
+	// earliest wave that shares none of its files, has room, and sits AFTER every
+	// wave holding one of its blockers (waves run in order, so a blocker in the
+	// same or a later wave would run alongside or after its dependent). Optimal
+	// packing is graph colouring and not worth it — the input is dozens of
+	// issues, and a slightly wider plan costs nothing but an extra wave.
+	//
+	// The blockers-first walk is Kahn's algorithm with the arrival index as the
+	// tie-break, so a backlog with no dependencies packs exactly as before. A
+	// cycle among wave issues leaves its members in arrival order, unconstrained
+	// by each other, and is reported below as a cycle.
+	const batchableByNumber = new Map(batchable.map((b) => [b.number, b]));
+	const waveDeps = (n: number) =>
+		(blockersOf.get(n) ?? []).filter(
+			(b) => b !== n && batchableByNumber.has(b),
 		);
-		if (wave) {
-			wave.issues.push(issue.number);
-			for (const p of issue.paths) wave.files.add(p);
-		} else {
-			waves.push({ issues: [issue.number], files: new Set(issue.paths) });
+	const walk: IssueFiles[] = [];
+	const waitingOn = new Set(batchable.map((b) => b.number));
+	const waveCycles: DependencyWarning[] = [];
+	while (waitingOn.size > 0) {
+		const ready = batchable.filter(
+			(b) => waitingOn.has(b.number) && waveDeps(b.number).every((d) => !waitingOn.has(d)),
+		);
+		if (ready.length === 0) {
+			for (const b of batchable) {
+				if (!waitingOn.has(b.number)) continue;
+				for (const d of waveDeps(b.number)) {
+					if (waitingOn.has(d))
+						waveCycles.push({ issue: b.number, blocker: d, kind: "cycle" });
+				}
+				walk.push(b);
+			}
+			break;
 		}
+		for (const b of ready) {
+			walk.push(b);
+			waitingOn.delete(b.number);
+		}
+	}
+
+	const waves: { issues: number[]; files: Set<string> }[] = [];
+	const waveOf = new Map<number, number>();
+
+	for (const issue of walk) {
+		let earliest = 0;
+		for (const b of waveDeps(issue.number)) {
+			const w = waveOf.get(b);
+			if (w !== undefined) earliest = Math.max(earliest, w + 1);
+		}
+		let at = -1;
+		for (let i = earliest; i < waves.length; i++) {
+			const w = waves[i];
+			if (
+				w &&
+				w.issues.length < maxBatchSize &&
+				issue.paths.every((p) => !w.files.has(p))
+			) {
+				at = i;
+				break;
+			}
+		}
+		if (at === -1) {
+			waves.push({ issues: [], files: new Set() });
+			at = waves.length - 1;
+		}
+		const wave = waves[at] as { issues: number[]; files: Set<string> };
+		wave.issues.push(issue.number);
+		for (const p of issue.paths) wave.files.add(p);
+		waveOf.set(issue.number, at);
 	}
 
 	const blockedBy = new Map(
@@ -1444,14 +1495,15 @@ export function planBatches(
 	// `1->2 before` — and the report renders the two kinds as unrelated
 	// sentences ("each claim to block the other" vs "is scheduled BEFORE #2"),
 	// so one problem read as two contradictory ones.
-	const cycleEdges = new Set(cycles.map((c) => `${c.issue}->${c.blocker}`));
+	const allCycles = [...cycles, ...waveCycles];
+	const cycleEdges = new Set(allCycles.map((c) => `${c.issue}->${c.blocker}`));
 
 	return {
 		serial: ordered,
 		batches,
 		unknown,
 		warnings: [
-			...cycles,
+			...allCycles,
 			...findViolations(ordered, batches, blockedBy).filter(
 				(w) => !cycleEdges.has(`${w.issue}->${w.blocker}`),
 			),

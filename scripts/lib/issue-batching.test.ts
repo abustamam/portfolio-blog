@@ -1317,9 +1317,8 @@ describe("planBatches — dependency ordering", () => {
 		expect(plan.warnings).toEqual([]);
 	});
 
-	test("two issues in the same wave with a dependency are reported, not reordered", () => {
-		// Waves are deliberately never reordered — moving an issue between them
-		// cascades through the greedy packing. So this is a warning, not a fix.
+	test("a wave issue is placed in a wave after its blocker's", () => {
+		// Disjoint files, so first-fit alone would put both in wave 1.
 		const plan = planBatches(
 			[
 				{ number: 1, paths: ["src/a.ts"], blockedBy: [2] },
@@ -1328,8 +1327,54 @@ describe("planBatches — dependency ordering", () => {
 			new Map(),
 		);
 
-		expect(plan.batches).toEqual([[1, 2]]);
-		expect(plan.warnings).toEqual([{ issue: 1, blocker: 2, kind: "parallel" }]);
+		expect(plan.batches).toEqual([[2], [1]]);
+		expect(plan.warnings).toEqual([]);
+	});
+
+	test("a blocker packed into a later wave by a file clash still precedes its dependent (#222)", () => {
+		// 211 arrives first and takes wave 1; 210 clashes with 211's file, so
+		// first-fit alone sent it to wave 2, behind the issue it blocks.
+		const plan = planBatches(
+			[
+				{ number: 211, paths: ["src/x.ts"], blockedBy: [210] },
+				{ number: 208, paths: ["src/y.ts"] },
+				{ number: 210, paths: ["src/x.ts"] },
+			],
+			new Map(),
+		);
+
+		expect(plan.batches).toEqual([[208, 210], [211]]);
+		expect(plan.warnings).toEqual([]);
+	});
+
+	test("a chain of wave issues lands one wave per link", () => {
+		const plan = planBatches(
+			[
+				{ number: 1, paths: ["src/a.ts"], blockedBy: [2] },
+				{ number: 2, paths: ["src/b.ts"], blockedBy: [3] },
+				{ number: 3, paths: ["src/c.ts"] },
+			],
+			new Map(),
+		);
+
+		expect(plan.batches).toEqual([[3], [2], [1]]);
+		expect(plan.warnings).toEqual([]);
+	});
+
+	test("a cycle between wave issues is reported once per edge", () => {
+		const plan = planBatches(
+			[
+				{ number: 1, paths: ["src/a.ts"], blockedBy: [2] },
+				{ number: 2, paths: ["src/b.ts"], blockedBy: [1] },
+			],
+			new Map(),
+		);
+
+		expect(plan.batches.flat().sort()).toEqual([1, 2]);
+		expect(plan.warnings).toEqual([
+			{ issue: 1, blocker: 2, kind: "cycle" },
+			{ issue: 2, blocker: 1, kind: "cycle" },
+		]);
 	});
 
 	/**
