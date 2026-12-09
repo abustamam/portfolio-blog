@@ -58,7 +58,7 @@ test.describe('no decorative status', () => {
       await page.goto(path);
       const cta = page.locator('section', { hasText: 'a few clients at a time' }).last();
       await expect(cta).toHaveCount(1);
-      await expect(cta.getByRole('link', { name: /start a conversation/ })).toBeVisible();
+      await expect(cta.getByRole('link', { name: /start a conversation/i })).toBeVisible();
       await expect(cta.getByText('admin@bustamam.tech', { exact: true })).toBeVisible();
       await expect(cta.locator('.rounded-full')).toHaveCount(0);
       // The old grid's cell labels (based in / working / hours / contact / elsewhere).
@@ -66,4 +66,76 @@ test.describe('no decorative status', () => {
       await expect(cta).not.toContainText(/based in/i);
     });
   }
+});
+
+// PR 2: eyebrows, numbering and the fake window bar.
+const FURNITURE_PAGES = [...PAGES, '/ai-guides/job-search/', '/ai-training/'];
+
+test.describe('no tactical furniture', () => {
+  for (const path of FURNITURE_PAGES) {
+    test(`${path} has no section marks, no numero column, no prompt-prefixed controls`, async ({ page }) => {
+      await page.goto(path);
+      const body = await page.locator('#terminal-inert-siblings').innerText();
+      expect(body, `section mark on ${path}`).not.toContain('§');
+      expect(body, `numero on ${path}`).not.toContain('№');
+      const names = await page
+        .locator('#terminal-inert-siblings a, #terminal-inert-siblings button')
+        .evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()));
+      expect(names.filter((n) => n.startsWith('$ '))).toEqual([]);
+    });
+  }
+
+  test('the window bar is gone and its two real controls live in the header', async ({ page }) => {
+    await page.goto('/about/');
+    await expect(page.getByText('rasheed@bustamam')).toHaveCount(0);
+    await expect(page.locator('button[aria-label$="(unavailable)"]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('limited availability');
+    await expect(page.locator('header #terminal-expand-btn')).toBeVisible();
+    await expect(page.locator('header #theme-picker-btn')).toBeVisible();
+    await expect(page.locator('#theme-picker-btn')).not.toContainText(/inherit/i);
+  });
+
+  test('AI pages keep the letterhead and get no terminal toggle', async ({ page }) => {
+    await page.goto('/ai-training/');
+    await expect(page.locator('#terminal-expand-btn')).toHaveCount(0);
+  });
+
+  for (const width of [320, 375]) {
+    test(`the header fits at ${width}px with both controls`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      for (const sel of ['#terminal-expand-btn', '#theme-picker-btn', '#site-nav-open']) {
+        const box = await page.locator(sel).boundingBox();
+        expect(box, sel).not.toBeNull();
+        expect(box!.x, sel).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, sel).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+
+  test('the header search is a link that lands on a focused search box', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/about/');
+    await page.locator('#site-search-link').click();
+    await expect(page).toHaveURL(/\/writing\/?$/);
+    await expect(page.locator('#search-input')).toBeFocused();
+  });
+
+  test('the writing list has no static sort label, no number column and no word counts', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/writing/');
+    const main = await page.locator('#terminal-inert-siblings').innerText();
+    expect(main).not.toMatch(/sort:/i);
+    expect(main).not.toMatch(/\d[\d,]*\s+w\b/);
+    await expect(page.locator('.post-row__idx')).toHaveCount(0);
+  });
+
+  test('case studies and work entries carry no numbering', async ({ page }) => {
+    await page.goto('/work/');
+    expect(await page.locator('#terminal-inert-siblings').innerText()).not.toMatch(/^\s*0[1-9]\s*$/m);
+    await page.goto('/work/salty/');
+    await expect(page.locator('body')).not.toContainText(/case study \d/i);
+  });
 });

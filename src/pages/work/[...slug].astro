@@ -15,7 +15,6 @@ export async function getStaticPaths() {
       params: { slug: entry.id },
       props: {
         entry,
-        caseNumber: i === -1 ? undefined : i + 1,
         next: next && next.id !== entry.id ? { id: next.id, company: next.data.company } : undefined,
       },
     };
@@ -24,11 +23,10 @@ export async function getStaticPaths() {
 
 interface Props {
   entry: CollectionEntry<'work'>;
-  caseNumber?: number;
   next?: { id: string; company: string };
 }
 
-const { entry, caseNumber, next } = Astro.props;
+const { entry, next } = Astro.props;
 const { Content } = await render(entry);
 
 const {
@@ -43,7 +41,6 @@ const badgeLabels: Record<string, string> = {
 };
 
 const sourced = (metrics ?? []).filter((m) => m.source);
-const pad = (n: number) => String(n).padStart(2, '0');
 const sectionHeading = 'font-mono text-13 font-normal text-faint tracking-caps uppercase m-0 mb-4 pb-2 border-b border-line';
 const prose = 'font-serif text-[1.075rem] leading-[1.7] text-ink [&_p]:m-0 [&_p]:mb-4 [&_ul]:m-0 [&_ul]:mb-4 [&_ul]:pl-5 [&_li]:mb-2 [&_a]:text-accent-ink [&_strong]:font-semibold';
 const title = `${company}${projectName ? ` · ${projectName}` : ''} — ${flagship ? 'Case study' : 'Work'}`;
@@ -58,9 +55,6 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
 
     <div class="grid grid-cols-[1fr_220px] gap-12 items-start max-[700px]:grid-cols-1 max-[700px]:gap-8">
       <article data-case-study={flagship ? entry.id : undefined}>
-        {flagship && caseNumber && (
-          <div class="font-mono text-13 text-faint tracking-caps uppercase mb-4">Case study {pad(caseNumber)}</div>
-        )}
         <header class="flex items-center gap-4 mb-6">
           {logo && (
             <div class="shrink-0">
@@ -95,19 +89,19 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
           <>
             {problem && (
               <section class="mb-10" data-section="problem">
-                <h2 class={sectionHeading}>§ The situation</h2>
+                <h2 class={sectionHeading}>The situation</h2>
                 <p class="font-serif text-[1.075rem] leading-[1.7] text-ink m-0">{problem}</p>
               </section>
             )}
 
             <section class="mb-10" data-section="what-i-did">
-              <h2 class={sectionHeading}>§ What I did</h2>
+              <h2 class={sectionHeading}>What I did</h2>
               <div class={prose}><Content /></div>
             </section>
 
             {outcome && (
               <section class="mb-10" data-section="outcome" data-reveal>
-                <h2 class={sectionHeading}>§ How it went</h2>
+                <h2 class={sectionHeading}>How it went</h2>
                 <p class="font-serif text-[1.3rem] leading-[1.5] text-ink m-0">{outcome}</p>
               </section>
             )}
@@ -125,7 +119,7 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
 
             {sourced.length > 0 && (
               <section class="mb-10" data-section="sources" data-reveal>
-                <h2 class={sectionHeading}>§ Sources</h2>
+                <h2 class={sectionHeading}>Sources</h2>
                 <ul class="list-none m-0 p-0">
                   {sourced.map((m) => (
                     <li class="font-mono text-xs text-mute tracking-snug leading-relaxed mb-2">

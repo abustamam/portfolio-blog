@@ -2,6 +2,13 @@
 // SiteHeader.astro — responsive primary nav + drawer below lg
 import BrandLogo from './BrandLogo.astro';
 import { TRAINING } from '../consts/aiCohort';
+import ThemePicker from './ThemePicker.astro';
+
+interface Props {
+  /** Terminal toggle and theme picker. Off on AI pages, whose letterhead has its own theme picker. */
+  tools?: boolean;
+}
+const { tools = true } = Astro.props;
 
 // The section the current page belongs to, so the nav marks the right item.
 // Series are groups of posts, so they belong to writing; the quiz and the
@@ -20,6 +27,7 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const isCurrent = (match: string[]) => match.some((m) => path === m || path.startsWith(`${m}/`));
 // aria-current="page" is for the link to this very page; a link to the section
 // a deeper page sits in gets "true".
+const onWriting = path === '/writing';
 const ariaCurrent = (item: (typeof NAV)[number]) =>
   isCurrent(item.match) ? (path === item.href.replace(/\/+$/, '') ? 'page' : 'true') : undefined;
 ---
@@ -27,40 +35,61 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
 <header class="border-b border-line bg-bg">
   <div class="px-gutter py-5.5 flex items-center justify-between gap-4 min-w-0">
     <!-- Brand -->
-    <div class="flex items-center gap-3.5 min-w-0">
+    <div class="flex items-center gap-3.5 shrink-0">
       <a href="/" class="flex items-center no-underline min-w-0 py-2">
         <BrandLogo animate />
       </a>
-      <div class="h-3.5 w-px bg-line mx-1 shrink-0"></div>
+      <div class="hidden lg:block h-3.5 w-px bg-line mx-1 shrink-0"></div>
     </div>
 
-    <button
-      type="button"
-      class="lg:hidden shrink-0 p-3 -mr-3"
-      id="site-nav-open"
-      aria-expanded="false"
-      aria-controls="site-nav-panel"
-      aria-label="Open menu"
-    >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
-      </svg>
-    </button>
+    <div class="flex items-center gap-2 lg:gap-7 min-w-0">
+      <nav class="hidden lg:flex items-center gap-7 font-mono text-xs" aria-label="Primary">
+        {NAV.map((item) => {
+          const current = isCurrent(item.match);
+          return <a href={item.href} class:list={[current ? 'text-ink' : 'text-mute', 'no-underline']} aria-current={ariaCurrent(item)}>{item.label}</a>;
+        })}
+        <a
+          href="/writing"
+          id="site-search-link"
+          class="flex items-center gap-1.5 py-1.25 px-2.5 border border-line rounded-sm text-faint text-13 no-underline transition-colors hover:border-ink"
+        >
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>search</span>
+          {onWriting && <span class="text-12 py-px px-1.25 bg-kbd rounded-sm text-mute">⌘K</span>}
+        </a>
+      </nav>
 
-    <nav class="hidden lg:flex items-center gap-7 font-mono text-xs" aria-label="Primary">
-      {NAV.map((item) => {
-        const current = isCurrent(item.match);
-        return <a href={item.href} class:list={[current ? 'text-ink' : 'text-mute', 'no-underline']} aria-current={ariaCurrent(item)}>{item.label}</a>;
-      })}
-      <div class="flex items-center gap-1.5 py-1.25 px-2.5 border border-line rounded-sm text-faint text-13 cursor-default">
-        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      {tools && (
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            id="terminal-expand-btn"
+            class="shrink-0 rounded-sm border border-line bg-surface px-1.5 sm:px-2 py-1.5 font-mono text-12 uppercase tracking-snug text-mute transition-colors hover:border-ink hover:text-ink"
+            aria-pressed="false"
+            aria-label="Enter terminal mode"
+          >
+            <span data-terminal-expand-label>Terminal</span>
+          </button>
+          <ThemePicker />
+        </div>
+      )}
+
+      <button
+        type="button"
+        class="lg:hidden shrink-0 p-3 -mr-3"
+        id="site-nav-open"
+        aria-expanded="false"
+        aria-controls="site-nav-panel"
+        aria-label="Open menu"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
         </svg>
-        <span>search</span>
-        <span class="text-12 py-px px-1.25 bg-kbd rounded-sm text-mute">⌘K</span>
-      </div>
-    </nav>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -197,6 +226,20 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
         /* ignore */
       }
       window.location.href = '/writing';
+    });
+    // The desktop search link. On the writing index it focuses the search box
+    // in place; elsewhere it navigates and asks the writing index to focus it.
+    document.getElementById('site-search-link')?.addEventListener('click', (e) => {
+      if (mainSearch) {
+        e.preventDefault();
+        mainSearch.focus();
+        return;
+      }
+      try {
+        sessionStorage.setItem('site:focus-search', '1');
+      } catch {
+        /* ignore */
+      }
     });
   })();
 </script>

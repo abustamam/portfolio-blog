@@ -103,13 +103,13 @@ const offers = [
             href="mailto:admin@bustamam.tech"
             class="bg-ink text-bg border border-ink transition-colors duration-150 hover:bg-accent hover:border-accent py-2.25 px-4 rounded-sm font-mono text-xs tracking-snug no-underline"
           >
-            $ start a conversation →
+            Start a conversation
           </a>
           <a
             href="/work"
             class="bg-transparent text-ink border border-line transition-colors duration-150 hover:border-ink py-2.25 px-4 rounded-sm font-mono text-xs tracking-snug no-underline"
           >
-            $ see my work →
+            See my work
           </a>
         </div>
       </div>
@@ -146,14 +146,11 @@ const offers = [
 
   <!-- Offers -->
   <section class="px-gutter py-12 border-b border-line" aria-labelledby="offers-heading">
-    <h2 id="offers-heading" class="font-mono text-12 text-faint tracking-caps uppercase font-normal m-0 mb-8">§ what you can hire me for</h2>
+    <h2 id="offers-heading" class="font-mono text-12 text-faint tracking-caps uppercase font-normal m-0 mb-8">What you can hire me for</h2>
     <ol class="list-none m-0 p-0 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-9">
-      {offers.map((offer, i) => (
+      {offers.map((offer) => (
         <li class="min-w-0 border-t border-line-soft pt-4">
-          <div class="flex items-baseline gap-3 mb-2">
-            <span class="font-mono text-xs text-accent">{String(i + 1).padStart(2, '0')}</span>
-            <h3 class="font-serif text-lg font-medium text-ink m-0">{offer.title}</h3>
-          </div>
+          <h3 class="font-serif text-lg font-medium text-ink m-0 mb-2">{offer.title}</h3>
           <p class="font-serif text-base text-mute leading-relaxed m-0 max-w-[34rem]">
             {offer.body}
           </p>
@@ -182,7 +179,7 @@ const offers = [
   {featuredWork.length > 0 && (
     <section class="px-gutter py-12 border-b border-line">
       <div class="flex items-center justify-between mb-6">
-        <div class="font-mono text-12 text-faint tracking-caps uppercase">§ selected work</div>
+        <h2 class="font-mono text-12 text-faint tracking-caps uppercase font-normal m-0">Selected work</h2>
         <a href="/work" class="font-mono text-13 text-mute no-underline">view all work →</a>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">

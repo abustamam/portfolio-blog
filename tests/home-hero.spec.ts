@@ -128,8 +128,8 @@ test.describe('hero without JavaScript', () => {
   test('shows headline, subhead, CTAs and the static session', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
-    await expect(page.getByRole('link', { name: '$ start a conversation →' }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: '$ see my work →' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Start a conversation' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See my work' })).toBeVisible();
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
     await expect(output.getByText('04  ai coding tools, checked')).toBeVisible();

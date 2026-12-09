@@ -10,14 +10,13 @@ async function postReadMin(page: import('@playwright/test').Page) {
   return Number(header!.match(/(\d+) min read/)![1]);
 }
 
-test('every row on the writing index shows a reading time and word count', async ({ page }) => {
+test('every row on the writing index shows a reading time', async ({ page }) => {
   await page.goto('/writing/');
   const lens = page.locator('.post-row__len');
   const n = await lens.count();
   expect(n).toBeGreaterThan(0);
   for (let i = 0; i < n; i++) {
     await expect(lens.nth(i)).toContainText(/\b\d+ min\b/);
-    await expect(lens.nth(i)).toContainText(/[\d,]+ w/);
   }
 });
 
