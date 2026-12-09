@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // Guides with at least GUIDE_TOC_MIN_SECTIONS (4) h2 sections get the same
-// "§ contents" sidebar and progress bar as blog posts. job-search has 10 h2
+// "Contents" sidebar and progress bar as blog posts. job-search has 10 h2
 // sections; examples and glossary have fewer than four. Headings are read from
 // the rendered article, so h2s from imported partials (prompt, never-paste) count.
 // (/ai-guides/trading-bot/ is not on main yet: PR #165.)
@@ -136,7 +136,7 @@ test.describe('blog post table of contents (regression)', () => {
     await page.goto(BLOG);
     const toc = page.locator('details.post-toc-details');
     await expect(toc).toBeVisible();
-    await expect(toc.locator('summary')).toHaveText('§ contents');
+    await expect(toc.locator('summary')).toHaveText('Contents');
     expect(await toc.locator('a.toc-link').count()).toBeGreaterThan(0);
     await expect(page.locator('#progress-bar')).toHaveCount(1);
     await expect(page.getByText('progress', { exact: true })).toBeVisible();

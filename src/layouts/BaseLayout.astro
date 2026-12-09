@@ -1,7 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
 import BaseHead from '../components/BaseHead.astro';
-import TerminalChrome from '../components/TerminalChrome.astro';
 import TerminalModeShell from '../components/terminal/TerminalModeShell.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
@@ -15,7 +14,7 @@ interface Props {
   image?: ImageMetadata;
   /** Unlisted page: adds a robots noindex meta. Off by default. */
   noindex?: boolean;
-  /** 'letterhead' is for the AI training pages: no terminal bar, a plainer footer. */
+  /** 'letterhead' is for the AI training pages: a letterhead bar, no terminal toggle, a plainer footer. */
   chrome?: 'terminal' | 'letterhead';
 }
 
@@ -28,9 +27,9 @@ const { title, description, chromePath = '/writing', image, noindex = false, chr
     <BaseHead title={title} description={description} image={image} noindex={noindex} />
   </head>
   <body>
-    {chrome === 'letterhead' ? <Letterhead /> : <TerminalChrome path={chromePath} />}
+    {chrome === 'letterhead' && <Letterhead />}
     <div id="terminal-inert-siblings">
-      <SiteHeader />
+      <SiteHeader tools={chrome !== 'letterhead'} />
       <slot />
       <SiteFooter plain={chrome === 'letterhead'} />
     </div>

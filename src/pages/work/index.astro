@@ -23,7 +23,6 @@ const timeline = allWork
   .filter((e) => !e.data.flagship && !e.data.recent && e.data.type !== 'project')
   .sort(byNewest);
 
-const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <BaseLayout
@@ -45,14 +44,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
     <!-- Flagship case studies -->
     <section class="mb-16" aria-labelledby="case-studies-heading" data-flagships>
       <h2 id="case-studies-heading" class="font-mono text-13 font-normal text-faint tracking-caps uppercase m-0 mb-2 pb-2 border-b border-line">
-        § Case studies
+        Case studies
       </h2>
-      {flagships.map((entry, i) => {
+      {flagships.map((entry) => {
         const { company, projectName, role, period, logo, darkLogo, outcome, metrics } = entry.data;
         return (
           <article class="py-10 border-b border-line" data-flagship={entry.id}>
-            <div class="grid grid-cols-[3rem_1fr] gap-x-5 max-[640px]:grid-cols-1 max-[640px]:gap-y-3">
-              <div class="font-mono text-13 text-faint tracking-caps pt-2">{pad(i + 1)}</div>
+            <div>
               <div>
                 <header class="flex items-center gap-4 mb-4">
                   {logo && (
@@ -104,7 +102,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     {recent.length > 0 && (
       <section class="mb-16" aria-labelledby="recent-heading" data-recent>
         <h2 id="recent-heading" class="font-mono text-13 font-normal text-faint tracking-caps uppercase m-0 mb-5 pb-2 border-b border-line">
-          § Recent engagements
+          Recent engagements
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {recent.map((entry) => {
@@ -144,7 +142,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     {projects.length > 0 && (
       <section class="mb-16" aria-labelledby="projects-heading" data-projects>
         <h2 id="projects-heading" class="font-mono text-13 font-normal text-faint tracking-caps uppercase m-0 mb-5 pb-2 border-b border-line">
-          § Projects
+          Projects
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {projects.map((entry) => {
@@ -168,6 +166,6 @@ const pad = (n: number) => String(n).padStart(2, '0');
     )}
 
     <!-- Everything else -->
-    {timeline.length > 0 && <WorkSection title="§ Timeline" entries={timeline} />}
+    {timeline.length > 0 && <WorkSection title="Timeline" entries={timeline} />}
   </main>
 </BaseLayout>

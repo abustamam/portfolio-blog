@@ -4,7 +4,7 @@ import { TRAINING_OPEN } from './training-flag';
 const AI_PAGES = ['/ai-training/', '/ai-quiz/', '/ai-cohort/', '/ai-cohort/prompt/', '/ai-cohort/intake/', '/ai-cohort/waitlist/'];
 
 test.describe('AI pages: letterhead and layout', () => {
-  test('AI pages show the letterhead, not the terminal bar; other pages keep the terminal bar', async ({ page }) => {
+  test('AI pages show the letterhead and no terminal toggle; other pages have the toggle', async ({ page }) => {
     for (const p of AI_PAGES) {
       await page.goto(p);
       await expect(page.locator('.ai-letterhead'), p).toBeVisible();

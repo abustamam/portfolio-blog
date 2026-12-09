@@ -1,5 +1,5 @@
 ---
-// ThemePicker.astro — replaces ThemeToggle in TerminalChrome
+// ThemePicker.astro — the theme control in the site header
 ---
 
 <div class="relative" id="theme-picker-root">
@@ -37,7 +37,7 @@
     <button type="button" role="menuitemradio" data-color="inherit"
       class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span>
-      <span class="w-2 h-2 rounded-full bg-accent shrink-0"></span> inherit
+      <span class="w-2 h-2 rounded-full bg-accent shrink-0"></span> default
     </button>
     <button type="button" role="menuitemradio" data-color="green"
       class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
@@ -89,12 +89,12 @@
       const brightness = localStorage.getItem('theme') || 'light';
       const color      = localStorage.getItem('terminal:theme') || 'inherit';
       const icon = brightness === 'dark' ? '☾' : '☀';
-      // The color name is dropped below `sm`: the full label made the chrome bar
-      // overflow narrow phones (320px). The menu still shows the color.
-      const suffix = document.createElement('span');
-      suffix.className = 'hidden sm:inline';
-      suffix.textContent = ` · ${color}`;
-      label!.replaceChildren(`${icon} ${brightness}`, suffix);
+      // Below `sm` the label is the icon alone, so the header fits a 320px phone.
+      const word = document.createElement('span');
+      word.className = 'hidden sm:inline';
+      word.textContent = ` ${brightness}`;
+      label!.replaceChildren(icon, word);
+      btn!.setAttribute('aria-label', `Theme: ${brightness}`);
 
       root!.querySelectorAll<HTMLElement>('[data-brightness]').forEach(opt => {
         const check = opt.querySelector<HTMLElement>('.theme-picker-check');
