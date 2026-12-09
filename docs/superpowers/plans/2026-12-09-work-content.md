@@ -5,6 +5,7 @@
 **Status (2026-12-09):** Tasks 1 to 6 are done and open as pull request 214. The files in the pull request are the record; they differ from this plan in these ways:
 
 - **Seven sentences in this plan said more than the résumé does**, and were tightened after review. Do not copy prose from this plan; read the entries. The three that mattered: Edvo said "I compiled the traversal to WebAssembly" (the résumé says integrated) and called graph traversal "the slowest part", and FullStack Labs called Procore "the sixth" of the six engagements.
+- **The Salty.ai case study gives results and leaves out how the internal tools are built.** Decided after this plan was written. The entry and its test in Task 2 below are the versions in the pull request, not the ones first planned.
 - **The CDK Global page shows one title.** Decided after this plan was written: the `additionalRoles` list and the "joined as a front-end engineer" and "promoted" wording are removed, with a test.
 - **An entry of type `project` marked `recent` is listed once**, under Projects. The filter in Task 5 would have listed it twice.
 - **Two more tests:** LayerOne's timeline row keeps the word `acquired`, and the GavelUp page says how it was built. `tests/work.spec.ts` has 25 tests (MEASURED: 25 passed, 0 skipped).
@@ -183,14 +184,17 @@ with
 Add this test directly above `test('Salty never claims an early or founding role'`:
 
 ```ts
-  test('Salty.ai tells the Studio and de-duplication work with its figures', async ({ page }) => {
+  test('Salty.ai gives results and leaves out how the internal tools are built', async ({ page }) => {
     await page.goto('/work/salty-ai/');
     const body = await page.locator('main').innerText();
-    expect(body).toContain('Salty Studio');
-    expect(body).toContain('TanStack Start');
+    expect(body).toContain('within a few months');
     expect(body).toContain('from 81 to zero');
     expect(body).toContain('about 3% of leads');
+    expect(body).toContain('about 10,000 warm leads');
     expect(body).not.toMatch(/innovative|seamless|leverag/i);
+    // Tool names and build details stay out of the prose. The skills list may still name the stack.
+    const prose = await page.locator('[data-section="problem"], [data-section="what-i-did"], [data-section="outcome"]').allInnerTexts();
+    expect(prose.join('\n')).not.toMatch(/\bStudio\b|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
   });
 ```
 
@@ -199,7 +203,7 @@ The existing test `LayerOne links the acquisition source and prints no price` st
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `bun run build && bunx playwright test tests/work.spec.ts`
-Expected: failures in `leads with the three flagships`, the `salty-ai` flagship tests, `Salty.ai tells the Studio...` and `homepage selected work shows exactly the three flagships`.
+Expected: failures in `leads with the three flagships`, the `salty-ai` flagship tests, `Salty.ai gives results...` and `homepage selected work shows exactly the three flagships`.
 
 - [ ] **Step 3: Rewrite `src/content/work/salty-ai.md`**
 
@@ -218,22 +222,22 @@ logo: ../../assets/work/logos/ei-logo.svg
 badges: []
 flagship: true
 problem: "Fulfillment specialists at Salty worked their leads out of a third-party CRM, and about 3% of leads were failing to submit to carrier sites because of duplicate drivers."
-outcome: "Salty Studio replaced the third-party CRM within a few months. In a replay of a week of production calls, duplicate driver pairs fell from 81 to zero."
+outcome: "The CRM I built replaced the third-party one within a few months. In a replay of a week of production calls, duplicate driver pairs fell from 81 to zero."
 featured: true
 order: 1
 ---
 
-I built Salty Studio, an internal CRM on TanStack Start. It shows fulfillment specialists which leads to reach out to now, and it replaced the company's third-party CRM within a few months.
+I built the internal CRM that fulfillment specialists work from. It shows them which leads to reach out to now, and it replaced the company's third-party CRM within a few months.
 
-Studio has Cmd-K search over about 10,000 warm leads. It uses FlexSearch with a database lookup behind it and prefetches on hover, so opening a lead is close to instant.
+About 3% of leads were failing to submit to carrier sites because of duplicate drivers. I added guardrails to the LLM-assisted step that removes them. In a replay of a week of production calls, duplicate pairs fell from 81 to zero, and both wrong AI merges were caught.
 
-I set the guardrails on a customer-facing AI assistant. Its answers are limited to the customer's own policy, and sensitive fields are kept out of the prompt. Its write tools were retired once usage showed that read-only was enough.
+Specialists search about 10,000 warm leads, and opening one is close to instant.
 
-I added guardrails to an LLM-assisted step that removes duplicate drivers, after about 3% of leads failed to submit to carrier sites because of them. In a replay of a week of production calls, duplicate pairs fell from 81 to zero, and both wrong AI merges were caught.
+I set guardrails on a customer-facing AI assistant, so its answers are limited to the customer's own policy.
 
-I led the delivery workflow for an internal sales outreach tool: specs before code, agents in isolated worktrees, a second model as reviewer, and model routing to control cost. I wrote its agent rules and skills.
+I led the delivery workflow for an internal sales outreach tool, built spec-first with AI agents.
 
-Day to day I ship full-stack features across quoting and agent tooling, from Node APIs to React UIs, on PostgreSQL and GCP.
+Day to day I ship full-stack features across quoting and agent tooling.
 
 Salty.ai was called Embedded Insurance when the team re-formed in 2023. Before that it was [Salty, inside CDK Global](/work/salty/).
 ```
