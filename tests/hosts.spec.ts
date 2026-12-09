@@ -26,4 +26,16 @@ test.describe('hosts', () => {
     expect(hrefFrom('/', '/ai-guides/')).toBe('https://ai.bustamam.tech/ai-guides/');
     expect(hrefFrom('/ai-guides/prompt/', '/about')).toBe('https://bustamam.tech/about');
   });
+
+  test('a query, a hash or an absolute link does not confuse the host', () => {
+    expect(isAiPath('/ai-training#connect')).toBe(true);
+    expect(isAiPath('/ai-guides?x=1')).toBe(true);
+    expect(isAiPath('/work?next=/ai-guides/')).toBe(false);
+    expect(hrefFrom('/', '/ai-training#connect')).toBe('https://ai.bustamam.tech/ai-training#connect');
+    expect(hrefFrom('/', '/ai-guides?x=1')).toBe('https://ai.bustamam.tech/ai-guides?x=1');
+    expect(hrefFrom('/ai-guides/', '/ai-training/#everyday')).toBe('/ai-training/#everyday');
+    expect(hrefFrom('/ai-guides/', 'https://example.com/')).toBe('https://example.com/');
+    expect(hrefFrom('/', 'mailto:someone@example.com')).toBe('mailto:someone@example.com');
+    expect(hrefFrom('/', '#top')).toBe('#top');
+  });
 });

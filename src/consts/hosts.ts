@@ -7,14 +7,16 @@ export const AI_ORIGIN = 'https://ai.bustamam.tech';
 export const AI_PREFIXES = ['/ai-guides', '/ai-training', '/ai-quiz', '/ai-cohort', '/automation', '/consulting'];
 
 export function isAiPath(pathname: string): boolean {
-  return AI_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const path = pathname.split(/[?#]/, 1)[0];
+  return AI_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
 export function originFor(pathname: string): string {
   return isAiPath(pathname) ? AI_ORIGIN : MAIN_ORIGIN;
 }
 
-/** The href for a link on the page at `from` to the path `to`: root-relative on one host, absolute across hosts. */
+/** `to` as a link from the page at `from`: root-relative on the same host, absolute across hosts. Anything that is not a root-relative path is returned as it is. */
 export function hrefFrom(from: string, to: string): string {
+  if (!to.startsWith('/') || to.startsWith('//')) return to;
   return isAiPath(from) === isAiPath(to) ? to : `${originFor(to)}${to}`;
 }
