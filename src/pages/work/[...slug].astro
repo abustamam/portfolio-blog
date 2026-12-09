@@ -2,6 +2,7 @@
 import { type CollectionEntry, getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { badgeWords } from '../../lib/work-badges';
 
 export async function getStaticPaths() {
   const entries = await getCollection('work', ({ data }) => !data.draft);
@@ -34,11 +35,6 @@ const {
   companyMission, skills, logo, darkLogo, badges, additionalRoles,
   flagship, problem, outcome, quote, metrics, url,
 } = entry.data;
-
-const badgeLabels: Record<string, string> = {
-  acquired: 'Acquired',
-  zeroToOne: '0→1',
-};
 
 const sourced = (metrics ?? []).filter((m) => m.source);
 const sectionHeading = 'ui-label m-0 mb-4 pb-2 border-b border-line';
@@ -201,7 +197,7 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
               <dt class="ui-label mb-1">Badges</dt>
               <dd class="flex flex-wrap gap-1.25 mt-1 m-0">
                 {badges.map((b) => (
-                  <span class="ui-label py-0.5 px-1.75 rounded-sm bg-accent-bg text-accent-ink border border-accent">{badgeLabels[b] ?? b}</span>
+                  <span class="ui-label py-0.5 px-1.75 rounded-sm bg-accent-bg text-accent-ink border border-accent">{badgeWords[b] ?? b}</span>
                 ))}
               </dd>
             </div>

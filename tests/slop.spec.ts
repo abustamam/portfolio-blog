@@ -187,12 +187,26 @@ test('interface text renders in the sans face', async ({ page }) => {
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
 test.describe('no unmotivated motion or boxes', () => {
-  test('nothing fades or slides in on load or on scroll', async ({ page }) => {
-    for (const path of ['/ai-training/', '/ai-quiz/', '/automation/', '/work/salty/']) {
-      await page.goto(path);
-      await expect(page.locator('[data-rise]'), path).toHaveCount(0);
-      await expect(page.locator('[data-reveal]:not(.stm-reveal)'), path).toHaveCount(0);
+  test('no built page fades or slides in on load or on scroll', () => {
+    const htmlFiles = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) return htmlFiles(p);
+        return e.name.endsWith('.html') ? [p] : [];
+      });
+    const files = htmlFiles(DIST);
+    expect(files.length, 'built pages found in dist/').toBeGreaterThan(20);
+    const offenders: string[] = [];
+    for (const f of files) {
+      const html = readFileSync(f, 'utf8');
+      // data-rise is the load fade; data-reveal is the scroll reveal. SpotTheMistake's
+      // answer reveal (class stm-reveal) is a state change the reader asks for.
+      if (/\sdata-rise(=|\s|>)/.test(html)) offenders.push(`${f.slice(DIST.length)}: data-rise`);
+      for (const tag of html.match(/<[^>]*\sdata-reveal[^>]*>/g) ?? []) {
+        if (!/stm-reveal/.test(tag)) offenders.push(`${f.slice(DIST.length)}: ${tag.slice(0, 80)}`);
+      }
     }
+    expect(offenders).toEqual([]);
     const css = readdirSync(join(DIST, '_astro'))
       .filter((f) => f.endsWith('.css'))
       .map((f) => readFileSync(join(DIST, '_astro', f), 'utf8'))
@@ -242,6 +256,29 @@ test.describe('no unmotivated motion or boxes', () => {
       expect(new Set(xs).size, sel).toBe(1);
       await expect(rows.first(), sel).toHaveCSS('border-top-width', '0px');
     }
+  });
+
+  test('the contact page is ruled sections, not boxes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/contact/');
+    const blocks = page.locator('#terminal-inert-siblings section');
+    expect(await blocks.count()).toBeGreaterThanOrEqual(3);
+    const ys: number[] = [];
+    for (const b of await blocks.all()) {
+      await expect(b).toHaveCSS('border-left-width', '0px');
+      await expect(b).toHaveCSS('border-right-width', '0px');
+      await expect(b).toHaveCSS('border-top-width', '1px');
+      await expect(b).toHaveCSS('border-top-left-radius', '0px');
+      await expect(b).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      ys.push(Math.round((await b.boundingBox())!.y));
+    }
+    for (let i = 1; i < ys.length; i++) expect(ys[i]).toBeGreaterThan(ys[i - 1]);
+  });
+
+  test('a case study uses the same badge words as the work list', async ({ page }) => {
+    await page.goto('/work/salty/');
+    expect(await page.locator('body').innerText()).not.toContain('0→1');
+    await expect(page.locator('dd span', { hasText: /^acquired$/ })).toHaveCount(1);
   });
 
   test('the training hero has a flat background', async ({ page }) => {

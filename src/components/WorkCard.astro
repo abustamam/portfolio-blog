@@ -3,6 +3,7 @@
 // line of outcome. The file keeps its name; `data-work-card` is used by tests.
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
+import { badgeWords } from '../lib/work-badges';
 
 interface Props {
   entry: CollectionEntry<'work'>;
@@ -10,11 +11,6 @@ interface Props {
 
 const { entry } = Astro.props;
 const { company, projectName, role, period, badges, logo, darkLogo, location, outcome, summary } = entry.data;
-
-const badgeWords: Record<string, string> = {
-  acquired: 'acquired',
-  zeroToOne: 'zero to one',
-};
 
 const facts = [role, period, location, ...badges.map((b) => badgeWords[b] ?? b)].filter(Boolean).join(' · ');
 // Lead with the result when the entry has one.
