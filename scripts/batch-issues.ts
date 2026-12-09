@@ -722,8 +722,8 @@ if (staleCheckout.length > 0) {
 if (plan.warnings.length > 0) {
 	console.log("=== ⚠️  DEPENDENCY VIOLATIONS — the order above is wrong ===");
 	console.log(
-		"    (serial order is fixed automatically; these could not be, so\n" +
-			"     sequence them by hand)\n",
+		"    (serial and wave order are fixed automatically; these could not be\n" +
+			"     because the dependencies form a cycle, so sequence them by hand)\n",
 	);
 	for (const w of plan.warnings) {
 		const how =
