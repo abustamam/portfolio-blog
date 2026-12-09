@@ -22,7 +22,9 @@ interface Props {
 
 const fm = Astro.props.frontmatter ?? Astro.props;
 const title = fm.title ?? 'Hands-on AI cohort';
-const kicker = fm.kicker ?? 'Cohort 1';
+// hand-off.md's kicker is lower case in its frontmatter; the CSS no longer upper-cases it.
+const rawKicker = fm.kicker ?? 'Cohort 1';
+const kicker = rawKicker.charAt(0).toUpperCase() + rawKicker.slice(1);
 const lead = fm.lead;
 const listed = Astro.props.listed ?? false;
 const description = Astro.props.description ?? 'For participants in the hands-on AI cohort.';

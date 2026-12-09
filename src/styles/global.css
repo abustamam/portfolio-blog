@@ -27,7 +27,7 @@
   --color-danger:     #b4432b;
   --color-kbd:        #edebe3;
 
-  /* Fonts — generates font-sans, font-sans, font-serif */
+  /* Fonts — generates font-sans, font-mono, font-serif */
   --font-sans:  'Geist Variable', -apple-system, system-ui, sans-serif;
   --font-mono:  'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
   --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
@@ -113,7 +113,8 @@
 /* Mono is for code, the terminal and figures that must line up. Text a reader
    clicks or scans uses one of these. */
 @layer components {
-  .ui-label {
+  .ui-label,
+  .ai-label {
     font-family: var(--font-sans);
     font-size: var(--text-13);
     font-weight: 500;
@@ -126,7 +127,8 @@
     line-height: 1.4;
     color: var(--color-faint);
   }
-  .ui-colhead {
+  .ui-colhead,
+  .cohort-prose th {
     font-family: var(--font-sans);
     font-size: var(--text-12);
     font-weight: 500;
@@ -223,11 +225,6 @@ html.nav-open body {
   gap: 24px;
   padding: 14px var(--spacing-gutter);
   border-bottom: 1px solid var(--color-line);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-faint);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 @media (max-width: 1023px) {
   .post-list-header {

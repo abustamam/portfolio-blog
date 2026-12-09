@@ -57,14 +57,14 @@ const tags = ['All', ...uniqueTags];
                 ? 'border-ink bg-ink text-bg'
                 : 'border-line bg-transparent text-mute']}
           >
-            {tag.toLowerCase()}
+            {tag}
           </button>
         ))}
       </div>
     </div>
 
     <!-- Column headers -->
-    <div class="post-list-header">
+    <div class="post-list-header ui-colhead">
       <div>date</div><div>title</div><div>tag</div><div class="text-right">length</div><div></div>
     </div>
 
@@ -102,7 +102,7 @@ const tags = ['All', ...uniqueTags];
           </div>
           <div class="post-row__tag ui-meta text-mute">
             {post.data.tag && (
-              <span class="py-0.5 px-1.75 border border-line text-ink rounded-sm tracking-wider text-12 uppercase">
+              <span class="py-0.5 px-1.75 border border-line text-ink rounded-sm font-sans text-12">
                 {post.data.tag}
               </span>
             )}

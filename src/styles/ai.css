@@ -24,8 +24,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   min-height: 2.5rem; padding: 0 var(--spacing-gutter);
   border-bottom: 1px solid var(--color-line); background: var(--color-surface);
-  font-family: var(--font-sans); font-size: var(--text-12);
-  text-transform: uppercase; color: var(--color-mute);
+  font-family: var(--font-sans); font-size: var(--text-12); color: var(--color-mute);
 }
 .ai-letterhead__mark { display: inline-flex; align-items: center; gap: .6rem; color: var(--color-ink); text-decoration: none; }
 .ai-letterhead__mark svg { width: 1.125rem; height: 1.125rem; color: var(--color-accent); }
@@ -65,8 +64,8 @@
 
 /* ── Type ───────────────────────────────────────────── */
 .ai-kicker {
-  font-family: var(--font-sans); font-size: var(--text-12);
-  text-transform: uppercase; color: var(--color-accent); margin: 0 0 1rem;
+  font-family: var(--font-sans); font-size: var(--text-13); font-weight: 500;
+  color: var(--color-accent); margin: 0 0 1rem;
   display: flex; align-items: center; gap: .75rem;
 }
 .ai-kicker::before { content: ''; width: 1.75rem; height: 1px; background: currentColor; opacity: .6; }
@@ -85,10 +84,9 @@
   font-size: clamp(1.75rem, 4vw, 2.5rem); color: var(--color-ink); margin: 0 0 .75rem; text-wrap: balance;
 }
 .ai-sub { font-family: var(--font-serif); font-size: 1.125rem; line-height: 1.55; color: var(--color-mute); margin: 0; max-width: 38rem; }
-.ai-label {
-  font-family: var(--font-sans); font-size: var(--text-12); font-weight: 500;
-  text-transform: uppercase; color: var(--color-faint);
-}
+/* .ai-label shares the sans, weight and line height of .ui-label (global.css);
+   it only sets the AI pages' size and colour. */
+.ai-label { font-size: var(--text-12); color: var(--color-faint); }
 
 /* Load-in for the first screen. Opacity and transform only, so no layout shift. */
 @keyframes ai-rise { from { opacity: 0; transform: translateY(.75rem); } to { opacity: 1; transform: none; } }
@@ -174,7 +172,7 @@
 }
 .cohort-prose th, .cohort-prose td { border: 1px solid var(--color-line); padding: 8px 12px; text-align: left; vertical-align: top; }
 .cohort-prose th {
-  font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+  /* type comes from .ui-colhead's rule in global.css */
   color: var(--color-mute); background: var(--color-surface);
 }
 .cohort-prose td:empty::after { content: '\00a0'; }

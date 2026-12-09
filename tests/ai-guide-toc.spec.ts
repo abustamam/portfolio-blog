@@ -139,7 +139,7 @@ test.describe('blog post table of contents (regression)', () => {
     await expect(toc.locator('summary')).toHaveText('Contents');
     expect(await toc.locator('a.toc-link').count()).toBeGreaterThan(0);
     await expect(page.locator('#progress-bar')).toHaveCount(1);
-    await expect(page.getByText('progress', { exact: true })).toBeVisible();
+    await expect(page.getByText('Progress', { exact: true })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
     await expect.poll(() => page.locator('#progress-bar').evaluate((el) => (el as HTMLElement).getBoundingClientRect().width)).toBeGreaterThan(5);
     await expect(page.locator('.toc-link.active')).toHaveCount(1);
