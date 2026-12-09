@@ -65,6 +65,7 @@ check /writing/                             404 -                         $D
 check /api/demo-intake                      404 -                         $D
 A=ai.bustamam.tech
 check /                                     302 /ai-guides/                               $A
+check '/?utm_source=x'                      302 '/ai-guides/?utm_source=x'                $A
 # Served on this host: a 404 here (no dist in this container), never a redirect.
 check /ai-guides/                           404 -                                         $A
 check /ai-guides/prompt/                    404 -                                         $A
@@ -72,6 +73,11 @@ check /ai-training/reserved/                404 -                               
 check /consulting/                          404 -                                         $A
 check /favicon.ico                          404 -                                         $A
 check /_astro/x.css                         404 -                                         $A
+check /fonts/x.woff2                        404 -                                         $A
+check /og/x.png                             404 -                                         $A
+check /downloads/x.zip                      404 -                                         $A
+check /robots.txt                           404 -                                         $A
+check /sitemap.xml                          404 -                                         $A
 check /ai-cohort-1                          301 '/ai-training/#everyday'                  $A
 check /ai-cohort-2/                         301 '/ai-training/#connect'                   $A
 # Everything else belongs to the portfolio, path and query kept.
