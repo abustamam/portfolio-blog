@@ -91,3 +91,48 @@ test.describe('ai-demo hand-off from the concept sites', () => {
     await expect(page.locator('#c-roast')).toHaveValue('');
   });
 });
+
+test.describe('ai-demo: no decoration, site palette, self-hosted fonts', () => {
+  const html = () => readFileSync(`${DIST}ai-demo/index.html`, 'utf8');
+
+  test('the built page has no emoji icons, status pill or eyebrow', () => {
+    const h = html();
+    // Pictographs, miscellaneous symbols (coffee, bolt), and the envelope. Check marks are fine.
+    expect(h).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2709}]/u);
+    for (const s of ['live-pill', 'live-dot', 'pick-eyebrow', 'v-icon']) expect(h, s).not.toContain(s);
+    expect(h).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  });
+
+  test('it requests nothing from another host and sets the heading in the site serif', async ({ page }) => {
+    const external: string[] = [];
+    page.on('request', (r) => {
+      if (new URL(r.url()).hostname !== 'localhost') external.push(r.url());
+    });
+    await page.goto('/ai-demo/');
+    await page.waitForLoadState('networkidle');
+    expect(external).toEqual([]);
+    const family = await page.locator('#view-pick h1').evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(family).toMatch(/^"?Newsreader/);
+  });
+
+  test('nothing blurs, glows or animates at rest', async ({ page }) => {
+    await page.goto('/ai-demo/');
+    await expect(page.locator('nav')).toHaveCSS('backdrop-filter', 'none');
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const card = page.locator('.v-card').first();
+    await card.hover();
+    await page.waitForTimeout(300);
+    await expect(card).toHaveCSS('transform', 'none');
+  });
+
+  for (const [scheme, bg] of [
+    ['light', 'rgb(245, 244, 239)'],
+    ['dark', 'rgb(10, 12, 16)'],
+  ] as const) {
+    test(`it uses the site's ${scheme} background when the reader prefers ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/ai-demo/');
+      await expect(page.locator('body')).toHaveCSS('background-color', bg);
+    });
+  }
+});
