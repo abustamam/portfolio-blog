@@ -97,32 +97,43 @@ test.describe('ai-demo: no decoration, site palette, self-hosted fonts', () => {
 
   test('the built page has no emoji icons, status pill or eyebrow', () => {
     const h = html();
-    // Pictographs, miscellaneous symbols (coffee, bolt), and the envelope. Check marks are fine.
-    expect(h).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2709}]/u);
+    // Pictographs, miscellaneous technical (hourglass), miscellaneous symbols (coffee, bolt), and the envelope. Check marks are fine.
+    expect(h).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{26FF}\u{2709}]/u);
     for (const s of ['live-pill', 'live-dot', 'pick-eyebrow', 'v-icon']) expect(h, s).not.toContain(s);
     expect(h).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 
-  test('it requests nothing from another host and sets the heading in the site serif', async ({ page }) => {
+  test('it requests nothing from another host and sets the heading in the site serif', async ({ page, baseURL }) => {
     const external: string[] = [];
+    const origin = new URL(baseURL!).origin;
     page.on('request', (r) => {
-      if (new URL(r.url()).hostname !== 'localhost') external.push(r.url());
+      if (!r.url().startsWith('data:') && new URL(r.url()).origin !== origin) external.push(r.url());
     });
     await page.goto('/ai-demo/');
     await page.waitForLoadState('networkidle');
     expect(external).toEqual([]);
-    const family = await page.locator('#view-pick h1').evaluate((el) => getComputedStyle(el).fontFamily);
-    expect(family).toMatch(/^"?Newsreader/);
+    const h1 = page.locator('#view-pick h1');
+    expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Newsreader/);
+    // The computed string is true even when the font never loads; require a loaded face.
+    const loaded = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((f) => f.family.replace(/"/g, '') === 'Newsreader Variable' && f.status === 'loaded').length;
+    });
+    expect(loaded).toBeGreaterThan(0);
   });
 
   test('nothing blurs, glows or animates at rest', async ({ page }) => {
     await page.goto('/ai-demo/');
     await expect(page.locator('nav')).toHaveCSS('backdrop-filter', 'none');
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // The old cards lifted, filled and recoloured their border on hover. Turn transitions off so
+    // the hover state is read at once, then check none of that is left.
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
     const card = page.locator('.v-card').first();
     await card.hover();
-    await page.waitForTimeout(300);
     await expect(card).toHaveCSS('transform', 'none');
+    await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(card).toHaveCSS('box-shadow', 'none');
   });
 
   for (const [scheme, bg] of [
