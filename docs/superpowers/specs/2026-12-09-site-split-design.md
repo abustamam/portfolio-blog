@@ -1,7 +1,8 @@
 # Site Split Design: employer-facing bustamam.tech, business on ai.bustamam.tech
 
 Date: 2026-12-09
-Status: Draft, awaiting review
+Status: Parts 1 and 2 are built and open as pull requests 213 and 214 (not
+merged). DNS and Caddy for the new host are not done. Part 3 has no plan yet.
 
 Claims in this document are tagged MEASURED (read from the repo or the résumé
 on 2026-12-09) or ASSUMED (not checked).
@@ -220,6 +221,8 @@ Made by Rasheed on 2026-12-09:
   Engineer at CDK Global, Senior Front-End Engineer at XY Findables, Junior
   Front-End Engineer at CoNarrative from December 2015. XYO acquired LayerOne,
   which is why the résumé lists XY and not LayerOne.
+- **One title at CDK Global.** The case study shows "Staff Software Engineer"
+  only. The older list of roles and the "promoted" wording are removed.
 - **Public résumé.** It carries the personal Gmail address already on the
   résumé and no phone number. The site's own pages keep
   `admin@bustamam.tech`.
@@ -257,12 +260,14 @@ visitors.
 Training sign-ups are closed (`TRAINING.open` is `false`, MEASURED), so few
 people are mid-flow. Three parts, each its own plan and pull request:
 
-1. **Bring the AI host up** (`docs/superpowers/plans/2026-12-09-ai-host.md`).
+1. **Bring the AI host up** (`docs/superpowers/plans/2026-12-09-ai-host.md`,
+   pull request 213 for the repo part).
    The host list, the nginx `server` block, DNS and Caddy. Nothing on
    `bustamam.tech` changes. Canonical URLs stay on `bustamam.tech` for now: a
    canonical that points at a host before it is live tells search engines to
    drop the page.
-2. **Content.** Bring the résumé's material into `/work`, swap the flagships,
+2. **Content** (`docs/superpowers/plans/2026-12-09-work-content.md`, pull
+   request 214). Bring the résumé's material into `/work`, swap the flagships,
    correct the titles, add GavelUp. It can run alongside part 1. It goes
    before the switch so that every figure on the new home page has a case
    study behind it.

@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status (2026-12-09):** Tasks 1 to 6 are done and open as pull request 214. The files in the pull request are the record; they differ from this plan in these ways:
+
+- **Seven sentences in this plan said more than the résumé does**, and were tightened after review. Do not copy prose from this plan; read the entries. The three that mattered: Edvo said "I compiled the traversal to WebAssembly" (the résumé says integrated) and called graph traversal "the slowest part", and FullStack Labs called Procore "the sixth" of the six engagements.
+- **The CDK Global page shows one title.** Decided after this plan was written: the `additionalRoles` list and the "joined as a front-end engineer" and "promoted" wording are removed, with a test.
+- **An entry of type `project` marked `recent` is listed once**, under Projects. The filter in Task 5 would have listed it twice.
+- **Two more tests:** LayerOne's timeline row keeps the word `acquired`, and the GavelUp page says how it was built. `tests/work.spec.ts` has 25 tests (MEASURED: 25 passed, 0 skipped).
+
 **Goal:** Make `/work` say what the résumé says: the right titles, the current Salty role as a flagship case study, the résumé's figures in the Edvo and CDK case studies, and GavelUp listed as a project.
 
 **Architecture:** Content lives in `src/content/work/*.md` with frontmatter typed by `src/content.config.ts`. `/work/` reads three flags (`flagship`, `recent`, and now `type: project`) to place each entry. This plan edits entries, adds one entry type and one index section, and updates `tests/work.spec.ts` first at every step.
