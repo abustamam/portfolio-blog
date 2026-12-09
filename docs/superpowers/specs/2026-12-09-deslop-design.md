@@ -1,7 +1,7 @@
 # De-slop the site
 
 Date: 2026-12-09
-Status: Draft, awaiting review
+Status: Approved 2026-12-09. Plans: `docs/superpowers/plans/2026-12-09-deslop-{1..5}-*.md`
 
 ## Objective
 
@@ -71,7 +71,7 @@ Branch `feat/deslop-status`.
 | `src/components/SiteFooter.astro` | Delete `built with astro · one-person practice` and the dot with `all systems nominal`. The non-`plain` branch then has nothing in it; remove the branch, keep the `plain` one. |
 | `src/pages/index.astro` | The `California · remote` pill becomes plain text under the name: no dot, no pill background, no uppercase. |
 | `src/components/AvailabilityCard.astro` | Delete the dot and the `limited capacity` pill; the sentence below already says it. Delete the four-cell grid (based in, working, hours, contact). Show the email address as text beside the button, for readers whose `mailto:` does nothing. |
-| `src/components/AuthorBio.astro` | Same two deletions. Replace "Let's talk about what you're building." with the `AvailabilityCard` sentence so the site says it one way. |
+| `src/components/AuthorBio.astro` | Delete the file. Nothing imports it (MEASURED while planning: `grep -rn AuthorBio src tests` finds only the file itself). |
 | `src/pages/colophon.astro` | Correct the accent color to green. Lead becomes "How this site is made." |
 | `src/content/work/fyc-preguntale.md` | Drop "seamless". |
 
@@ -103,8 +103,8 @@ case without the mark. `§ contents` becomes `Contents`.
 **Buttons.** Drop the `$ ` prefix: `Start a conversation`, `See my work`.
 
 **Numbering.** Remove `01`–`04` on the home offers and on `/work`. Remove the
-`№` column and its `001` cells from `/writing`, and the word counts (`2,631 w`);
-keep the reading time.
+`№` column and its `001` cells from `/writing`, the `Case study 01` label on
+case-study pages, and the word counts (`2,631 w`); keep the reading time.
 
 **Fake controls.** Delete `sort: recent ↓`. The header search box becomes a
 link to `/writing` that sets `site:focus-search`, which the page already reads;
@@ -132,7 +132,7 @@ line up.** Everything else a reader clicks or scans is Geist: nav, buttons,
 links, dates, tags, captions, form labels, table headers. Body prose and
 headings stay Newsreader.
 
-- Add two utility classes in `global.css`, `.ui-label` and `.ui-meta`, so the
+- Add three role classes in `global.css`, `.ui-label`, `.ui-meta` and `.ui-colhead`, so the
   rule lives in one place; replace the repeated
   `font-mono text-12 tracking-caps uppercase` strings with them.
 - Uppercase with wide tracking is kept for table column headers only. Other
@@ -144,7 +144,7 @@ headings stay Newsreader.
 
 Guard: a build-time count. `font-mono` plus `var(--font-mono)` in `src/`,
 outside `components/terminal/`, `TerminalWidget.astro` and `content/`, is 330
-today (240 + 90, MEASURED). The test asserts a ceiling set to the count PR 3 reaches, so later work
+today (240 + 90, MEASURED). The test starts with a ceiling of 120, which fails today, and ends set to the count PR 3 reaches, so later work
 cannot drift back. The ceiling is recorded in the PR with the command that
 produced it.
 
@@ -157,7 +157,8 @@ Branch `feat/deslop-containers`. Starts after PR 3 merges.
   line of outcome. No border box, no hover lift, no shadow. The `acquired` and
   `0→1` badges become words in the meta line.
 - **`/work` recent engagements.** Same treatment for its three-up card grid.
-- **`AuthorBio`.** The availability box loses its border and background.
+- **Contact and the post sidebar.** The three contact cards become ruled
+  sections; the two boxes in the post's right sidebar lose their border and fill.
 - **Hover.** Remove `translateY` hover lifts and hover shadows from
   `WorkCard`, `.hub-card`, `.training-track`, `.quiz-option` and `.cohort-cta`. Hover changes
   color or underline only.
@@ -171,8 +172,10 @@ Tests to update: `tests/motion.spec.ts` "case-study reveals" (three tests assert
 the reveal exists; they become one test asserting sections are visible on
 load), `tests/ai-ux.spec.ts` if it reads the track-card hover.
 
-Guard: no element on the audited pages has a running CSS animation 1s after
-load, except the terminal cursor.
+Guard: no `[data-rise]` and no scroll-reveal `[data-reveal]` in the built
+pages; the built CSS has no `reveal-up` or `shimmer`; hovering a work row or a
+guide card leaves `transform`, `translate` and `box-shadow` at `none`; the home
+work entries sit in one column with no box border.
 
 ## PR 5: the demo page
 
@@ -180,7 +183,11 @@ Branch `feat/deslop-demo`. Touches only `src/pages/ai-demo/index.astro` and
 `tests/ai-demo.spec.ts`, so it can run alongside any of PRs 1–4.
 
 - Replace its palette and fonts with the site's tokens and self-hosted fonts.
-  This also removes the two Google Fonts requests.
+  This also removes the two Google Fonts requests. The page has no theme
+  toggle, so it is light by default and dark by `prefers-color-scheme`. The
+  mock email in the result view keeps its fixed light colors: it is a picture
+  of an email.
+- Title and description say what the page is, in place of "See it in action".
 - Delete the pulsing `Interactive demo` pill, the `Automation demo` eyebrow,
   the blurred sticky nav and the glow shadows.
 - Replace the four emoji with nothing: the labels ("Dental Practice") carry
