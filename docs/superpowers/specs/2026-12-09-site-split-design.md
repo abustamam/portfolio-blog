@@ -285,6 +285,29 @@ people are mid-flow. Three parts, each its own plan and pull request:
 - The existing Playwright specs for the AI pages run against the AI host.
 - Each new check is shown to fail once by reverting the code it guards.
 
+## De-slop work in the same files
+
+Issues 207 to 211 remove interface decoration (spec:
+`2026-12-09-deslop-design.md`). Each of those issues carries a "Site split"
+section saying what the split changes for it. From this side:
+
+- Parts 1 and 2 are pull requests 213 and 214. Part 1 shares no file with the
+  de-slop work. Part 2 adds a Projects section to `/work` in the page's current
+  style: one `§` label, six `font-mono` uses and one card grid (MEASURED: `§`
+  lines 26 on `main`, 27 with part 2; `font-mono` 240 and 246). Issues 209, 210
+  and 211 remove those along with the rest.
+- De-slop 1 and 2 remove two things on this spec's list of consulting text:
+  `one-person practice` in the footer and `limited availability` in the window
+  bar.
+- The switch (part 3) shares `src/pages/index.astro`, `SiteHeader.astro`,
+  `BaseLayout.astro`, `SiteFooter.astro`, `BlogPost.astro` and
+  `src/pages/ai-demo/index.astro` with de-slop 1 to 5. Its plan is written
+  against `main` as it stands then. Recommended, not decided: write it after
+  de-slop 4 merges, so the new home and the per-host navigation are built once,
+  on the cleaned-up header and type classes.
+- When the switch lands it adds `/consulting/` to `PAGES` in
+  `tests/slop.spec.ts`, and it builds the header search link with `hrefFrom`.
+
 ## Open questions
 
 1. The public résumé needs a copy without the phone number. Either Rasheed
