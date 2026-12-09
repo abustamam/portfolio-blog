@@ -63,6 +63,32 @@ check /ai-demo/                             301 /                         $D
 check '/ai-demo?v=coffee'                   301 '/?v=coffee'              $D
 check /writing/                             404 -                         $D
 check /api/demo-intake                      404 -                         $D
+A=ai.bustamam.tech
+check /                                     302 /ai-guides/                               $A
+check '/?utm_source=x'                      302 '/ai-guides/?utm_source=x'                $A
+# Served on this host: a 404 here (no dist in this container), never a redirect.
+check /ai-guides/                           404 -                                         $A
+check /ai-guides/prompt/                    404 -                                         $A
+check /ai-training/reserved/                404 -                                         $A
+check /consulting/                          404 -                                         $A
+check /favicon.ico                          404 -                                         $A
+check /_astro/x.css                         404 -                                         $A
+check /fonts/x.woff2                        404 -                                         $A
+check /og/x.png                             404 -                                         $A
+check /downloads/x.zip                      404 -                                         $A
+check /robots.txt                           404 -                                         $A
+check /sitemap.xml                          404 -                                         $A
+check /ai-cohort-1                          301 '/ai-training/#everyday'                  $A
+check /ai-cohort-2/                         301 '/ai-training/#connect'                   $A
+# Everything else belongs to the portfolio, path and query kept.
+check /work/                                301 https://bustamam.tech/work/               $A
+check '/writing/foo/?a=1'                   301 'https://bustamam.tech/writing/foo/?a=1'  $A
+check /about                                301 https://bustamam.tech/about               $A
+check /rss.xml                              301 https://bustamam.tech/rss.xml             $A
+check /ai-guides-evil                       301 https://bustamam.tech/ai-guides-evil      $A
+# Uppercase escapes: newer curl uppercases them before sending, older curl sends them as typed, and nginx echoes what it got.
+check '/x%0D%0AX-Injected:%20yes'           301 'https://bustamam.tech/x%0D%0AX-Injected:%20yes' $A
+check '/ai-guides/%0d%0aX-Injected:%20yes'  404 -                                         $A
 
 if [ "$fail" -ne 0 ]; then
   echo "nginx checks FAILED"

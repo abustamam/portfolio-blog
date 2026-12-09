@@ -40,6 +40,9 @@ jobs:
       - name: Check nginx redirects
         run: sh scripts/check-nginx.sh
 
+      - name: Check nginx and the host list agree
+        run: node scripts/check-hosts.mjs
+
       - name: Check brand metadata in dist
         run: node scripts/verify-brand-metadata.mjs
 
