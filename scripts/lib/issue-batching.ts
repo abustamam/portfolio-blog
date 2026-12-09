@@ -1288,6 +1288,7 @@ function orderByDependency(
 	);
 
 	const ordered: number[] = [];
+	const cycles: DependencyWarning[] = [];
 	const remaining = new Set(serial);
 
 	while (remaining.size > 0) {
@@ -1295,23 +1296,55 @@ function orderByDependency(
 			.filter((n) => [...(deps.get(n) ?? [])].every((d) => !remaining.has(d)))
 			.sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
 
-		if (ready.length === 0) break; // cycle; handled below
-
-		for (const n of ready) {
-			ordered.push(n);
-			remaining.delete(n);
+		if (ready.length > 0) {
+			for (const n of ready) {
+				ordered.push(n);
+				remaining.delete(n);
+			}
+			continue;
 		}
-	}
 
-	const cycles: DependencyWarning[] = [];
-	if (remaining.size > 0) {
-		for (const n of serial) {
-			if (!remaining.has(n)) continue;
+		// Stalled: every remaining issue waits on another remaining one. That is
+		// a cycle, but not every stalled issue is IN it: one merely downstream of
+		// a cycle waits on it without being part of it. Only members of a
+		// strongly connected component are reported as cycles, and the walk
+		// resumes after emitting a component nothing else still blocks, so a
+		// downstream issue still lands after its blockers.
+		const reach = new Map<number, Set<number>>();
+		for (const n of remaining) {
+			const seen = new Set<number>();
+			const stack = [...(deps.get(n) ?? [])].filter((d) => remaining.has(d));
+			while (stack.length > 0) {
+				const m = stack.pop() as number;
+				if (seen.has(m)) continue;
+				seen.add(m);
+				for (const d of deps.get(m) ?? [])
+					if (remaining.has(d) && !seen.has(d)) stack.push(d);
+			}
+			reach.set(n, seen);
+		}
+		const sameComponent = (n: number, m: number) =>
+			n === m || (reach.get(n)?.has(m) && reach.get(m)?.has(n));
+		const source = [...remaining]
+			.sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0))
+			.find(
+				(n) =>
+					reach.get(n)?.has(n) &&
+					[...(reach.get(n) ?? [])].every((m) => sameComponent(n, m)),
+			);
+		if (source === undefined) break; // unreachable: a stall always has a source component
+		const members = [...remaining]
+			.filter((m) => sameComponent(source, m))
+			.sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+		for (const n of members) {
 			for (const b of deps.get(n) ?? []) {
-				if (remaining.has(b))
+				if (members.includes(b))
 					cycles.push({ issue: n, blocker: b, kind: "cycle" });
 			}
+		}
+		for (const n of members) {
 			ordered.push(n);
+			remaining.delete(n);
 		}
 	}
 
@@ -1365,11 +1398,7 @@ export function planBatches(
 	// A blocker that packed into a wave would run AFTER the issue it blocks:
 	// the plan's stages are the whole serial section, then wave 1, then wave 2.
 	// So lift it into serial, where `orderByDependency` below can sequence it.
-	//
-	// This is not the reordering that function's docstring rules out. Moving an
-	// issue BETWEEN waves cascades through the greedy packing; removing one
-	// BEFORE the packing runs does not — the packing never sees it. Transitive,
-	// because a blocker's own blockers have to precede it too.
+	// Transitive, because a blocker's own blockers have to precede it too.
 	const blockersOf = new Map(
 		prioritised.map((i) => [i.number, i.blockedBy ?? []] as const),
 	);
@@ -1416,49 +1445,32 @@ export function planBatches(
 	// packing is graph colouring and not worth it — the input is dozens of
 	// issues, and a slightly wider plan costs nothing but an extra wave.
 	//
-	// The blockers-first walk is Kahn's algorithm with the arrival index as the
-	// tie-break, so a backlog with no dependencies packs exactly as before. A
-	// cycle among wave issues leaves its members in arrival order, unconstrained
-	// by each other, and is reported below as a cycle.
+	// The blockers-first order is `orderByDependency` (Kahn, arrival index as the
+	// tie-break), the same walk the serial section uses, so a backlog with no
+	// dependencies packs exactly as before and a self-blocking issue is a cycle
+	// in both places. Cycles among wave issues are reported below.
 	const batchableByNumber = new Map(batchable.map((b) => [b.number, b]));
-	const waveDeps = (n: number) =>
-		(blockersOf.get(n) ?? []).filter(
-			(b) => b !== n && batchableByNumber.has(b),
-		);
-	const walk: IssueFiles[] = [];
-	const waitingOn = new Set(batchable.map((b) => b.number));
-	const waveCycles: DependencyWarning[] = [];
-	while (waitingOn.size > 0) {
-		const ready = batchable.filter(
-			(b) => waitingOn.has(b.number) && waveDeps(b.number).every((d) => !waitingOn.has(d)),
-		);
-		if (ready.length === 0) {
-			for (const b of batchable) {
-				if (!waitingOn.has(b.number)) continue;
-				for (const d of waveDeps(b.number)) {
-					if (waitingOn.has(d))
-						waveCycles.push({ issue: b.number, blocker: d, kind: "cycle" });
-				}
-				walk.push(b);
-			}
-			break;
-		}
-		for (const b of ready) {
-			walk.push(b);
-			waitingOn.delete(b.number);
-		}
-	}
+	const waveBlockers = new Map(
+		batchable.map((b) => [b.number, b.blockedBy ?? []] as const),
+	);
+	const { ordered: waveOrder, cycles: waveCycles } = orderByDependency(
+		batchable.map((b) => b.number),
+		waveBlockers,
+	);
+	const placementOrder = waveOrder.map(
+		(n) => batchableByNumber.get(n) as IssueFiles,
+	);
 
 	const waves: { issues: number[]; files: Set<string> }[] = [];
 	const waveOf = new Map<number, number>();
 
-	for (const issue of walk) {
+	for (const issue of placementOrder) {
 		let earliest = 0;
-		for (const b of waveDeps(issue.number)) {
+		for (const b of waveBlockers.get(issue.number) ?? []) {
 			const w = waveOf.get(b);
 			if (w !== undefined) earliest = Math.max(earliest, w + 1);
 		}
-		let at = -1;
+		let slot = -1;
 		for (let i = earliest; i < waves.length; i++) {
 			const w = waves[i];
 			if (
@@ -1466,18 +1478,18 @@ export function planBatches(
 				w.issues.length < maxBatchSize &&
 				issue.paths.every((p) => !w.files.has(p))
 			) {
-				at = i;
+				slot = i;
 				break;
 			}
 		}
-		if (at === -1) {
+		if (slot === -1) {
 			waves.push({ issues: [], files: new Set() });
-			at = waves.length - 1;
+			slot = waves.length - 1;
 		}
-		const wave = waves[at] as { issues: number[]; files: Set<string> };
+		const wave = waves[slot] as { issues: number[]; files: Set<string> };
 		wave.issues.push(issue.number);
 		for (const p of issue.paths) wave.files.add(p);
-		waveOf.set(issue.number, at);
+		waveOf.set(issue.number, slot);
 	}
 
 	const blockedBy = new Map(

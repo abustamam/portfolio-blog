@@ -1347,6 +1347,75 @@ describe("planBatches — dependency ordering", () => {
 		expect(plan.warnings).toEqual([]);
 	});
 
+	test("the 2026-12-09 shape: SERIAL A, C blocked by B, B blocked by A, plus an independent D (#222)", () => {
+		// A (1) is serial. C (3) arrives ahead of B (2) and shares its file; D (4)
+		// is independent. First-fit alone put C in wave 1 and B in wave 2.
+		const plan = planBatches(
+			[
+				{ number: 1, paths: ["src/db/schema.ts"] },
+				{ number: 3, paths: ["src/x.ts"], blockedBy: [2] },
+				{ number: 4, paths: ["src/y.ts"] },
+				{ number: 2, paths: ["src/x.ts"], blockedBy: [1] },
+			],
+			serialFanIn,
+		);
+
+		expect(plan.serial).toEqual([1]);
+		expect(plan.batches).toEqual([[4, 2], [3]]);
+		expect(plan.warnings).toEqual([]);
+	});
+
+	test("an issue merely downstream of a cycle is placed after its blocker and not called a cycle (#222)", () => {
+		// 6 and 7 block each other; 5 only waits on 6. Before the fix 5 shared a
+		// wave with 6 and was reported as a cycle member.
+		const plan = planBatches(
+			[
+				{ number: 5, paths: ["src/a.ts"], blockedBy: [6] },
+				{ number: 6, paths: ["src/b.ts"], blockedBy: [7] },
+				{ number: 7, paths: ["src/c.ts"], blockedBy: [6] },
+			],
+			new Map(),
+		);
+
+		const waveOf = (n: number) => plan.batches.findIndex((w) => w.includes(n));
+		expect(waveOf(5)).toBeGreaterThan(waveOf(6));
+		expect(plan.warnings).toEqual([
+			{ issue: 6, blocker: 7, kind: "cycle" },
+			{ issue: 7, blocker: 6, kind: "cycle" },
+		]);
+	});
+
+	test("an issue downstream of a cycle in SERIAL follows the cycle and is not called a cycle", () => {
+		const plan = planBatches(
+			[
+				{ number: 5, paths: ["src/db/schema.ts"], blockedBy: [6] },
+				{ number: 6, paths: ["src/db/schema.ts"], blockedBy: [7] },
+				{ number: 7, paths: ["src/db/schema.ts"], blockedBy: [6] },
+			],
+			serialFanIn,
+		);
+
+		expect(plan.serial).toEqual([6, 7, 5]);
+		expect(plan.warnings).toEqual([
+			{ issue: 6, blocker: 7, kind: "cycle" },
+			{ issue: 7, blocker: 6, kind: "cycle" },
+		]);
+	});
+
+	test("a self-blocking issue is a cycle in a wave exactly as in SERIAL", () => {
+		const inWave = planBatches(
+			[{ number: 1, paths: ["src/a.ts"], blockedBy: [1] }],
+			new Map(),
+		);
+		const inSerial = planBatches(
+			[{ number: 1, paths: ["src/db/schema.ts"], blockedBy: [1] }],
+			serialFanIn,
+		);
+
+		expect(inWave.warnings).toEqual([{ issue: 1, blocker: 1, kind: "cycle" }]);
+		expect(inSerial.warnings).toEqual(inWave.warnings);
+	});
+
 	test("a chain of wave issues lands one wave per link", () => {
 		const plan = planBatches(
 			[
