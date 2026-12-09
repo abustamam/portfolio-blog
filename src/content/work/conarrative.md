@@ -1,10 +1,10 @@
 ---
 company: CoNarrative
-role: Front-end Engineer / Web Developer
+role: Junior Front-End Engineer
 type: employment
-startDate: 2015-01-01
+startDate: 2015-12-01
 endDate: 2018-07-01
-period: "2015 – Jul 2018 · 3 yrs"
+period: "Dec 2015 – Jul 2018 · 2 yrs 8 mos"
 location: "Granite Bay, CA · On-site"
 skills: [React, SVG, GSAP, Leaflet, CSS, Scala, Data Visualization]
 logo: ../../assets/work/logos/conarrative-logo.png

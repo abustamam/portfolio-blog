@@ -34,7 +34,7 @@ const { Content } = await render(entry);
 const {
   company, projectName, role, type, period, location,
   companyMission, skills, logo, darkLogo, badges, additionalRoles,
-  flagship, problem, outcome, quote, metrics,
+  flagship, problem, outcome, quote, metrics, url,
 } = entry.data;
 
 const badgeLabels: Record<string, string> = {
@@ -190,6 +190,17 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
             <dt class="font-mono text-12 tracking-[0.1em] uppercase text-faint mb-1">Type</dt>
             <dd class="font-mono text-xs text-ink m-0 capitalize">{type}</dd>
           </div>
+
+          {url && (
+            <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
+              <dt class="font-mono text-12 tracking-[0.1em] uppercase text-faint mb-1">Link</dt>
+              <dd class="font-mono text-xs m-0">
+                <a href={url} target="_blank" rel="noopener noreferrer" class="text-accent-ink underline decoration-accent underline-offset-2">
+                  {new URL(url).host} ↗
+                </a>
+              </dd>
+            </div>
+          )}
 
           {badges.length > 0 && (
             <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">

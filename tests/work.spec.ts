@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const FLAGSHIPS = ['salty', 'edvo', 'layerone'];
+const FLAGSHIPS = ['salty-ai', 'edvo', 'salty'];
 const RECENT = ['nuema', 'breezy', 'milken-cic'];
 const MARKETSCREENER = 'https://www.marketscreener.com/quote/stock/CDK-GLOBAL-INC-18052701/news/CDK-Global-Inc-completed-the-acquisition-of-Salty-Dot-Inc-for-approximately-150-million-37150175/';
 const BUSINESSWIRE = 'https://www.businesswire.com/news/home/20180719005086/en/Blockchain-Levels-Up-with-Another-Mega-Deal-XYO-Announces-Acquisition-of-LayerOne-and-Will-Be-Open-Sourcing-Its-Geospatial-Technology';
@@ -24,7 +24,7 @@ test.describe('/work/ index', () => {
     );
     expect(timelineIds.length).toBeGreaterThan(0);
     for (const id of [...FLAGSHIPS, ...RECENT]) expect(timelineIds).not.toContain(id);
-    expect(timelineIds).toContain('salty-ai');
+    expect(timelineIds).toContain('layerone');
     expect(timelineIds).not.toContain('embedded-insurance');
     expect(timelineIds).not.toContain('cdk-global');
 
@@ -43,6 +43,11 @@ test.describe('/work/ index', () => {
     const salty = page.locator('[data-flagship="salty"]');
     await expect(salty).toContainText('about $150M');
     await expect(salty.locator(`a[href="${MARKETSCREENER}"]`)).toBeVisible();
+  });
+
+  test('LayerOne keeps its acquired badge in the timeline', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator('[data-timeline-row="layerone"]')).toContainText(/acquired/i);
   });
 
   test('CoNarrative no longer carries the acquired badge', async ({ page }) => {
@@ -84,6 +89,35 @@ test.describe('flagship case studies', () => {
     });
   }
 
+  test('Salty.ai gives results and leaves out how the internal tools are built', async ({ page }) => {
+    await page.goto('/work/salty-ai/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('within a few months');
+    expect(body).toContain('from 81 to zero');
+    expect(body).toContain('about 3% of leads');
+    expect(body).toContain('about 10,000 warm leads');
+    expect(body).not.toMatch(/innovative|seamless|leverag/i);
+    // Tool names and build details stay out of the prose. The skills list may still name the stack.
+    const prose = await page.locator('[data-section="problem"], [data-section="what-i-did"], [data-section="outcome"]').allInnerTexts();
+    expect(prose.join('\n')).not.toMatch(/\bStudio\b|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
+  });
+
+  test('Edvo carries the WebAssembly latency figures', async ({ page }) => {
+    await page.goto('/work/edvo/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('WebAssembly');
+    expect(body).toContain('over 1,000 ms to under 100 ms');
+    expect(body).toContain('120 fps');
+    expect(body).toContain('Playwright');
+  });
+
+  test('CDK Global describes the trace spans and the learning sessions', async ({ page }) => {
+    await page.goto('/work/salty/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('its own trace span');
+    expect(body).toContain('learning sessions');
+  });
+
   test('Salty never claims an early or founding role', async ({ page }) => {
     await page.goto('/work/salty/');
     const body = await page.locator('main').innerText();
@@ -95,6 +129,40 @@ test.describe('flagship case studies', () => {
     await page.goto('/work/layerone/');
     await expect(page.locator(`a[href="${BUSINESSWIRE}"]`).first()).toBeVisible();
     expect(await page.locator('main').innerText()).not.toContain('$');
+  });
+});
+
+test.describe('titles match the résumé', () => {
+  test('timeline rows carry the résumé titles', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator('[data-timeline-row="xy-findables"]')).toContainText('Senior Front-End Engineer');
+    await expect(page.locator('[data-timeline-row="conarrative"]')).toContainText('Junior Front-End Engineer');
+    await expect(page.locator('[data-timeline-row="conarrative"]')).toContainText('2015–18');
+  });
+
+  test('the CDK Global case study says Staff Software Engineer', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator('[data-flagship="salty"]')).toContainText('Staff Software Engineer');
+    await page.goto('/work/conarrative/');
+    await expect(page.locator('[data-work-meta]')).toContainText('Dec 2015');
+  });
+
+  test('the CDK Global case study shows one title', async ({ page }) => {
+    await page.goto('/work/salty/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('Staff Software Engineer');
+    expect(body).not.toMatch(/front-end engineer/i);
+    expect(body).not.toMatch(/senior/i);
+    expect(body).not.toMatch(/promoted/i);
+  });
+
+  test('FullStack Labs states the six engagements and the Procore team', async ({ page }) => {
+    await page.goto('/work/fullstack-labs/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('six client engagements');
+    expect(body).toContain('sole engineer on five');
+    expect(body).toContain('Procore');
+    expect(body).not.toMatch(/demonstrated expertise|diverse industries/i);
   });
 });
 
@@ -122,4 +190,38 @@ test('homepage selected work shows exactly the three flagships', async ({ page }
     els.map((el) => el.getAttribute('data-work-card')),
   );
   expect(ids).toEqual(FLAGSHIPS);
+});
+
+test.describe('projects', () => {
+  test('/work/ lists GavelUp under Projects, between recent engagements and the timeline', async ({ page }) => {
+    await page.goto('/work/');
+    const ids = await page.locator('[data-project-card]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('data-project-card')),
+    );
+    expect(ids).toEqual(['gavelup']);
+    await expect(page.locator('[data-project-card="gavelup"]')).toContainText('49 tools');
+    await expect(page.locator('[data-timeline-row="gavelup"]')).toHaveCount(0);
+
+    const tops = await Promise.all(
+      ['[data-recent]', '[data-projects]', '[data-work-timeline]'].map((s) =>
+        page.locator(s).evaluate((el) => el.getBoundingClientRect().top),
+      ),
+    );
+    expect(tops[0]).toBeLessThan(tops[1]);
+    expect(tops[1]).toBeLessThan(tops[2]);
+  });
+
+  test('the GavelUp page links to the live app and says how it was built', async ({ page }) => {
+    await page.goto('/work/gavelup/');
+    await expect(page.locator('h1')).toContainText('GavelUp');
+    const link = page.locator('[data-work-meta] a[href="https://gavelup.app"]');
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('rel', /noopener/);
+    // The type is lowercase in the markup and capitalized with CSS.
+    await expect(page.locator('[data-work-meta]')).toContainText(/\bproject\b/i);
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('OAuth 2.1');
+    expect(body).toContain('previewed before it applies');
+    expect(body).toContain('directing AI agents');
+  });
 });

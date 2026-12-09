@@ -225,9 +225,10 @@ bill. gstack `/review` needs a real Codex pass, not a Claude-subagent fallback; 
 
 A feature becomes issues and rides the same wave pipeline as a bug; `/spec` is the exit because
 its file table (`## Files Reference`) is the change set `batch:issues` plans from. A `ready-for-agent` brief satisfies
-superpowers' brainstorming gate. writing-plans and subagent-driven-development are not used
-here; `docs/plans/` and `docs/superpowers/` are the record of the earlier workflow and take no
-new files.
+superpowers' brainstorming gate. New work does not start with writing-plans or
+subagent-driven-development. The specs and plans already under `docs/superpowers/` (the
+de-slop and site-split sets of 2026-12-09 among them) are finished as written; `docs/plans/` and
+`docs/superpowers/` take no new files after those.
 
 ```
 file issues → /triage → ready-for-agent → batch:issues → worktree → debug → implement
