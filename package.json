@@ -8,7 +8,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
-    "verify": "bun run build && node scripts/check-links.mjs dist && node scripts/verify-brand-metadata.mjs && bun run check && bun test services/ai-quiz-intake && bun test services/n8n-intake && bun test services/intake-gateway && bun test services/intake-heartbeat && bun test kits/log-analysis && bun test kits/data-analysis && playwright test",
+    "verify": "bun run build && node scripts/check-links.mjs dist && node scripts/verify-brand-metadata.mjs && node scripts/check-hosts.mjs && bun run check && bun test services/ai-quiz-intake && bun test services/n8n-intake && bun test services/intake-gateway && bun test services/intake-heartbeat && bun test kits/log-analysis && bun test kits/data-analysis && playwright test",
     "verify:brand": "npm run build && node scripts/verify-brand-metadata.mjs",
     "test": "playwright test",
     "test:ui": "playwright test --ui",

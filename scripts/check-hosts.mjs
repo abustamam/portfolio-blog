@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// Fails when the AI-host path prefixes in nginx.conf differ from
+// src/consts/hosts.ts. Usage: node scripts/check-hosts.mjs [nginx.conf] [hosts.ts]
+import { readFileSync } from 'node:fs';
+
+const confPath = process.argv[2] ?? 'nginx.conf';
+const sourcePath = process.argv[3] ?? 'src/consts/hosts.ts';
+const conf = readFileSync(confPath, 'utf8');
+const source = readFileSync(sourcePath, 'utf8');
+
+const list = source.match(/export const AI_PREFIXES = \[([^\]]*)\]/);
+if (!list) {
+  console.error(`check-hosts: could not read AI_PREFIXES from ${sourcePath}`);
+  process.exit(2);
+}
+const expected = [...list[1].matchAll(/'\/([a-z0-9-]+)'/g)].map((m) => m[1]).sort();
+
+// Each regex location that directly follows a "# hosts:ai-prefixes" marker.
+const marked = [...conf.matchAll(/# hosts:ai-prefixes\n\s*location ~ \^\/\(([^)]*)\)\(\/\|\$\) \{/g)];
+const markers = conf.split('# hosts:ai-prefixes').length - 1;
+const failures = [];
+if (markers === 0) failures.push(`${confPath} has no "# hosts:ai-prefixes" marker`);
+if (marked.length !== markers) failures.push(`${markers} marker(s) but ${marked.length} matching location line(s) under them`);
+for (const m of marked) {
+  const got = m[1].split('|').sort();
+  if (got.join(',') !== expected.join(',')) {
+    failures.push(`nginx has (${got.join('|')}), hosts.ts has (${expected.join('|')})`);
+  }
+}
+if (failures.length > 0) {
+  console.error('check-hosts FAILED:');
+  for (const f of failures) console.error(`- ${f}`);
+  process.exit(1);
+}
+console.log(`check-hosts passed: ${marked.length} nginx location(s) match ${expected.length} prefixes in hosts.ts`);
