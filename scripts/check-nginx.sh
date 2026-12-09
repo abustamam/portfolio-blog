@@ -80,7 +80,8 @@ check '/writing/foo/?a=1'                   301 'https://bustamam.tech/writing/f
 check /about                                301 https://bustamam.tech/about               $A
 check /rss.xml                              301 https://bustamam.tech/rss.xml             $A
 check /ai-guides-evil                       301 https://bustamam.tech/ai-guides-evil      $A
-check '/x%0d%0aX-Injected:%20yes'           301 'https://bustamam.tech/x%0d%0aX-Injected:%20yes' $A
+# Uppercase escapes: newer curl uppercases them before sending, older curl sends them as typed, and nginx echoes what it got.
+check '/x%0D%0AX-Injected:%20yes'           301 'https://bustamam.tech/x%0D%0AX-Injected:%20yes' $A
 check '/ai-guides/%0d%0aX-Injected:%20yes'  404 -                                         $A
 
 if [ "$fail" -ne 0 ]; then
