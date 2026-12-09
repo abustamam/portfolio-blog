@@ -17,7 +17,7 @@ const byNewest = (a: (typeof allWork)[number], b: (typeof allWork)[number]) =>
   (b.data.endDate?.getTime() ?? Infinity) - (a.data.endDate?.getTime() ?? Infinity);
 
 const flagships = allWork.filter((e) => e.data.flagship).sort(byOrder);
-const recent = allWork.filter((e) => !e.data.flagship && e.data.recent).sort(byOrder);
+const recent = allWork.filter((e) => !e.data.flagship && e.data.recent && e.data.type !== 'project').sort(byOrder);
 const projects = allWork.filter((e) => !e.data.flagship && e.data.type === 'project').sort(byOrder);
 const timeline = allWork
   .filter((e) => !e.data.flagship && !e.data.recent && e.data.type !== 'project')

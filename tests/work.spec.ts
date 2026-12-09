@@ -45,6 +45,11 @@ test.describe('/work/ index', () => {
     await expect(salty.locator(`a[href="${MARKETSCREENER}"]`)).toBeVisible();
   });
 
+  test('LayerOne keeps its acquired badge in the timeline', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator('[data-timeline-row="layerone"]')).toContainText(/acquired/i);
+  });
+
   test('CoNarrative no longer carries the acquired badge', async ({ page }) => {
     await page.goto('/work/');
     await expect(page.locator('[data-timeline-row="conarrative"]')).not.toContainText(/acquired/i);
@@ -205,5 +210,6 @@ test.describe('projects', () => {
     const body = await page.locator('main').innerText();
     expect(body).toContain('OAuth 2.1');
     expect(body).toContain('previewed before it applies');
+    expect(body).toContain('directing AI agents');
   });
 });
