@@ -13,4 +13,4 @@ featured: false
 order: 7
 ---
 
-A mobile app for managing communications with houseworkers. Built the cross-platform mobile application using Expo and React Native, enabling seamless communication workflows.
+A mobile app for managing communications with houseworkers. Built the cross-platform mobile application using Expo and React Native.
