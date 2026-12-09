@@ -144,6 +144,15 @@ test.describe('titles match the résumé', () => {
     await expect(page.locator('[data-work-meta]')).toContainText('Dec 2015');
   });
 
+  test('the CDK Global case study shows one title', async ({ page }) => {
+    await page.goto('/work/salty/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('Staff Software Engineer');
+    expect(body).not.toMatch(/front-end engineer/i);
+    expect(body).not.toMatch(/senior/i);
+    expect(body).not.toMatch(/promoted/i);
+  });
+
   test('FullStack Labs states the six engagements and the Procore team', async ({ page }) => {
     await page.goto('/work/fullstack-labs/');
     const body = await page.locator('main').innerText();

@@ -12,7 +12,7 @@ logo: ../../assets/work/logos/salty-logo.jpeg
 badges: [acquired]
 flagship: true
 problem: "I joined a startup, and soon after it was part of a much bigger company. From then on the job was building an insurance quoting platform inside CDK Global."
-outcome: "CDK Global bought Salty for about $150M right after I joined. I stayed, was promoted to Staff Engineer, and led three automation engineers."
+outcome: "CDK Global bought Salty for about $150M right after I joined. I stayed and led three automation engineers."
 metrics:
   - label: "CDK Global's acquisition of Salty"
     value: "~$150M"
@@ -20,23 +20,13 @@ metrics:
     sourceLabel: "S&P Capital IQ via MarketScreener"
   - label: "Automation engineers I led"
     value: "3"
-additionalRoles:
-  - role: Front-End Engineer, Salty
-    period: "Sep 2021 – Jan 2022"
-    description: "Built user interfaces and features for the platform."
-  - role: Senior, then Staff Engineer, CDK Global
-    period: "Jan 2022 – Jul 2023"
-    description: "Built the dynamic insurance quoting platform. Promoted to Staff and led a team of three automation engineers."
-  - role: Senior Software Engineer, Salty.ai
-    period: "Aug 2023 – Present"
-    description: "Rejoined when the team re-formed. The company was called Embedded Insurance and is now Salty.ai."
 featured: true
 order: 3
 ---
 
-I joined Salty in September 2021 as a front-end engineer. CDK Global bought the company soon after, and I stayed.
+I joined Salty in September 2021. CDK Global bought the company soon after, and I stayed.
 
-After the acquisition I was promoted to Staff Engineer and led three automation engineers. We built a platform that quotes insurance by filling out forms with Puppeteer, and takes payment through Stripe. Taking card payments meant it had to be PCI compliant.
+After the acquisition I led three automation engineers. We built a platform that quotes insurance by filling out forms with Puppeteer, and takes payment through Stripe. Taking card payments meant it had to be PCI compliant.
 
 I made telemetry and observability first-class. Each step of an automated quote ran in its own trace span, so the team could see exactly where a run failed and fix it quickly.
 
