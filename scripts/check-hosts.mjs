@@ -13,8 +13,18 @@ if (!list) {
   console.error(`check-hosts: could not read AI_PREFIXES from ${sourcePath}`);
   process.exit(2);
 }
-const expected = [...list[1].matchAll(/'\/([a-z0-9-]+)'/g)].map((m) => m[1]).sort();
+// Every string literal in the array must be a single-segment prefix like '/ai-guides'.
+// An entry in any other shape is an error, never skipped.
+const body = list[1].replace(/\/\/.*$/gm, '');
+const literals = [...body.matchAll(/(['"`])(.*?)\1/g)].map((m) => m[2]);
+const malformed = literals.filter((s) => !/^\/[a-z0-9-]+$/.test(s));
+if (literals.length === 0 || malformed.length > 0) {
+  console.error(`check-hosts: AI_PREFIXES in ${sourcePath} must be a list of single-segment paths like '/ai-guides'; cannot use: ${malformed.join(', ') || '(empty list)'}`);
+  process.exit(2);
+}
+const expected = literals.map((s) => s.slice(1)).sort();
 
+// Only marked locations are compared: the marked regex must stay the only place the AI host serves page prefixes.
 // Each regex location that directly follows a "# hosts:ai-prefixes" marker.
 const marked = [...conf.matchAll(/# hosts:ai-prefixes\n\s*location ~ \^\/\(([^)]*)\)\(\/\|\$\) \{/g)];
 const markers = conf.split('# hosts:ai-prefixes').length - 1;
