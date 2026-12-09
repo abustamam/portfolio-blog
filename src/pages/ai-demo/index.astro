@@ -1,4 +1,6 @@
 ---
+import '@fontsource-variable/geist/index.css';
+import '@fontsource-variable/newsreader/index.css';
 // The ai-demo, served at https://ai-demo.bustamam.tech/ (nginx maps that host's
 // / to this page; on bustamam.tech, /ai-demo/ redirects there). Moved from
 // abustamam/bustamam-tech-agency (src/pages/ai/index.astro) in #194. The form
@@ -11,42 +13,60 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <link rel="icon" href="/ai-demo/favicon.svg" type="image/svg+xml" />
-  <title>See it in action — Bustamam Technology</title>
-  <meta name="description" content="Experience client intake automation from both sides. Fill in a demo form and see exactly what fires." />
+  <title>Client intake demo — Bustamam Technology</title>
+  <meta name="description" content="Fill in an intake form as a client would, then see what the business owner receives." />
   <link rel="canonical" href="https://ai-demo.bustamam.tech/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ai-demo.bustamam.tech/" />
-  <meta property="og:title" content="See it in action — Bustamam Technology" />
-  <meta property="og:description" content="Experience client intake automation from both sides. Fill in a demo form and see exactly what fires." />
+  <meta property="og:title" content="Client intake demo — Bustamam Technology" />
+  <meta property="og:description" content="Fill in an intake form as a client would, then see what the business owner receives." />
   <meta property="og:image" content="https://bustamam.tech/og/default.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:type" content="image/png" />
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content="https://ai-demo.bustamam.tech/" />
-  <meta property="twitter:title" content="See it in action — Bustamam Technology" />
-  <meta property="twitter:description" content="Experience client intake automation from both sides. Fill in a demo form and see exactly what fires." />
+  <meta property="twitter:title" content="Client intake demo — Bustamam Technology" />
+  <meta property="twitter:description" content="Fill in an intake form as a client would, then see what the business owner receives." />
   <meta property="twitter:image" content="https://bustamam.tech/og/default.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg:        #0C0D12;
-      --surface:   #13151E;
-      --surface-2: #1C1F2D;
-      --amber:     #F5A623;
-      --amber-dim: rgba(245,166,35,0.12);
-      --amber-border: rgba(245,166,35,0.30);
-      --text:      #EEEEF2;
-      --text-2:    #7E8299;
-      --border:    #252838;
-      --green:     #22C55E;
-      --radius:    10px;
-      --display:   'Syne', sans-serif;
-      --body:      'DM Sans', sans-serif;
+      --bg:            #f5f4ef;
+      --surface:       #ffffff;
+      --surface-2:     #f1efe6;
+      --accent:        #1f6f43;
+      --accent-dim:    #dbeadf;
+      --accent-border: #9bbfa8;
+      --text:          #0c0f14;
+      --text-2:        #565c66;
+      --border:        #dcdad2;
+      --ok:            #1f6f43;
+      --warn:          #9a5f00;
+      --danger:        #b4432b;
+      --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23565c66' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");;
+      --radius:        4px;
+      --display:   'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+      --body:      'Geist Variable', -apple-system, system-ui, sans-serif;
       --ease:      cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:            #0a0c10;
+        --surface:       #10141a;
+        --surface-2:     #181c24;
+        --accent:        #8cff5c;
+        --accent-dim:    #172010;
+        --accent-border: #3d6b2c;
+        --text:          #eceae3;
+        --text-2:        #a3a8b0;
+        --border:        #1c2129;
+        --ok:            #8cff5c;
+        --warn:          #ffb000;
+        --danger:        #ff6b4a;
+      --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a3a8b0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");;
+      }
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -68,42 +88,17 @@
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      background: rgba(12,13,18,0.92);
-      backdrop-filter: blur(12px);
+      background: var(--bg);
       z-index: 100;
     }
     .nav-logo {
       font-family: var(--display);
       font-size: 0.9375rem;
-      font-weight: 700;
+      font-weight: 500;
       color: var(--text);
       text-decoration: none;
     }
-    .nav-logo span { color: var(--amber); }
-    .live-pill {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.6875rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--green);
-      border: 1px solid rgba(34,197,94,0.3);
-      border-radius: 99px;
-      padding: 0.25rem 0.75rem;
-    }
-    .live-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--green);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0.4; }
-    }
+    .nav-logo span { color: var(--accent); }
 
     /* ── Main layout ── */
     main { max-width: 780px; margin: 0 auto; padding: 0 1.5rem 5rem; }
@@ -112,24 +107,12 @@
     #view-pick { padding-top: 4rem; }
 
     .pick-hero { text-align: center; margin-bottom: 3rem; }
-    .pick-eyebrow {
-      display: inline-block;
-      font-size: 0.6875rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--amber);
-      border: 1px solid var(--amber-border);
-      border-radius: 99px;
-      padding: 0.25rem 0.875rem;
-      margin-bottom: 1.5rem;
-    }
     .pick-hero h1 {
       font-family: var(--display);
       font-size: clamp(2rem, 7vw, 3.25rem);
-      font-weight: 800;
+      font-weight: 500;
       line-height: 1.05;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.02em;
       margin-bottom: 1rem;
     }
     .pick-hero p {
@@ -142,43 +125,44 @@
 
     .vertical-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.875rem;
+      grid-template-columns: 1fr;
+      border-top: 1px solid var(--border);
     }
-    @media (max-width: 560px) { .vertical-grid { grid-template-columns: 1fr; } }
-
     .v-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: 1rem;
+      row-gap: 0.25rem;
+      align-items: baseline;
+      padding: 1.125rem 0;
+      background: none;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+      color: inherit;
+      font: inherit;
       text-align: left;
       cursor: pointer;
-      transition: border-color 220ms var(--ease), background 220ms var(--ease), transform 180ms var(--ease);
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
     }
-    .v-card:hover {
-      border-color: var(--amber-border);
-      background: var(--surface-2);
-      transform: translateY(-2px);
-    }
-    .v-icon { font-size: 1.75rem; line-height: 1; }
+    .v-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .v-label {
+      grid-column: 1;
       font-family: var(--display);
-      font-size: 1.0625rem;
-      font-weight: 700;
+      font-size: 1.25rem;
+      font-weight: 500;
       color: var(--text);
+      transition: color 150ms var(--ease);
     }
-    .v-desc { font-size: 0.875rem; color: var(--text-2); }
+    .v-card:hover .v-label, .v-card:focus-visible .v-label { color: var(--accent); }
+    .v-desc { grid-column: 1; font-size: 0.9375rem; color: var(--text-2); }
     .v-arrow {
-      margin-top: 0.25rem;
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
       font-size: 0.875rem;
-      color: var(--amber);
-      transition: transform 180ms var(--ease);
+      color: var(--accent);
+      white-space: nowrap;
     }
-    .v-card:hover .v-arrow { transform: translateX(4px); }
 
     /* ── View: Form ── */
     #view-form { padding-top: 2.5rem; }
@@ -204,8 +188,8 @@
     .form-brand {
       font-family: var(--display);
       font-size: 0.9375rem;
-      font-weight: 700;
-      color: var(--amber);
+      font-weight: 500;
+      color: var(--accent);
     }
 
     .form-card {
@@ -250,13 +234,13 @@
     }
     input::placeholder, textarea::placeholder { color: var(--text-2); opacity: 0.5; }
     input:focus, select:focus, textarea:focus {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 3px var(--amber-dim);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
     }
-    input.invalid, select.invalid { border-color: #ef4444; }
+    input.invalid, select.invalid { border-color: var(--danger); }
 
     select {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237E8299' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-image: var(--chevron);
       background-repeat: no-repeat;
       background-position: right 0.875rem center;
       padding-right: 2.5rem;
@@ -284,20 +268,20 @@
       user-select: none;
     }
     .chip input:checked + label {
-      background: var(--amber-dim);
-      border-color: var(--amber-border);
-      color: var(--amber);
+      background: var(--accent-dim);
+      border-color: var(--accent-border);
+      color: var(--accent);
     }
 
     /* Radio group */
     .radio-group { display: flex; gap: 0.75rem; }
     .radio-opt { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-    .radio-opt input[type="radio"] { accent-color: var(--amber); cursor: pointer; }
+    .radio-opt input[type="radio"] { accent-color: var(--accent); cursor: pointer; }
     .radio-opt span { font-size: 0.9375rem; }
 
     .email-note { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.4; opacity: 0.75; }
     .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-    .form-error { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #c0392b; color: #c0392b; font-size: 0.9rem; line-height: 1.4; }
+    .form-error { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--danger); color: var(--danger); font-size: 0.9rem; line-height: 1.4; }
     .form-divider {
       border: none;
       border-top: 1px solid var(--border);
@@ -308,8 +292,8 @@
       width: 100%;
       margin-top: 1.5rem;
       padding: 0.9375rem;
-      background: var(--amber);
-      color: #0C0D12;
+      background: var(--accent);
+      color: var(--bg);
       border: none;
       border-radius: var(--radius);
       font-family: var(--body);
@@ -330,8 +314,8 @@
       width: 56px;
       height: 56px;
       border-radius: 50%;
-      background: rgba(34,197,94,0.12);
-      border: 1px solid rgba(34,197,94,0.3);
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -341,8 +325,8 @@
     .result-hero h2 {
       font-family: var(--display);
       font-size: clamp(1.75rem, 5vw, 2.5rem);
-      font-weight: 800;
-      letter-spacing: -0.025em;
+      font-weight: 500;
+      letter-spacing: -0.02em;
       margin-bottom: 0.5rem;
     }
     .result-hero p { font-size: 1rem; color: var(--text-2); }
@@ -362,6 +346,7 @@
     }
 
     /* Email mock container (static HTML — content inside is JS-injected, see is:global below) */
+    /* The email picture is always light, in both schemes, so its colors below are literal on purpose. */
     #email-mock {
       background: #ffffff;
       border: 1px solid #d1d5db;
@@ -371,7 +356,7 @@
       opacity: 0;
       transform: translateY(8px);
       transition: opacity 400ms var(--ease), transform 400ms var(--ease);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+      box-shadow: none;
     }
     #email-mock.visible { opacity: 1; transform: none; }
 
@@ -389,12 +374,12 @@
     .result-footer p { font-size: 0.875rem; color: var(--text-2); }
     .result-footer a {
       font-size: 0.875rem;
-      color: var(--amber);
+      color: var(--accent);
       text-decoration: none;
-      border-bottom: 1px solid var(--amber-border);
+      border-bottom: 1px solid var(--accent-border);
       transition: border-color 150ms;
     }
-    .result-footer a:hover { border-color: var(--amber); }
+    .result-footer a:hover { border-color: var(--accent); }
     .btn-reset {
       background: none;
       border: 1px solid var(--border);
@@ -435,28 +420,28 @@
       top: 30px;
       bottom: 0;
       width: 2px;
-      background: #252838;
+      background: var(--border);
     }
     #timeline .tl-dot {
       width: 28px;
       height: 28px;
       flex-shrink: 0;
       border-radius: 50%;
-      background: rgba(34,197,94,0.12);
-      border: 2px solid rgba(34,197,94,0.5);
+      background: var(--accent-dim);
+      border: 2px solid var(--accent-border);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 0.75rem;
-      color: rgba(34,197,94,0.9);
+      color: var(--ok);
       font-weight: 700;
       position: relative;
       z-index: 1;
     }
     #timeline .tl-dot.pending {
-      background: rgba(245,166,35,0.12);
-      border-color: rgba(245,166,35,0.3);
-      color: #F5A623;
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--warn);
       font-size: 0.875rem;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -467,13 +452,13 @@
       font-size: 0.9375rem;
       font-weight: 600;
       line-height: 1.3;
-      color: #EEEEF2;
+      color: var(--text);
       padding-top: 3px;
     }
     #timeline .tl-detail {
       display: block;
       font-size: 0.8125rem;
-      color: #7E8299;
+      color: var(--text-2);
       margin-top: 0.25rem;
     }
     #timeline .tl-badge {
@@ -486,8 +471,8 @@
       border-radius: 99px;
       padding: 0.15rem 0.55rem;
     }
-    #timeline .tl-badge-red  { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-    #timeline .tl-badge-amber { background: rgba(245,166,35,0.12); color: #F5A623; border: 1px solid rgba(245,166,35,0.3); }
+    #timeline .tl-badge-danger  { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
+    #timeline .tl-badge-warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
 
     /* ── Email mock content ── */
     #email-mock .em-chrome {
@@ -591,7 +576,7 @@
       overflow: hidden;
     }
     #email-mock .em-draft-text {
-      font-family: 'DM Sans', sans-serif;
+      font-family: var(--body);
       font-size: 0.8125rem;
       color: #374151;
       white-space: pre-wrap;
@@ -623,10 +608,6 @@
 
 <nav>
   <a href="https://bustamam.tech/automation/" class="nav-logo">Bustamam <span>Technology</span></a>
-  <div class="live-pill">
-    <span class="live-dot"></span>
-    Interactive demo
-  </div>
 </nav>
 
 <main>
@@ -634,31 +615,26 @@
   <!-- ── View 1: Pick vertical ── -->
   <div id="view-pick">
     <div class="pick-hero">
-      <span class="pick-eyebrow">Automation demo</span>
       <h1>This is what your clients experience.</h1>
       <p>Pick your business type. Fill it out as a new client would. See what would land in the owner's inbox.</p>
     </div>
     <div class="vertical-grid">
       <button class="v-card" data-vertical="wellness">
-        <span class="v-icon">🌿</span>
         <span class="v-label">Wellness / Coaching</span>
         <span class="v-desc">Coaches, therapists &amp; practitioners</span>
         <span class="v-arrow">Try this one →</span>
       </button>
       <button class="v-card" data-vertical="electrical">
-        <span class="v-icon">⚡</span>
         <span class="v-label">Electrical Contractor</span>
         <span class="v-desc">Home &amp; commercial electrical services</span>
         <span class="v-arrow">Try this one →</span>
       </button>
       <button class="v-card" data-vertical="dental">
-        <span class="v-icon">🦷</span>
         <span class="v-label">Dental Practice</span>
         <span class="v-desc">General &amp; cosmetic dentistry</span>
         <span class="v-arrow">Try this one →</span>
       </button>
       <button class="v-card" data-vertical="coffee">
-        <span class="v-icon">☕</span>
         <span class="v-label">Coffee / Retail</span>
         <span class="v-desc">Small-batch roasters &amp; specialty shops</span>
         <span class="v-arrow">Try this one →</span>
@@ -1001,7 +977,7 @@
       priority = urg === 'emergency' ? 'Emergency' : urg === 'soon' ? 'High' : 'Medium';
       summary  = `New lead for ${svc}. ${priority === 'Emergency' ? 'EMERGENCY — call within 1 hour.' : `Urgency: ${urg}.`}`;
       draft    = `Hi ${name},\n\nThanks for contacting Zappa Electric! We received your request for ${svc}.\n\n${urg === 'emergency' ? "I see you need emergency service — we're on it. Expect a call within the hour." : "We'll follow up shortly to get you on the schedule."} We give you a flat-rate quote before any work begins.\n\nTalk soon,\nZappa Electric`;
-      next     = urg === 'emergency' ? '🚨 SMS alert would go out: respond within 1 hour' : 'Follow-up reminder would be queued for tomorrow';
+      next     = urg === 'emergency' ? 'SMS alert would go out: respond within 1 hour' : 'Follow-up reminder would be queued for tomorrow';
 
     } else if (v === 'dental') {
       const svc   = d.service     || 'dental care';
@@ -1028,14 +1004,14 @@
 
   function renderTimeline(sim) {
     const isUrgent = sim.priority === 'Emergency' || sim.priority === 'High';
-    const priorityBadge = `<span class="tl-badge ${isUrgent ? 'tl-badge-red' : 'tl-badge-amber'}">${sim.priority} priority</span>`;
+    const priorityBadge = `<span class="tl-badge ${isUrgent ? 'tl-badge-danger' : 'tl-badge-warn'}">${sim.priority} priority</span>`;
 
     const items = [
       { icon: '✓', title: 'Submission received by the workflow', detail: sim.time, pending: false },
       { icon: '✓', title: 'AI summary (example shown here)',    badge: priorityBadge,                    pending: false },
-      { icon: '⏳', title: 'Owner email in progress', detail: 'A real email with an AI summary is being sent to the owner', pending: true },
-      { icon: '⏳', title: 'Confirmation note in progress', detail: 'Being sent to the address you typed', pending: true },
-      { icon: '⏳', title: sim.next + ' (example, not scheduled)',                  detail: '',                               pending: true  },
+      { icon: '…', title: 'Owner email in progress', detail: 'A real email with an AI summary is being sent to the owner', pending: true },
+      { icon: '…', title: 'Confirmation note in progress', detail: 'Being sent to the address you typed', pending: true },
+      { icon: '…', title: sim.next + ' (example, not scheduled)',                  detail: '',                               pending: true  },
     ];
 
     const tl = document.getElementById('timeline');
@@ -1101,7 +1077,7 @@
           <div class="em-block-title">Draft Reply</div>
           <pre class="em-draft-text">${sim.draft}</pre>
         </div>
-        <button class="em-send-btn" disabled>✉&nbsp; Send this reply&nbsp;<span class="em-send-note">(demo only)</span></button>
+        <button class="em-send-btn" disabled>Send this reply&nbsp;<span class="em-send-note">(demo only)</span></button>
       </div>
     `;
     mock.hidden = false;
