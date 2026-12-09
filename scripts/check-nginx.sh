@@ -13,11 +13,22 @@ NAME="blog-nginx-check-$$"
 PORT=${NGINX_CHECK_PORT:-18643}
 URL="http://127.0.0.1:$PORT"
 
-cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
+# A tiny dist for the Cache-Control checks, at paths the 404 checks below never use.
+DIST=$(mktemp -d)
+cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$DIST"; }
 trap cleanup EXIT
+mkdir -p "$DIST/about" "$DIST/ai-demo" "$DIST/automation" "$DIST/_astro"
+echo '<html></html>' > "$DIST/about/index.html"
+echo '<html></html>' > "$DIST/ai-demo/index.html"
+echo '<html></html>' > "$DIST/automation/index.html"
+echo 'a{}' > "$DIST/_astro/a.css"
+echo '<html>404</html>' > "$DIST/404.html"
+echo '{}' > "$DIST/build-info.json"
+chmod -R a+rX "$DIST"
 
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:80" \
-  -v "$CONF_ABS:/etc/nginx/conf.d/default.conf:ro" nginx:alpine >/dev/null
+  -v "$CONF_ABS:/etc/nginx/conf.d/default.conf:ro" \
+  -v "$DIST:/usr/share/nginx/html:ro" nginx:alpine >/dev/null
 # Wait until nginx answers. --retry-all-errors matters: the port can accept a
 # connection and return nothing before nginx is up.
 curl -sS -o /dev/null --retry 20 --retry-all-errors --retry-delay 1 "$URL/"
@@ -89,6 +100,28 @@ check /ai-guides-evil                       301 https://bustamam.tech/ai-guides-
 # Uppercase escapes: newer curl uppercases them before sending, older curl sends them as typed, and nginx echoes what it got.
 check '/x%0D%0AX-Injected:%20yes'           301 'https://bustamam.tech/x%0D%0AX-Injected:%20yes' $A
 check '/ai-guides/%0d%0aX-Injected:%20yes'  404 -                                         $A
+
+# cache <path> <expected Cache-Control, or - for none> [Host header]
+cache() {
+  cc=$(curl -sS -o /dev/null -D - ${3:+-H "Host: $3"} "$URL$1" | tr -d '\r' | sed -n 's/^[Cc]ache-[Cc]ontrol: //p' | paste -sd, - | sed 's/, */, /g')
+  [ -n "$cc" ] || cc=-
+  if [ "$cc" = "$2" ]; then
+    echo "ok    $1 Cache-Control: $cc"
+  else
+    echo "FAIL  $1 Cache-Control: $cc (expected $2)"
+    fail=1
+  fi
+}
+
+cache /about/                no-cache
+cache /_astro/a.css          'max-age=31536000, public, immutable'
+cache /                      no-cache         $D
+cache /automation/           no-cache         $A
+cache /build-info.json       no-cache         $A
+# A 404 page is HTML too: nginx adds headers to 2xx/3xx only unless "always".
+cache /nope/                 no-cache
+cache /nope/                 no-cache         $D
+cache /ai-guides/nope/       no-cache         $A
 
 if [ "$fail" -ne 0 ]; then
   echo "nginx checks FAILED"
