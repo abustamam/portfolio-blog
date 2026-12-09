@@ -157,7 +157,7 @@ Six sections, in order. Copy below is a draft for review.
    - 49 tools in the GavelUp MCP connector
 3. **Career line.** 2015 to now on one horizontal line, acquisitions marked.
 4. **Case studies.** Three, full width, each with problem, what I did, outcome
-   and one visual.
+   and one visual: the current Salty role, Edvo, and CDK Global.
 5. **Writing picks.** Three engineering posts.
 6. **Stack and contact.** Skills counted from the `skills` field of the work
    entries, then email, LinkedIn, GitHub and the résumé.
@@ -208,6 +208,22 @@ as is.
 
 The résumé's bullets are stronger than the work entries. Bringing them into
 `/work` is phase 3 below.
+
+### Content decisions
+
+Made by Rasheed on 2026-12-09:
+
+- **Flagships.** The current Salty role (`salty-ai.md`) becomes a flagship.
+  LayerOne moves to the timeline and keeps its "acquired" badge.
+- **Titles.** The résumé is right wherever the two differ: Staff Software
+  Engineer at CDK Global, Senior Front-End Engineer at XY Findables, Junior
+  Front-End Engineer at CoNarrative from December 2015. XYO acquired LayerOne,
+  which is why the résumé lists XY and not LayerOne.
+- **Public résumé.** It carries the personal Gmail address already on the
+  résumé and no phone number. The site's own pages keep
+  `admin@bustamam.tech`.
+- **GavelUp.** It is public at `https://gavelup.app`, so the portfolio lists
+  it as a project and links to it.
 
 ## Outside this repo
 
@@ -264,9 +280,6 @@ Each phase is its own pull request.
 
 ## Open questions
 
-1. LayerOne is a flagship case study on the site and absent from the résumé.
-   Keep it as a flagship, or move it to the timeline and promote the current
-   Salty role?
-2. Which titles are right where the site and the résumé differ?
-3. Which email goes on the public résumé, and is the phone number removed?
-4. Is GavelUp public, so the portfolio can link to it?
+1. The public résumé needs a copy without the phone number. Either Rasheed
+   exports one, or phase 3 adds a `/resume` page that prints to PDF from the
+   work entries.
