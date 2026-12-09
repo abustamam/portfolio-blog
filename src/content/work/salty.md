@@ -38,4 +38,8 @@ I joined Salty in September 2021 as a front-end engineer. CDK Global bought the 
 
 After the acquisition I was promoted to Staff Engineer and led three automation engineers. We built a platform that quotes insurance by filling out forms with Puppeteer, and takes payment through Stripe. Taking card payments meant it had to be PCI compliant.
 
+We treated telemetry as part of the product. Each step of an automated quote ran in its own trace span, so the team could see exactly where a run failed and fix it quickly.
+
+I worked with product and technical program managers to take friction out of the flows customers used. I mentored engineers and ran learning sessions on secure web automation.
+
 The team later re-formed as a new company. It was called Embedded Insurance then, and is now [Salty.ai](/work/salty-ai/), where I work full time.

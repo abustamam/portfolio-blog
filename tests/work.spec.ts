@@ -94,6 +94,22 @@ test.describe('flagship case studies', () => {
     expect(body).not.toMatch(/innovative|seamless|leverag/i);
   });
 
+  test('Edvo carries the WebAssembly latency figures', async ({ page }) => {
+    await page.goto('/work/edvo/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('WebAssembly');
+    expect(body).toContain('over 1,000 ms to under 100 ms');
+    expect(body).toContain('120 fps');
+    expect(body).toContain('Playwright');
+  });
+
+  test('CDK Global describes the trace spans and the learning sessions', async ({ page }) => {
+    await page.goto('/work/salty/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('its own trace span');
+    expect(body).toContain('learning sessions');
+  });
+
   test('Salty never claims an early or founding role', async ({ page }) => {
     await page.goto('/work/salty/');
     const body = await page.locator('main').innerText();
