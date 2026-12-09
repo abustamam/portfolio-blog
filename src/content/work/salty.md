@@ -1,7 +1,7 @@
 ---
 company: Salty
 projectName: CDK Global
-role: Front-End Engineer → Staff Engineer
+role: Staff Software Engineer
 type: employment
 startDate: 2021-09-01
 endDate: 2023-07-01

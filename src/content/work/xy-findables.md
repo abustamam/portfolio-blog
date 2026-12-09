@@ -1,6 +1,6 @@
 ---
 company: "XY | The Findables Company"
-role: Front-End Engineer
+role: Senior Front-End Engineer
 type: employment
 startDate: 2018-07-01
 endDate: 2019-05-01

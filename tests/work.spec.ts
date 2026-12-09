@@ -98,6 +98,22 @@ test.describe('flagship case studies', () => {
   });
 });
 
+test.describe('titles match the résumé', () => {
+  test('timeline rows carry the résumé titles', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator('[data-timeline-row="xy-findables"]')).toContainText('Senior Front-End Engineer');
+    await expect(page.locator('[data-timeline-row="conarrative"]')).toContainText('Junior Front-End Engineer');
+    await expect(page.locator('[data-timeline-row="conarrative"]')).toContainText('2015–18');
+  });
+
+  test('the CDK Global case study says Staff Software Engineer', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator('[data-flagship="salty"]')).toContainText('Staff Software Engineer');
+    await page.goto('/work/conarrative/');
+    await expect(page.locator('[data-work-meta]')).toContainText('Dec 2015');
+  });
+});
+
 test.describe('renamed and merged entries', () => {
   test('Salty.ai replaces Embedded Insurance', async ({ page }) => {
     await page.goto('/work/salty-ai/');
