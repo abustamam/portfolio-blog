@@ -138,6 +138,15 @@ test.describe('titles match the résumé', () => {
     await page.goto('/work/conarrative/');
     await expect(page.locator('[data-work-meta]')).toContainText('Dec 2015');
   });
+
+  test('FullStack Labs states the six engagements and the Procore team', async ({ page }) => {
+    await page.goto('/work/fullstack-labs/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('six client engagements');
+    expect(body).toContain('sole engineer on five');
+    expect(body).toContain('Procore');
+    expect(body).not.toMatch(/demonstrated expertise|diverse industries/i);
+  });
 });
 
 test.describe('renamed and merged entries', () => {

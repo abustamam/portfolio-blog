@@ -14,4 +14,8 @@ featured: false
 order: 4
 ---
 
-Led multiple client projects across diverse industries, managing a team of six engineers while contributing hands-on to development. Delivered high-quality solutions using React Native, Shopify, and Ruby on Rails for clients like Procore and SunDoc Filings. Demonstrated expertise in project management and scalable software development.
+I owned six client engagements at the same time, from discovery through architecture, build and delivery. I was the sole engineer on five of them.
+
+On the sixth, a staff augmentation engagement for Procore Technologies, I led a team of six engineers. I coordinated contributors in different places and kept the architecture consistent and the delivery on time.
+
+The work was in React Native, Shopify and Ruby on Rails, for clients that included Procore and SunDoc Filings.
