@@ -43,6 +43,9 @@ jobs:
       - name: Check nginx and the host list agree
         run: node scripts/check-hosts.mjs
 
+      - name: Check the résumé PDF has no phone number
+        run: node scripts/check-resume.mjs
+
       - name: Check brand metadata in dist
         run: node scripts/verify-brand-metadata.mjs
 
