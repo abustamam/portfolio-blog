@@ -99,7 +99,7 @@ test.describe('flagship case studies', () => {
     expect(body).not.toMatch(/innovative|seamless|leverag/i);
     // Tool names and build details stay out of the prose. The skills list may still name the stack.
     const prose = await page.locator('[data-section="problem"], [data-section="what-i-did"], [data-section="outcome"]').allInnerTexts();
-    expect(prose.join('\n')).not.toMatch(/Salty Studio|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
+    expect(prose.join('\n')).not.toMatch(/\bStudio\b|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
   });
 
   test('Edvo carries the WebAssembly latency figures', async ({ page }) => {
