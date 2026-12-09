@@ -48,12 +48,12 @@ const RULES = [
 
 <CohortPage
   title="Find errors in app logs with AI, safely"
-  kicker="cohort resource · log analysis kit"
+  kicker="Cohort resource · log analysis kit"
   lead="A sample kit you can hand to your IT team: fake logs, a scrub script that removes private details, and three prompts for Microsoft Copilot."
 >
   <p class="kit-download">
     <a class="cohort-cta" href={ZIP} download data-kit-download>Download the kit (.zip)</a>
-    <span class="kit-download__note font-mono">sample logs · scrub scripts · prompts · IT checklist</span>
+    <span class="kit-download__note font-sans">sample logs · scrub scripts · prompts · IT checklist</span>
   </p>
 
   <h2 id="the-idea">The idea</h2>
@@ -73,7 +73,7 @@ const RULES = [
   <div class="log-lines" aria-label="Sample log lines with private details highlighted">
     {excerpt.map((l) => <code set:html={l.raw} />)}
   </div>
-  <p class="kit-note font-mono">Everything is fake: example.com emails, documentation IP ranges, public test card numbers.</p>
+  <p class="kit-note font-sans">Everything is fake: example.com emails, documentation IP ranges, public test card numbers.</p>
 
   <h2 id="step-1-scrub">Step 1: scrub</h2>
   <p>
@@ -83,9 +83,9 @@ const RULES = [
   <ol class="log-compare">
     {excerpt.map((l) => (
       <li>
-        <span class="log-compare__label font-mono">before</span>
+        <span class="log-compare__label font-sans">before</span>
         <code set:html={l.raw} />
-        <span class="log-compare__label font-mono">after</span>
+        <span class="log-compare__label font-sans">after</span>
         <code set:html={l.scrubbed} />
       </li>
     ))}

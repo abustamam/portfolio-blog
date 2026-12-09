@@ -27,7 +27,7 @@
   --color-danger:     #b4432b;
   --color-kbd:        #edebe3;
 
-  /* Fonts — generates font-sans, font-mono, font-serif */
+  /* Fonts — generates font-sans, font-sans, font-serif */
   --font-sans:  'Geist Variable', -apple-system, system-ui, sans-serif;
   --font-mono:  'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
   --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
@@ -107,6 +107,33 @@
   margin-right: auto;
   padding-left: var(--spacing-gutter);
   padding-right: var(--spacing-gutter);
+}
+
+/* ── UI text roles ────────────────────────────────── */
+/* Mono is for code, the terminal and figures that must line up. Text a reader
+   clicks or scans uses one of these. */
+@layer components {
+  .ui-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-13);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--color-mute);
+  }
+  .ui-meta {
+    font-family: var(--font-sans);
+    font-size: var(--text-13);
+    line-height: 1.4;
+    color: var(--color-faint);
+  }
+  .ui-colhead {
+    font-family: var(--font-sans);
+    font-size: var(--text-12);
+    font-weight: 500;
+    letter-spacing: var(--tracking-loose);
+    text-transform: uppercase;
+    color: var(--color-faint);
+  }
 }
 
 /*
@@ -238,7 +265,7 @@ html.nav-open body {
   }
   .post-row__compact-meta {
     display: block !important;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     color: var(--color-mute);
     order: 2;
@@ -322,11 +349,10 @@ html.nav-open body {
 }
 
 .post-toc-details__summary {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-weight: 500;
   font-size: 13px;
   color: var(--color-faint);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   cursor: pointer;
   list-style: none;
   margin: 0 0 0.75rem;

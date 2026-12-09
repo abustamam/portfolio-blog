@@ -30,7 +30,7 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 >
   <main class="ai-shell reserved" id="reserved" data-endpoint={TRACKS_ENDPOINT} data-confirmed={TRACKS.find((t) => t.confirmed)?.id} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
     <header class="mb-8">
-      <div class="ai-kicker" data-rise style="--i:0">hands-on AI cohort · deposit received</div>
+      <div class="ai-kicker" data-rise style="--i:0">Hands-on AI cohort · deposit received</div>
       <h1 class="ai-title ai-title--page" data-rise style="--i:1">
         <span data-only="generic">Your seat is reserved</span>
         {TRACKS.map((t) => <span data-only={t.id} hidden>Your seat in {t.name} is reserved</span>)}
@@ -180,7 +180,7 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 <style>
   [data-only][hidden], .reserved-count[hidden] { display: none !important; }
   .reserved-section { margin-top: 2.5rem; }
-  .reserved-count { font-family: var(--font-mono); font-size: var(--text-13); color: var(--color-accent); margin: 1rem 0 0; }
+  .reserved-count { font-family: var(--font-sans); font-size: var(--text-13); color: var(--color-accent); margin: 1rem 0 0; }
   .reserved-steps { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: 1rem; counter-reset: step; }
   .reserved-steps li {
     counter-increment: step; display: grid; gap: .25rem; padding: 1rem 0 0 2.5rem; position: relative;
@@ -190,7 +190,7 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     content: counter(step); position: absolute; left: 0; top: .875rem; font-style: italic; font-size: 1.375rem; color: var(--color-accent);
   }
   .reserved-steps strong { color: var(--color-ink); font-weight: 500; font-size: 1.125rem; }
-  .reserved-note { font-family: var(--font-mono); font-size: var(--text-13); color: var(--color-faint); margin: 1rem 0 0; }
+  .reserved-note { font-family: var(--font-sans); font-size: var(--text-13); color: var(--color-faint); margin: 1rem 0 0; }
   .reserved-guides { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .75rem; }
   .reserved-guides[hidden] { display: none; }
   .reserved-guides li { display: grid; gap: .125rem; font-family: var(--font-serif); }

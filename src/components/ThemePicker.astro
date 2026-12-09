@@ -8,7 +8,7 @@
     type="button"
     aria-haspopup="true"
     aria-expanded="false"
-    class="bg-transparent border border-line text-ink cursor-pointer font-mono text-12 py-0.75 px-2 rounded-sm tracking-wider uppercase"
+    class="bg-transparent border border-line text-ink cursor-pointer ui-label py-0.75 px-2 rounded-sm"
   >
     <span id="theme-picker-label">☾ dark</span>
   </button>
@@ -20,37 +20,37 @@
     class="absolute right-0 top-full mt-1 z-50 bg-surface border border-line rounded shadow-lg min-w-[160px] py-1 text-left"
   >
     <!-- Group 1: Brightness -->
-    <div class="px-2.5 pt-1.5 pb-1 font-mono text-12 text-faint tracking-caps uppercase">brightness</div>
+    <div class="px-2.5 pt-1.5 pb-1 ui-label">Brightness</div>
     <button type="button" role="menuitemradio" data-brightness="light"
-      class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
+      class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span> ☀ light
     </button>
     <button type="button" role="menuitemradio" data-brightness="dark"
-      class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
+      class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span> ☾ dark
     </button>
 
     <div class="my-1 border-t border-line"></div>
 
     <!-- Group 2: Color -->
-    <div class="px-2.5 pt-1.5 pb-1 font-mono text-12 text-faint tracking-caps uppercase">color</div>
+    <div class="px-2.5 pt-1.5 pb-1 ui-label">Color</div>
     <button type="button" role="menuitemradio" data-color="inherit"
-      class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
+      class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span>
       <span class="w-2 h-2 rounded-full bg-accent shrink-0"></span> default
     </button>
     <button type="button" role="menuitemradio" data-color="green"
-      class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
+      class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span>
       <span class="w-2 h-2 rounded-full shrink-0" style="background:#1f6f43"></span> green
     </button>
     <button type="button" role="menuitemradio" data-color="amber"
-      class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
+      class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span>
       <span class="w-2 h-2 rounded-full shrink-0" style="background:#9a5f00"></span> amber
     </button>
     <button type="button" role="menuitemradio" data-color="ice"
-      class="theme-picker-opt w-full text-left px-3 py-1.5 font-mono text-xs text-ink hover:bg-accent-bg flex items-center gap-2">
+      class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
       <span class="theme-picker-check opacity-0">✓</span>
       <span class="w-2 h-2 rounded-full shrink-0" style="background:#0369a1"></span> ice
     </button>

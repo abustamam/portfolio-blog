@@ -107,7 +107,7 @@ const tabs = ['The task', 'The prompt', 'The check'];
   .wx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--color-line); }
   .wx-tabs button {
     position: relative; display: flex; align-items: center; gap: .5rem; padding: .75rem .25rem; background: none; border: 0;
-    font-family: var(--font-mono); font-size: var(--text-13); color: var(--color-faint); cursor: pointer; text-align: left;
+    font-family: var(--font-sans); font-size: var(--text-13); color: var(--color-faint); cursor: pointer; text-align: left;
     transition: color .2s ease;
   }
   .wx-tabs button:hover { color: var(--color-ink); }
@@ -141,7 +141,7 @@ const tabs = ['The task', 'The prompt', 'The check'];
   .wx-note { font-size: 1rem; line-height: 1.5; color: var(--color-mute); margin: 0; }
   .wx-prompt { margin: 0; display: grid; gap: .625rem; }
   .wx-prompt > div { display: grid; grid-template-columns: 5.25rem 1fr; gap: .75rem; align-items: baseline; }
-  .wx-prompt dt { font-family: var(--font-mono); font-size: var(--text-12); letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent); }
+  .wx-prompt dt { font-family: var(--font-sans); font-size: var(--text-12); color: var(--color-accent); }
   .wx-prompt dd { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
   .wx-draft {
     margin: 0 0 1.125rem; padding: .875rem 1rem; border-left: 2px solid var(--color-accent); background: var(--color-code);

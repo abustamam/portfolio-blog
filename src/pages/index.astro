@@ -86,7 +86,7 @@ const offers = [
           />
           <div>
             <div class="font-serif text-xl font-medium text-ink tracking-tight">Rasheed Bustamam</div>
-            <div class="mt-1 font-mono text-13 text-mute">California, remote</div>
+            <div class="mt-1 ui-meta text-mute">California, remote</div>
           </div>
         </div>
         <h1 id="hero-heading" class="display-hero font-serif font-medium m-0 text-ink tracking-tight max-w-2xl [text-wrap:balance]">
@@ -101,13 +101,13 @@ const offers = [
         <div class="flex flex-wrap gap-3.5 mt-8">
           <a
             href="mailto:admin@bustamam.tech"
-            class="bg-ink text-bg border border-ink transition-colors duration-150 hover:bg-accent hover:border-accent py-2.25 px-4 rounded-sm font-mono text-xs tracking-snug no-underline"
+            class="bg-ink text-bg border border-ink transition-colors duration-150 hover:bg-accent hover:border-accent py-2.25 px-4 rounded-sm font-sans text-13 no-underline"
           >
             Start a conversation
           </a>
           <a
             href="/work"
-            class="bg-transparent text-ink border border-line transition-colors duration-150 hover:border-ink py-2.25 px-4 rounded-sm font-mono text-xs tracking-snug no-underline"
+            class="bg-transparent text-ink border border-line transition-colors duration-150 hover:border-ink py-2.25 px-4 rounded-sm font-sans text-13 no-underline"
           >
             See my work
           </a>
@@ -120,8 +120,8 @@ const offers = [
           outputClass="h-[22rem]"
           label="Terminal: a short introduction you can also type into"
         />
-        <p class="mt-2.5 font-mono text-12 text-faint tracking-snug m-0">
-          simulated shell · tap it and type <span class="text-mute">help</span>
+        <p class="mt-2.5 ui-meta m-0">
+          Simulated shell · tap it and type <code class="font-mono text-mute">help</code>
         </p>
       </div>
     </div>
@@ -132,13 +132,13 @@ const offers = [
     <ul class="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
       {proof.map((item) => (
         <li class="min-w-0">
-          <div class="font-mono text-12 text-accent-ink tracking-caps uppercase mb-2">{item.label}</div>
+          <div class="ui-label text-accent-ink mb-2">{item.label}</div>
           <p class="font-serif text-base text-ink leading-snug m-0">
             {item.href
               ? <a href={item.href} class="text-ink underline decoration-line underline-offset-3 hover:decoration-accent">{item.body}</a>
               : item.body}
           </p>
-          {item.note && <p class="font-mono text-12 text-faint mt-1.5 m-0">{item.note}</p>}
+          {item.note && <p class="ui-meta mt-1.5 m-0">{item.note}</p>}
         </li>
       ))}
     </ul>
@@ -146,7 +146,7 @@ const offers = [
 
   <!-- Offers -->
   <section class="px-gutter py-12 border-b border-line" aria-labelledby="offers-heading">
-    <h2 id="offers-heading" class="font-mono text-12 text-faint tracking-caps uppercase font-normal m-0 mb-8">What you can hire me for</h2>
+    <h2 id="offers-heading" class="ui-label m-0 mb-8">What you can hire me for</h2>
     <ol class="list-none m-0 p-0 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-9">
       {offers.map((offer) => (
         <li class="min-w-0 border-t border-line-soft pt-4">
@@ -155,7 +155,7 @@ const offers = [
             {offer.body}
           </p>
           {offer.href && (
-            <a href={offer.href} class="inline-block mt-2.5 font-mono text-13 text-mute no-underline hover:text-ink">{offer.linkText}</a>
+            <a href={offer.href} class="inline-block mt-2.5 ui-meta text-mute no-underline hover:text-ink">{offer.linkText}</a>
           )}
         </li>
       ))}
@@ -164,13 +164,13 @@ const offers = [
     {TRAINING.open ? (
       <p class="mt-10 pt-5 border-t border-line-soft font-serif text-base text-mute m-0">
         Not hiring an engineer? I also teach small, hands-on AI cohorts: two tracks with no code, and one for people who want to build.
-        <a href="/ai-training/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">see the training →</a>
-        <a href="/ai-guides/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">or read the free guides →</a>
+        <a href="/ai-training/" class="font-sans text-13 text-accent no-underline hover:underline whitespace-nowrap">see the training →</a>
+        <a href="/ai-guides/" class="font-sans text-13 text-accent no-underline hover:underline whitespace-nowrap">or read the free guides →</a>
       </p>
     ) : (
       <p class="mt-10 pt-5 border-t border-line-soft font-serif text-base text-mute m-0">
         Not hiring an engineer? I also write free, plain-English guides to getting real work out of AI tools.
-        <a href="/ai-guides/" class="font-mono text-13 text-accent no-underline hover:underline whitespace-nowrap">read the free guides →</a>
+        <a href="/ai-guides/" class="font-sans text-13 text-accent no-underline hover:underline whitespace-nowrap">read the free guides →</a>
       </p>
     )}
   </section>
@@ -179,8 +179,8 @@ const offers = [
   {featuredWork.length > 0 && (
     <section class="px-gutter py-12 border-b border-line">
       <div class="flex items-center justify-between mb-6">
-        <h2 class="font-mono text-12 text-faint tracking-caps uppercase font-normal m-0">Selected work</h2>
-        <a href="/work" class="font-mono text-13 text-mute no-underline">view all work →</a>
+        <h2 class="ui-label m-0">Selected work</h2>
+        <a href="/work" class="ui-meta text-mute no-underline">view all work →</a>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:[grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
         {featuredWork.map((entry, i) => (
