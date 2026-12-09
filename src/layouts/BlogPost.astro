@@ -127,7 +127,7 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
 
       <!-- Right sidebar: margin notes -->
       <aside class="post-aside-right" style="font-family:var(--font-sans); font-size:13px; color:var(--color-mute);">
-        <div style="padding:14px; background:var(--color-surface); border:1px solid var(--color-line); border-radius:3px; margin-bottom:14px;">
+        <div style="margin-bottom:20px;">
           <div style="font-size:12px; color:var(--color-faint); margin-bottom:10px;">About this post</div>
           {kind && <div style="margin-bottom:4px; color:var(--color-ink);">{kind}</div>}
           {updatedDate && (
@@ -137,7 +137,7 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
           )}
         </div>
         {series && (
-          <div style="padding:14px; background:var(--color-surface); border:1px solid var(--color-line); border-radius:3px;">
+          <div>
             <div style="font-size:12px; color:var(--color-faint); margin-bottom:10px;">Series</div>
             <a href={`/series/${series.id}/`} style="color:var(--color-accent-ink); text-decoration:none; line-height:1.55;">{series.title}</a>
           </div>

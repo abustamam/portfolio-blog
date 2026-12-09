@@ -182,3 +182,107 @@ test('interface text renders in the sans face', async ({ page }) => {
     expect(await family(sel), sel).toMatch(/^"?Geist/);
   }
 });
+
+// PR 4: containers and motion.
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+
+test.describe('no unmotivated motion or boxes', () => {
+  test('no built page fades or slides in on load or on scroll', () => {
+    const htmlFiles = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) return htmlFiles(p);
+        return e.name.endsWith('.html') ? [p] : [];
+      });
+    const files = htmlFiles(DIST);
+    expect(files.length, 'built pages found in dist/').toBeGreaterThan(20);
+    const offenders: string[] = [];
+    for (const f of files) {
+      const html = readFileSync(f, 'utf8');
+      // data-rise is the load fade; data-reveal is the scroll reveal. SpotTheMistake's
+      // answer reveal (class stm-reveal) is a state change the reader asks for.
+      if (/\sdata-rise(=|\s|>)/.test(html)) offenders.push(`${f.slice(DIST.length)}: data-rise`);
+      for (const tag of html.match(/<[^>]*\sdata-reveal[^>]*>/g) ?? []) {
+        if (!/stm-reveal/.test(tag)) offenders.push(`${f.slice(DIST.length)}: ${tag.slice(0, 80)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+    const css = readdirSync(join(DIST, '_astro'))
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => readFileSync(join(DIST, '_astro', f), 'utf8'))
+      .join('\n');
+    expect(css).not.toContain('reveal-up');
+    expect(css).not.toContain('shimmer');
+  });
+
+  test('hovering a list item changes color, not position', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const [path, sel] of [
+      ['/', 'a[data-work-card]'],
+      ['/ai-guides/', '.hub-card'],
+    ] as const) {
+      await page.goto(path);
+      const el = page.locator(sel).first();
+      await el.scrollIntoViewIfNeeded();
+      await el.hover();
+      await page.waitForTimeout(400);
+      const style = await el.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return { transform: s.transform, translate: s.translate, shadow: s.boxShadow };
+      });
+      expect(style, `${sel} on ${path}`).toEqual({ transform: 'none', translate: 'none', shadow: 'none' });
+    }
+  });
+
+  test('selected work is a list, not a grid of boxes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const rows = page.locator('a[data-work-card]');
+    expect(await rows.count()).toBeGreaterThan(1);
+    const boxes = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y) })));
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y);
+    await expect(rows.first()).toHaveCSS('border-top-width', '0px');
+    await expect(rows.first()).toHaveCSS('border-left-width', '0px');
+  });
+
+  test('recent engagements and projects are rows, not boxes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/work/');
+    for (const sel of ['a[data-recent-card]', 'a[data-project-card]']) {
+      const rows = page.locator(sel);
+      expect(await rows.count(), sel).toBeGreaterThan(0);
+      const xs = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
+      expect(new Set(xs).size, sel).toBe(1);
+      await expect(rows.first(), sel).toHaveCSS('border-top-width', '0px');
+    }
+  });
+
+  test('the contact page is ruled sections, not boxes', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/contact/');
+    const blocks = page.locator('#terminal-inert-siblings section');
+    expect(await blocks.count()).toBeGreaterThanOrEqual(3);
+    const ys: number[] = [];
+    for (const b of await blocks.all()) {
+      await expect(b).toHaveCSS('border-left-width', '0px');
+      await expect(b).toHaveCSS('border-right-width', '0px');
+      await expect(b).toHaveCSS('border-top-width', '1px');
+      await expect(b).toHaveCSS('border-top-left-radius', '0px');
+      await expect(b).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      ys.push(Math.round((await b.boundingBox())!.y));
+    }
+    for (let i = 1; i < ys.length; i++) expect(ys[i]).toBeGreaterThan(ys[i - 1]);
+  });
+
+  test('a case study uses the same badge words as the work list', async ({ page }) => {
+    await page.goto('/work/salty/');
+    expect(await page.locator('body').innerText()).not.toContain('0→1');
+    await expect(page.locator('dd span', { hasText: /^acquired$/ })).toHaveCount(1);
+  });
+
+  test('the training hero has a flat background', async ({ page }) => {
+    await page.goto('/ai-training/');
+    await expect(page.locator('.training-hero')).toHaveCSS('background-image', 'none');
+  });
+});

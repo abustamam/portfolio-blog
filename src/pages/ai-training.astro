@@ -43,40 +43,40 @@ const description = open
     <section class="training-hero">
       <div class={open ? 'ai-wide training-hero__grid' : 'ai-wide training-hero__grid training-hero__grid--solo'}>
         <div>
-          <p class="ai-kicker" data-rise style="--i:0">
+          <p class="ai-kicker">
             {open ? `Hands-on AI training · online · ${TRAINING.maxSeats} people at most` : 'Hands-on AI training · sign-ups closed for now'}
           </p>
           {open ? (
             <>
-              <h1 class="ai-title" data-rise style="--i:1">Get AI doing <em>real work</em> for you</h1>
-              <p class="ai-lead" data-rise style="--i:2">
+              <h1 class="ai-title">Get AI doing <em>real work</em> for you</h1>
+              <p class="ai-lead">
                 Small, live cohorts where you bring a task from your own week and leave with AI doing it, checked and
                 repeatable. Taught by a software engineer who uses AI every day.
               </p>
             </>
           ) : (
             <>
-              <h1 class="ai-title" data-rise style="--i:1">The training is <em>closed</em> for now</h1>
-              <p class="ai-lead" data-rise style="--i:2">
+              <h1 class="ai-title">The training is <em>closed</em> for now</h1>
+              <p class="ai-lead">
                 I'm reworking it, so there's nothing to sign up for. Leave your email below and I'll send one message
                 when it reopens. In the meantime, the free guides cover a lot of the same ground.
               </p>
             </>
           )}
           {open ? (
-            <p class="training-actions" data-rise style="--i:3">
+            <p class="training-actions">
               <a class="cohort-cta" href="#tracks">See the tracks</a>
               <a class="ai-link" href="/ai-quiz/">Not sure? Find your track in 4 minutes →</a>
               <a class="ai-link" href="/ai-guides/">Free guides →</a>
             </p>
           ) : (
-            <p class="training-actions" data-rise style="--i:3">
+            <p class="training-actions">
               <a class="cohort-cta" href="/ai-guides/">Read the free guides</a>
               <a class="ai-link" href="/ai-quiz/">See which track fits you (4 minutes) →</a>
             </p>
           )}
           {open && (
-            <ul class="training-assure" data-rise style="--i:4">
+            <ul class="training-assure">
               <li>From ${fromPrice} a track</li>
               <li>{TRAINING.deposit} deposit, fully refundable</li>
               <li>4 live sessions on Google Meet</li>
@@ -85,7 +85,7 @@ const description = open
           )}
         </div>
         {open && (
-          <div class="training-hero__piece" data-rise style="--i:3">
+          <div class="training-hero__piece">
             <WorkedExample />
           </div>
         )}
@@ -119,7 +119,7 @@ const description = open
 
     <!-- Included -->
     {open && (
-    <section class="ai-wide training-section" aria-labelledby="included" data-reveal>
+    <section class="ai-wide training-section" aria-labelledby="included">
       <h2 class="ai-h2" id="included">Every track includes</h2>
       <ul class="training-included">
         {INCLUDED.map((item) => (
@@ -142,7 +142,7 @@ const description = open
       </p>
       <div class="training-tracks" id="training-tracks" data-endpoint={TRACKS_ENDPOINT} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
         {TRACKS.map((t) => (
-          <section class="training-track ai-card" id={t.id} data-reveal>
+          <section class="training-track ai-card" id={t.id}>
             <header class="track-head">
               <div class="track-kicker"><span class="track-price">{t.price}</span><span class="track-meta"> · 4 sessions</span></div>
               <h3 class="track-name">{t.name}</h3>
@@ -193,7 +193,7 @@ const description = open
     )}
 
     {!open && (
-      <section class="ai-wide training-section training-notify" aria-label="Hear when the training reopens" data-reveal>
+      <section class="ai-wide training-section training-notify" aria-label="Hear when the training reopens">
         <div class="ai-card training-notify__card">
           <NotifyForm source="training" />
         </div>
@@ -202,7 +202,7 @@ const description = open
 
     <!-- How it launches -->
     {open && (
-    <section class="ai-wide training-section" aria-labelledby="how" data-reveal>
+    <section class="ai-wide training-section" aria-labelledby="how">
       <h2 class="ai-h2" id="how">How a track launches</h2>
       <ol class="training-steps">
         <li>
@@ -257,7 +257,7 @@ const description = open
 
     <!-- FAQ: dropped while closed, since its answers promise a class. -->
     {open && (
-    <section class="ai-wide training-section training-faq-wrap" aria-labelledby="faq" data-reveal>
+    <section class="ai-wide training-section training-faq-wrap" aria-labelledby="faq">
       <div>
         <p class="ai-kicker">Before you decide</p>
         <h2 class="ai-h2" id="faq">Questions</h2>
@@ -314,7 +314,7 @@ const description = open
 
     <!-- Close -->
     {open && (
-    <section class="training-close" data-reveal>
+    <section class="training-close">
       <div class="ai-wide">
         <Rosette draw="scroll" size={56} />
         <h2 class="ai-h2">Bring one task. Leave with it handled.</h2>
@@ -375,9 +375,7 @@ const description = open
   .training :global([id]) { scroll-margin-top: 1.5rem; }
   .training-hero {
     border-bottom: 1px solid var(--color-line);
-    background:
-      radial-gradient(60rem 28rem at 85% -10%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
-      var(--color-bg);
+    background: var(--color-bg);
   }
   .training-hero__grid {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; align-items: center;
@@ -430,10 +428,9 @@ const description = open
   }
   .training-track {
     display: flex; flex-direction: column; padding: clamp(1.25rem, 2.4vw, 1.75rem); font-family: var(--font-serif); color: var(--color-ink);
-    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    transition: border-color .25s ease;
   }
   .training-track:hover, .training-track:target { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
-  .training-track:hover { transform: translateY(-3px); }
   /* Subgrid: the eight parts of each card share rows, so the three cards line up part for part. */
   @media (min-width: 1080px) {
     @supports (grid-template-rows: subgrid) {

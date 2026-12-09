@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Motion pass (#33): view transitions between pages, scroll-driven reveals on
-// case studies, and the guarantees around them (reduced motion, no JS, page
-// scripts working on the page a transition lands on).
+// Motion pass (#33): view transitions between pages and the guarantees around
+// them (reduced motion, no JS, page scripts working on the page a transition
+// lands on). The scroll reveals on case studies were removed in the de-slop
+// pass; the tests below pin that case-study content is visible on load.
 //
 // Page transitions are the browser's native cross-document view transitions
 // (`@view-transition` in global.css): every navigation is a real page load, so
@@ -144,14 +145,15 @@ test.describe('view transitions', () => {
   });
 });
 
-test.describe('case-study reveals with motion allowed', () => {
-  test('below-the-fold sections start hidden and reveal on scroll', async ({ page }) => {
+test.describe('with motion allowed', () => {
+  test('case-study sections are visible on load, before any scroll', async ({ page }) => {
     await page.goto(CASE_STUDY);
-    const sources = page.locator('[data-section="sources"]');
-    await expect(sources).toHaveCSS('opacity', '0');
-    await sources.scrollIntoViewIfNeeded();
-    await page.mouse.wheel(0, 400);
-    await expect(sources).toHaveCSS('opacity', '1');
+    const sections = page.locator('[data-section]');
+    expect(await sections.count()).toBeGreaterThan(0);
+    for (const el of await sections.all()) {
+      await expect(el).toHaveCSS('opacity', '1');
+      expect(await el.evaluate((e) => e.getAnimations().length)).toBe(0);
+    }
   });
 });
 
@@ -161,9 +163,9 @@ test.describe('reduced motion', () => {
   test('case-study content is visible without scrolling and nothing animates', async ({ page }) => {
     await page.goto(CASE_STUDY);
     await expect(page.locator('[data-section="outcome"]')).toContainText('$150M');
-    const reveals = page.locator('[data-reveal]');
-    expect(await reveals.count()).toBeGreaterThan(0);
-    for (const el of await reveals.all()) {
+    const sections = page.locator('[data-section]');
+    expect(await sections.count()).toBeGreaterThan(0);
+    for (const el of await sections.all()) {
       await expect(el).toHaveCSS('opacity', '1');
       expect(await el.evaluate((e) => e.getAnimations().length)).toBe(0);
     }
@@ -186,11 +188,9 @@ test.describe('without JavaScript', () => {
 
   test('case-study sections are reachable and visible', async ({ page }) => {
     await page.goto(CASE_STUDY);
-    const reveals = page.locator('[data-reveal]');
-    expect(await reveals.count()).toBeGreaterThan(0);
-    for (const el of await reveals.all()) {
-      await el.scrollIntoViewIfNeeded();
-      await page.mouse.wheel(0, 300);
+    const sections = page.locator('[data-section]');
+    expect(await sections.count()).toBeGreaterThan(0);
+    for (const el of await sections.all()) {
       await expect(el).toHaveCSS('opacity', '1');
     }
   });

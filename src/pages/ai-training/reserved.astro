@@ -30,12 +30,12 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 >
   <main class="ai-shell reserved" id="reserved" data-endpoint={TRACKS_ENDPOINT} data-confirmed={TRACKS.find((t) => t.confirmed)?.id} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
     <header class="mb-8">
-      <div class="ai-kicker" data-rise style="--i:0">Hands-on AI cohort · deposit received</div>
-      <h1 class="ai-title ai-title--page" data-rise style="--i:1">
+      <div class="ai-kicker">Hands-on AI cohort · deposit received</div>
+      <h1 class="ai-title ai-title--page">
         <span data-only="generic">Your seat is reserved</span>
         {TRACKS.map((t) => <span data-only={t.id} hidden>Your seat in {t.name} is reserved</span>)}
       </h1>
-      <p class="ai-lead" data-rise style="--i:2">
+      <p class="ai-lead">
         Salaam, and thank you. Your {TRAINING.deposit} deposit is in.
         <span data-only="generic">That holds a place in one of the three tracks: {trackList}.</span>
         {TRACKS.map((t) => <span data-only={t.id} hidden>That holds a place in {t.name}.</span>)}
