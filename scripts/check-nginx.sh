@@ -13,16 +13,17 @@ NAME="blog-nginx-check-$$"
 PORT=${NGINX_CHECK_PORT:-18643}
 URL="http://127.0.0.1:$PORT"
 
-cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$DIST"; }
-trap cleanup EXIT
-
 # A tiny dist for the Cache-Control checks, at paths the 404 checks below never use.
 DIST=$(mktemp -d)
+cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$DIST"; }
+trap cleanup EXIT
 mkdir -p "$DIST/about" "$DIST/ai-demo" "$DIST/automation" "$DIST/_astro"
 echo '<html></html>' > "$DIST/about/index.html"
 echo '<html></html>' > "$DIST/ai-demo/index.html"
 echo '<html></html>' > "$DIST/automation/index.html"
 echo 'a{}' > "$DIST/_astro/a.css"
+echo '<html>404</html>' > "$DIST/404.html"
+echo '{}' > "$DIST/build-info.json"
 chmod -R a+rX "$DIST"
 
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:80" \
@@ -116,6 +117,11 @@ cache /about/                no-cache
 cache /_astro/a.css          'max-age=31536000, public, immutable'
 cache /                      no-cache         $D
 cache /automation/           no-cache         $A
+cache /build-info.json       no-cache         $A
+# A 404 page is HTML too: nginx adds headers to 2xx/3xx only unless "always".
+cache /nope/                 no-cache
+cache /nope/                 no-cache         $D
+cache /ai-guides/nope/       no-cache         $A
 
 if [ "$fail" -ne 0 ]; then
   echo "nginx checks FAILED"
