@@ -45,7 +45,10 @@ const work = defineCollection({
 			company:     z.string(),
 			projectName: z.string().optional(),
 			role:        z.string(),
-			type:        z.enum(['consulting', 'employment']),
+			type:        z.enum(['consulting', 'employment', 'project']),
+
+			// Projects only: the live thing, linked from the metadata box.
+			url: z.string().url().optional(),
 
 			// Dates — store ISO strings, coerce to Date for sorting
 			startDate: z.coerce.date(),
