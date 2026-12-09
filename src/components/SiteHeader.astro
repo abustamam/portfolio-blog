@@ -43,7 +43,7 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
     </div>
 
     <div class="flex items-center gap-2 lg:gap-7 min-w-0">
-      <nav class="hidden lg:flex items-center gap-7 font-mono text-xs" aria-label="Primary">
+      <nav class="hidden lg:flex items-center gap-7 font-sans text-13" aria-label="Primary">
         {NAV.map((item) => {
           const current = isCurrent(item.match);
           return <a href={item.href} class:list={[current ? 'text-ink' : 'text-mute', 'no-underline']} aria-current={ariaCurrent(item)}>{item.label}</a>;
@@ -105,25 +105,25 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
 >
   <p id="site-nav-title" class="sr-only">Site navigation</p>
   <div class="flex items-center justify-between gap-4 mb-2">
-    <span class="font-mono text-xs text-faint tracking-loose uppercase">menu</span>
-    <button type="button" class="site-nav-panel__close font-mono text-xs py-2 px-3 border border-line rounded-sm bg-surface text-ink cursor-pointer" aria-label="Close menu">
+    <span class="font-sans text-13 text-faint">Menu</span>
+    <button type="button" class="site-nav-panel__close font-sans text-13 py-2 px-3 border border-line rounded-sm bg-surface text-ink cursor-pointer" aria-label="Close menu">
       close
     </button>
   </div>
-  <nav class="flex flex-col gap-1 font-mono text-sm" aria-label="Mobile primary">
+  <nav class="flex flex-col gap-1 font-sans text-sm" aria-label="Mobile primary">
     {NAV.map((item) => (
       <a href={item.href} class:list={['text-ink no-underline py-3 border-b border-line-soft', isCurrent(item.match) && 'font-semibold']} aria-current={ariaCurrent(item)}>{item.label}</a>
     ))}
   </nav>
   <div class="mt-5">
-    <label for="nav-search-input" class="font-mono text-12 text-faint tracking-caps uppercase block mb-2">search posts</label>
+    <label for="nav-search-input" class="ui-label block mb-2">Search posts</label>
     <input
       id="nav-search-input"
       type="search"
       enterkeyhint="search"
       placeholder="grep titles, tags…"
       autocomplete="off"
-      class="w-full box-border py-2.5 px-3 border border-line rounded-sm bg-surface font-mono text-13 text-ink"
+      class="w-full box-border py-2.5 px-3 border border-line rounded-sm bg-surface font-sans text-13 text-ink"
     />
   </div>
 </div>

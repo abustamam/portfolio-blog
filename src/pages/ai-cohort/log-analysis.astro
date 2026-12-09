@@ -48,12 +48,12 @@ const RULES = [
 
 <CohortPage
   title="Find errors in app logs with AI, safely"
-  kicker="cohort resource · log analysis kit"
+  kicker="Cohort resource · log analysis kit"
   lead="A sample kit you can hand to your IT team: fake logs, a scrub script that removes private details, and three prompts for Microsoft Copilot."
 >
   <p class="kit-download">
     <a class="cohort-cta" href={ZIP} download data-kit-download>Download the kit (.zip)</a>
-    <span class="kit-download__note font-mono">sample logs · scrub scripts · prompts · IT checklist</span>
+    <span class="kit-download__note font-sans">sample logs · scrub scripts · prompts · IT checklist</span>
   </p>
 
   <h2 id="the-idea">The idea</h2>
@@ -73,7 +73,7 @@ const RULES = [
   <div class="log-lines" aria-label="Sample log lines with private details highlighted">
     {excerpt.map((l) => <code set:html={l.raw} />)}
   </div>
-  <p class="kit-note font-mono">Everything is fake: example.com emails, documentation IP ranges, public test card numbers.</p>
+  <p class="kit-note font-sans">Everything is fake: example.com emails, documentation IP ranges, public test card numbers.</p>
 
   <h2 id="step-1-scrub">Step 1: scrub</h2>
   <p>
@@ -83,9 +83,9 @@ const RULES = [
   <ol class="log-compare">
     {excerpt.map((l) => (
       <li>
-        <span class="log-compare__label font-mono">before</span>
+        <span class="log-compare__label font-sans">Before</span>
         <code set:html={l.raw} />
-        <span class="log-compare__label font-mono">after</span>
+        <span class="log-compare__label font-sans">After</span>
         <code set:html={l.scrubbed} />
       </li>
     ))}
@@ -158,7 +158,7 @@ const RULES = [
 
 <style is:global>
   .kit-download { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 8px; }
-  .kit-download__note, .kit-note { font-size: 12px; letter-spacing: .04em; color: var(--color-faint); }
+  .kit-download__note, .kit-note { font-size: 12px; color: var(--color-faint); }
   .kit-note { margin-top: -8px; }
 
   .log-lines {
@@ -174,7 +174,7 @@ const RULES = [
     margin: 0; padding: 14px 16px; display: grid; gap: 4px;
     background: var(--color-code); border: 1px solid var(--color-line); border-radius: 6px;
   }
-  .log-compare__label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-faint); }
+  .log-compare__label { font-size: 12px; color: var(--color-faint); }
   .log-compare__label:not(:first-child) { margin-top: 8px; }
 
   mark.log-pii {

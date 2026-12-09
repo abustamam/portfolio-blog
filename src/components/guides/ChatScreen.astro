@@ -150,11 +150,11 @@ const PAST_CHATS = ['Weeknight dinners', 'Birthday party list', 'Letter to the l
   .cs-caret { width: .5rem; height: .5rem; border-right: 2px solid var(--color-mute); border-bottom: 2px solid var(--color-mute); transform: rotate(45deg) translate(-2px, -2px); }
   .cs-menu-icon { display: none; width: 1.1rem; height: .8rem; border-top: 2px solid var(--color-mute); border-bottom: 2px solid var(--color-mute); position: relative; flex: none; }
   .cs-menu-icon::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid var(--color-mute); transform: translateY(-1px); }
-  .cs-menu-title { display: none; margin: 0; align-items: center; gap: .6rem; font-family: var(--font-mono); font-size: 12px; letter-spacing: var(--tracking-loose); text-transform: uppercase; color: var(--color-faint); }
+  .cs-menu-title { display: none; margin: 0; align-items: center; gap: .6rem; font-family: var(--font-sans); font-size: 12px; color: var(--color-faint); }
 
   .cs-newchat { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
   .cs-plus { font-family: var(--font-mono); color: var(--color-mute); }
-  .cs-small { margin: 0 0 .4rem; font-family: var(--font-mono); font-size: 12px; letter-spacing: var(--tracking-loose); text-transform: uppercase; color: var(--color-faint); }
+  .cs-small { margin: 0 0 .4rem; font-family: var(--font-sans); font-size: 12px; color: var(--color-faint); }
   .cs-past ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
   .cs-past li { padding: .3rem .4rem; border-radius: 5px; color: var(--color-mute); overflow-wrap: anywhere; }
   .cs-past li[data-current] { background: var(--color-code); color: var(--color-ink); }
@@ -177,7 +177,7 @@ const PAST_CHATS = ['Weeknight dinners', 'Birthday party list', 'Letter to the l
     position: absolute; top: -.7rem; right: -.45rem; z-index: 1;
     width: 1.75rem; height: 1.75rem; padding: 0; border-radius: 50%;
     border: 2px solid var(--color-bg); background: var(--color-ink); color: var(--color-bg);
-    font-family: var(--font-mono); font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer;
+    font-family: var(--font-sans); font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .cs-badge::after { content: ''; position: absolute; inset: -.5rem; }
@@ -197,7 +197,7 @@ const PAST_CHATS = ['Weeknight dinners', 'Birthday party list', 'Letter to the l
   }
   .cs-legend li::before {
     content: counter(cs); position: absolute; left: .6rem; top: .55rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
-    background: var(--color-ink); color: var(--color-bg); font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+    background: var(--color-ink); color: var(--color-bg); font-family: var(--font-sans); font-size: 12px; font-weight: 600;
     display: inline-flex; align-items: center; justify-content: center;
   }
   .cs-legend li[data-active] { border-color: var(--color-accent); background: var(--color-accent-bg); }

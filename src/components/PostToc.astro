@@ -30,11 +30,11 @@ const readMinNum = readMin ?? 0;
   </script>
   <summary class="post-toc-details__summary">Contents</summary>
   <aside class="post-aside-left">
-    <div class="post-toc-eyebrow font-mono text-12 text-faint tracking-caps uppercase mb-3.5">
+    <div class="post-toc-eyebrow ui-label mb-3.5">
       Contents
     </div>
     {toc.length > 0 ? (
-      <nav class="flex flex-col gap-2 font-mono text-xs">
+      <nav class="flex flex-col gap-2 font-sans text-13">
         {toc.map(h => (
           <a href={`#${h.slug}`} class="toc-link py-0.5 pl-2.5 border-l-2 border-transparent text-mute no-underline leading-snug transition-colors">
             {h.text}
@@ -42,14 +42,14 @@ const readMinNum = readMin ?? 0;
         ))}
       </nav>
     ) : (
-      <p class="font-mono text-13 text-faint m-0">no headings</p>
+      <p class="ui-meta m-0">No headings</p>
     )}
     <div class="mt-8 p-3.5 border border-line rounded bg-surface">
-      <div class="font-mono text-12 text-faint tracking-caps uppercase mb-2">progress</div>
+      <div class="ui-label mb-2">Progress</div>
       <div class="h-0.75 bg-line-soft rounded overflow-hidden">
         <div id="progress-bar" class="w-0 h-full bg-accent transition-all duration-100"></div>
       </div>
-      <div id="progress-label" class="font-mono text-12 text-mute mt-2">
+      <div id="progress-label" class="font-sans text-12 text-mute mt-2">
         {readMin ? `${readMin} min` : ''}
       </div>
     </div>

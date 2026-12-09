@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // De-slop guard. Spec: docs/superpowers/specs/2026-12-09-deslop-design.md.
 // Each check names something the site used to show that told a reader nothing
@@ -138,4 +141,44 @@ test.describe('no tactical furniture', () => {
     await page.goto('/work/salty/');
     await expect(page.locator('body')).not.toContainText(/case study \d/i);
   });
+});
+
+// PR 3: mono is for code, the terminal and figures that line up.
+const SRC = fileURLToPath(new URL('../src/', import.meta.url));
+const MONO_EXEMPT = [/[\\/]components[\\/]terminal[\\/]/, /TerminalWidget\.astro$/, /[\\/]content[\\/]/];
+// The number of mono uses left after the conversion. Lower it when you remove
+// one; raising it needs a reason in the PR.
+const MONO_CEILING = 31;
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sourceFiles(p);
+    return /\.(astro|css|ts|mdx?)$/.test(e.name) ? [p] : [];
+  });
+}
+
+function monoUses(): { total: number; byFile: [string, number][] } {
+  const byFile: [string, number][] = [];
+  for (const f of sourceFiles(SRC)) {
+    if (MONO_EXEMPT.some((re) => re.test(f))) continue;
+    const n = (readFileSync(f, 'utf8').match(/font-mono|var\(--font-mono\)/g) ?? []).length;
+    if (n > 0) byFile.push([f.slice(SRC.length), n]);
+  }
+  byFile.sort((a, b) => b[1] - a[1]);
+  return { total: byFile.reduce((s, [, n]) => s + n, 0), byFile };
+}
+
+test('mono is not the interface typeface', () => {
+  const { total, byFile } = monoUses();
+  expect(total, `mono uses by file: ${JSON.stringify(byFile.slice(0, 15))}`).toBeLessThanOrEqual(MONO_CEILING);
+});
+
+test('interface text renders in the sans face', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const family = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).fontFamily);
+  for (const sel of ['nav[aria-label="Primary"] a', '#offers-heading', 'footer a', 'section[aria-labelledby="hero-heading"] a[href^="mailto:"]']) {
+    expect(await family(sel), sel).toMatch(/^"?Geist/);
+  }
 });

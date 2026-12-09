@@ -22,7 +22,7 @@ const firstDay = Number(monthDay(first).split(' ')[1]);
 
 <CohortPage
   title="Welcome to the cohort"
-  kicker={confirmed ? `cohort 1 · ${short(first)} – ${short(last)}, ${year}` : 'cohort 1 · dates to be confirmed'}
+  kicker={confirmed ? `Cohort 1 · ${short(first)} – ${short(last)}, ${year}` : 'Cohort 1 · dates to be confirmed'}
   lead="Assalamu alaikum, and welcome. Everything you need is on this page, and it's where each week's recording and next step will go."
 >
   <div class="ai-seal cohort-confirmed">
@@ -63,7 +63,7 @@ const firstDay = Number(monthDay(first).split(' ')[1]);
       </label>
     </li>
   </ol>
-  <p class="cohort-checknote font-mono">Tick these off as you go. The ticks are saved on this device only.</p>
+  <p class="cohort-checknote font-sans">Tick these off as you go. The ticks are saved on this device only.</p>
 
 
   <h2 id="what-to-have-ready">{confirmed ? `What to have ready on ${monthDay(first)}` : 'What to have ready for session 1'}</h2>
@@ -90,11 +90,11 @@ const firstDay = Number(monthDay(first).split(' ')[1]);
   <ol class="cohort-sessions">
     {SESSIONS.map((s) => (
       <li id={`session-${s.n}`} data-date={confirmed ? `${monthDay(s.date)}, ${year}` : undefined}>
-        <div class="font-mono session-date">Session {s.n}{confirmed && <> · {s.date}{' '}<span class="session-next" hidden>Next</span></>}</div>
+        <div class="font-sans session-date">Session {s.n}{confirmed && <> · {s.date}{' '}<span class="session-next" hidden>Next</span></>}</div>
         <h3>{s.title}</h3>
         <p><strong>You leave with:</strong> {s.outcome}</p>
         <p><strong>Try this week:</strong> {s.tryThis}</p>
-        <p class="font-mono session-links">
+        <p class="font-sans session-links">
           {s.handouts.map((h) => <a href={h.href}>{h.label}</a>)}
           {s.recordingUrl
             ? <a href={s.recordingUrl}>Recording</a>
@@ -161,7 +161,7 @@ const firstDay = Number(monthDay(first).split(' ')[1]);
     grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem;
     margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--color-line);
   }
-  .cohort-facts dt { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-faint); }
+  .cohort-facts dt { font-family: var(--font-sans); font-size: 12px; color: var(--color-faint); }
   .cohort-facts dd { margin: .25rem 0 0; font-size: 17px; line-height: 1.35; color: var(--color-ink); }
 
   .cohort-checklist { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
@@ -185,8 +185,8 @@ const firstDay = Number(monthDay(first).split(' ')[1]);
   .cohort-sessions > li[data-state='next'] + li { border-top: 0; }
   .cohort-sessions h3 { margin: 4px 0 10px; }
   .cohort-sessions p { margin: 0 0 10px; font-size: 17px; }
-  .session-date { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent); }
-  .session-next { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--color-accent); color: var(--color-bg); letter-spacing: .06em; }
+  .session-date { font-size: 13px; font-weight: 500; color: var(--color-accent); }
+  .session-next { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--color-accent); color: var(--color-bg); }
   .session-links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; }
   .session-links a { text-decoration: underline; text-underline-offset: 3px; }
   .session-pending { color: var(--color-faint); }

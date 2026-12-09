@@ -29,7 +29,7 @@ test('the index reading time matches the post page', async ({ page }) => {
 
 test('related-writing cards show a reading time', async ({ page }) => {
   await page.goto(`/writing/${POST}/`);
-  const cards = page.locator('text=↳ related writing').locator('..').locator('a[href^="/writing/"]');
+  const cards = page.locator('text=↳ Related writing').locator('..').locator('a[href^="/writing/"]');
   const n = await cards.count();
   expect(n).toBeGreaterThan(0);
   for (let i = 0; i < n; i++) {

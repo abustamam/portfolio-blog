@@ -25,8 +25,8 @@ const tags = ['All', ...uniqueTags];
   chromePath="/writing"
 >
   <div class="page-shell pt-12 pb-20">
-    <div class="mb-7 font-mono text-13 text-mute tracking-[.04em]">
-      <a href="/" class="text-mute no-underline">← home</a>
+    <div class="mb-7 ui-meta text-mute">
+      <a href="/" class="text-mute no-underline">← Home</a>
     </div>
     <div class="mb-10">
       <h1 class="display-hero font-serif font-medium tracking-tight text-ink m-0 mb-2.5">
@@ -44,7 +44,7 @@ const tags = ['All', ...uniqueTags];
           <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
           <path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
-        <input id="search-input" placeholder="grep titles, tags, years..." class="border-none outline-none bg-transparent flex-1 font-mono text-xs text-ink w-full" />
+        <input id="search-input" placeholder="Search titles, tags, years" class="border-none outline-none bg-transparent flex-1 font-sans text-13 text-ink w-full" />
         <span class="font-mono text-12 py-0.5 px-1.5 bg-kbd text-mute rounded-sm shrink-0">/</span>
       </div>
       <div class="h-4.5 w-px bg-line"></div>
@@ -52,19 +52,19 @@ const tags = ['All', ...uniqueTags];
         {tags.map((tag, i) => (
           <button
             data-tag={tag}
-            class:list={['tag-pill font-mono text-13 tracking-snug py-1.25 px-2.5 rounded-sm cursor-pointer border transition-colors',
+            class:list={['tag-pill font-sans text-13 py-1.25 px-2.5 rounded-sm cursor-pointer border transition-colors',
               i === 0
                 ? 'border-ink bg-ink text-bg'
                 : 'border-line bg-transparent text-mute']}
           >
-            {tag.toLowerCase()}
+            {tag}
           </button>
         ))}
       </div>
     </div>
 
     <!-- Column headers -->
-    <div class="post-list-header">
+    <div class="post-list-header ui-colhead">
       <div>date</div><div>title</div><div>tag</div><div class="text-right">length</div><div></div>
     </div>
 
@@ -73,8 +73,8 @@ const tags = ['All', ...uniqueTags];
       {allPosts.map((post, i) => (
         <Fragment>
         {i === firstGeneralIdx && (
-          <div class="post-group-label px-gutter pt-8 pb-2 font-mono text-13 text-mute uppercase tracking-wider border-b border-line">
-            general audience
+          <div class="post-group-label px-gutter pt-8 pb-2 ui-label border-b border-line">
+            General audience
           </div>
         )}
         <a
@@ -100,9 +100,9 @@ const tags = ['All', ...uniqueTags];
               {post.data.readMin != null && ` · ${post.data.readMin} min`}
             </div>
           </div>
-          <div class="post-row__tag font-mono text-13 text-mute">
+          <div class="post-row__tag ui-meta text-mute">
             {post.data.tag && (
-              <span class="py-0.5 px-1.75 border border-line text-ink rounded-sm tracking-wider text-12 uppercase">
+              <span class="py-0.5 px-1.75 border border-line text-ink rounded-sm font-sans text-12">
                 {post.data.tag}
               </span>
             )}
@@ -110,7 +110,7 @@ const tags = ['All', ...uniqueTags];
           <div class="post-row__len font-mono text-13 flex flex-col items-end gap-0.5 text-right tabular-nums">
             {post.data.readMin && <span class="text-ink">{post.data.readMin} min</span>}
           </div>
-          <div class="post-row__arrow post-arrow text-faint font-mono text-sm self-center text-right">→</div>
+          <div class="post-row__arrow post-arrow text-faint font-sans text-sm self-center text-right">→</div>
         </a>
         </Fragment>
       ))}

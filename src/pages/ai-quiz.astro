@@ -166,7 +166,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     </div>
 
     <header id="quiz-intro" class="mb-8">
-      <div class="ai-kicker" data-rise style="--i:0">ai training intake</div>
+      <div class="ai-kicker" data-rise style="--i:0">AI training intake</div>
       <h1 class="ai-title ai-title--page" data-rise style="--i:1">
         Which AI track fits you?
       </h1>
@@ -188,7 +188,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
           <Rosette size={36} progress />
         </span>
         <div class="flex-1 min-w-0">
-          <div class="flex justify-between font-mono text-13 text-faint mb-2">
+          <div class="flex justify-between ui-meta mb-2">
             <span id="quiz-step-label">question 1 of {steps}</span>
           </div>
           <div class="h-[3px] bg-line-soft rounded-full overflow-hidden">
@@ -326,21 +326,21 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
         <TrackGlyph track="connect" />
         <TrackGlyph track="build" />
       </div>
-      <div class="ai-kicker">your track</div>
+      <div class="ai-kicker">Your track</div>
       <h2 id="result-track" class="font-serif text-[clamp(2rem,7vw,3rem)] font-medium tracking-[-0.02em] text-ink m-0 mb-4"></h2>
       <p id="result-summary" class="font-serif text-lg leading-[1.55] text-ink m-0 mb-6"></p>
 
       <div class="mb-8">
-        <div class="font-mono text-12 text-faint tracking-caps uppercase mb-3">where you are today</div>
+        <div class="ui-label mb-3">Where you are today</div>
         <ul id="result-skills" class="skill-reading"></ul>
       </div>
 
       <div class="ai-card p-5 sm:p-6 mb-8">
-        <div class="font-mono text-12 text-faint tracking-caps uppercase mb-3">what you'd build</div>
+        <div class="ui-label mb-3">What you'd build</div>
         <p id="result-build" class="font-serif text-base leading-[1.6] text-ink m-0"></p>
       </div>
 
-      <div class="font-mono text-12 text-faint tracking-caps uppercase mb-3">what we'd cover</div>
+      <div class="ui-label mb-3">What we'd cover</div>
       <ul id="result-covers" class="list-disc font-serif text-base leading-[1.6] text-ink m-0 mb-6 pl-5"></ul>
 
       <p id="result-privacy" class="font-serif text-base leading-[1.6] text-mute m-0 mb-6" hidden>
@@ -350,7 +350,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       <!-- One per track, rendered hidden; the script shows the recommended track's. -->
       {TRAINING.open && OFFERS.map((t) => (
         <div class="result-offer mb-6" data-result-offer={t.id} hidden>
-          <div class="font-mono text-12 text-faint tracking-caps uppercase mb-3">price and dates</div>
+          <div class="ui-label mb-3">Price and dates</div>
           <p class="font-serif text-base leading-[1.6] text-ink m-0 mb-2">
             <strong>{t.price}</strong> for 4 sessions of {TRAINING.sessionLength}. A {TRAINING.deposit} deposit, fully
             refundable, holds your seat and counts toward the price.
@@ -405,7 +405,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
         <p id="result-notify-status" class="quiz-status m-0" role="status"></p>
       </form>
 
-      <h2 id="result-guides-title" class="font-mono text-12 text-faint tracking-caps uppercase m-0 mb-3">free guides to start with</h2>
+      <h2 id="result-guides-title" class="ui-label m-0 mb-3">Free guides to start with</h2>
       <ol id="result-guide-list" class="quiz-guides" aria-labelledby="result-guides-title">
         {suggestable.map((g) => (
           <li data-quiz-guide={g.id} hidden>
