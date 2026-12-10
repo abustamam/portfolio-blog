@@ -51,6 +51,7 @@ import {
 	unrecognisedFilesEntries,
 	waveBlockers,
 } from "./lib/issue-batching";
+import { parseWorktreeClaims } from "./lib/worktree-claims";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -290,16 +291,13 @@ function fetchWorktreeClaims(): IssueClaim[] {
 		encoding: "utf8",
 	});
 
-	return out
-		.split("\n")
-		.filter((l) => l.startsWith("branch "))
-		.flatMap((l) => {
-			const ref = l.slice("branch ".length).replace(/^refs\/heads\//, "");
-			return extractIssueNumbersFromRef(ref).map((issue) => ({
-				issue,
-				source: `worktree ${ref}`,
-			}));
-		});
+	const { claims, stale } = parseWorktreeClaims(out);
+	if (stale.length > 0) {
+		console.log(
+			`ℹ️  Ignoring prunable worktrees (directory gone; \`git worktree prune\`): ${stale.join(", ")}\n`,
+		);
+	}
+	return claims;
 }
 
 /**
