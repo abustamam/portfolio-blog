@@ -43,6 +43,9 @@ Take the first of these that yields an issue:
    the maintainer asked for the work directly with no issue (CLAUDE.md's "Pull requests" allows
    it); then the body's own statement of intent is the spec, and list items 2 and 3 below (the
    issue lookup) are skipped. Step 3, the hint, still runs.
+   Check that the number in `Closes` is the one on the branch name (`feat/<slug>-<issue>`). A
+   mismatch is a blocking finding: wave agents share a scratchpad and one PR has been opened
+   with a sibling's body, which would close the wrong issue and re-dispatch this one.
 2. The trailing number on the branch name (`feat/<slug>-<issue>`; two trailing numbers are two
    issues).
 3. `#N` references in the commit messages.

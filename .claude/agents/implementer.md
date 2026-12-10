@@ -27,6 +27,11 @@ area (`docs/ai-quiz-setup.md` or `docs/n8n-intake-setup.md` before anything unde
   body: the read-only SQL to run after the maintainer applies it and the result that means "as
   intended". You never apply a migration to a live database.
 - Open the PR with `gh pr create` and `Closes #N`, then stop. Never merge, never review your own PR.
+- Subagents of one session share its scratchpad, so a fixed name like `body.md` is overwritten by
+  a sibling in the same wave (#225 once opened with #224's body). Pass `--body "$(cat ...)"`
+  inline, or write the body to a file named for your issue (`pr-body-<N>.md`), never a shared
+  name. After `gh pr create`, run `gh pr view <PR> --json body -q .body` and confirm it holds
+  `Closes #<N>` for YOUR issue; if not, fix it with `gh pr edit <PR> --body-file <your file>`.
 - Need a decision you cannot make from the brief or the code? Return at once with the question,
   its options and your recommendation as your result. Do not post a handoff comment or notify
   anyone: the main session batches the questions and writes the one handoff.
