@@ -39,6 +39,8 @@ const {
 const sourced = (metrics ?? []).filter((m) => m.source);
 const sectionHeading = 'ui-label m-0 mb-4 pb-2 border-b border-line';
 const prose = 'font-serif text-[1.075rem] leading-[1.7] text-ink [&_p]:m-0 [&_p]:mb-4 [&_ul]:m-0 [&_ul]:mb-4 [&_ul]:pl-5 [&_li]:mb-2 [&_a]:text-accent-ink [&_strong]:font-semibold';
+const metaRow = 'py-2 border-b border-line-soft last:border-b-0 last:pb-0';
+const hasMetaRows = Boolean(location || url || skills.length > 0);
 const title = `${company}${projectName ? ` · ${projectName}` : ''} — ${flagship ? 'Case study' : 'Work'}`;
 const description = flagship && outcome ? outcome : `${role} at ${company}. ${period}.`;
 ---
@@ -163,26 +165,19 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
         class:list={['sticky top-8 max-[700px]:static', !flagship && 'max-[700px]:order-[-1]']}
         data-work-meta
       >
-        <dl class="border border-line rounded-[3px] py-4 px-[18px] bg-surface m-0">
-          <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
-            <dt class="ui-label mb-1">Period</dt>
-            <dd class="font-sans text-13 text-ink m-0">{period}</dd>
-          </div>
-
+        <p class:list={['font-sans text-13 text-ink m-0', hasMetaRows && 'pb-2 border-b border-line-soft']} data-work-summary>
+          {period} · <span class="capitalize">{type}</span>{badges.map((b) => ` · ${badgeWords[b] ?? b}`).join('')}
+        </p>
+        {hasMetaRows && <dl class="m-0">
           {location && (
-            <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
+            <div class={metaRow}>
               <dt class="ui-label mb-1">Location</dt>
               <dd class="font-sans text-13 text-ink m-0">{location}</dd>
             </div>
           )}
 
-          <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
-            <dt class="ui-label mb-1">Type</dt>
-            <dd class="font-sans text-13 text-ink m-0 capitalize">{type}</dd>
-          </div>
-
           {url && (
-            <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
+            <div class={metaRow}>
               <dt class="ui-label mb-1">Link</dt>
               <dd class="font-sans text-13 m-0">
                 <a href={url} target="_blank" rel="noopener noreferrer" class="text-accent-ink underline decoration-accent underline-offset-2">
@@ -192,28 +187,13 @@ const description = flagship && outcome ? outcome : `${role} at ${company}. ${pe
             </div>
           )}
 
-          {badges.length > 0 && (
-            <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
-              <dt class="ui-label mb-1">Badges</dt>
-              <dd class="flex flex-wrap gap-1.25 mt-1 m-0">
-                {badges.map((b) => (
-                  <span class="ui-label py-0.5 px-1.75 rounded-sm bg-accent-bg text-accent-ink border border-accent">{badgeWords[b] ?? b}</span>
-                ))}
-              </dd>
-            </div>
-          )}
-
           {skills.length > 0 && (
-            <div class="py-2 border-b border-line-soft first:pt-0 last:border-b-0 last:pb-0">
+            <div class={metaRow}>
               <dt class="ui-label mb-1">Skills</dt>
-              <dd class="flex flex-wrap gap-1.25 mt-1 m-0">
-                {skills.map((s) => (
-                  <span class="font-sans text-12 text-mute bg-bg border border-line rounded-sm py-0.5 px-1.75">{s}</span>
-                ))}
-              </dd>
+              <dd class="font-sans text-13 text-mute m-0">{skills.join(', ')}</dd>
             </div>
           )}
-        </dl>
+        </dl>}
       </aside>
     </div>
   </main>
