@@ -14,7 +14,7 @@ interface Props {
   image?: ImageMetadata;
   /** Unlisted page: adds a robots noindex meta. Off by default. */
   noindex?: boolean;
-  /** 'letterhead' is for the AI training pages: a letterhead bar, no terminal toggle, a plainer footer. */
+  /** 'letterhead' is for the AI pages: a letterhead bar, no terminal toggle. */
   chrome?: 'terminal' | 'letterhead';
 }
 
@@ -31,7 +31,7 @@ const { title, description, chromePath = '/writing', image, noindex = false, chr
     <div id="terminal-inert-siblings">
       <SiteHeader tools={chrome !== 'letterhead'} />
       <slot />
-      <SiteFooter plain={chrome === 'letterhead'} />
+      <SiteFooter />
     </div>
     <TerminalModeShell initialPath={chromePath} />
   </body>

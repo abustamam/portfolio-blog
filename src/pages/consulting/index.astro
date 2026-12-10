@@ -1,0 +1,16 @@
+---
+// Not linked from anywhere and noindex until the site switch makes it the consulting home.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ConsultingHome from '../../components/consulting/ConsultingHome.astro';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../../consts';
+---
+
+<BaseLayout
+  title={SITE_TITLE}
+  description={SITE_DESCRIPTION}
+  chromePath="/"
+  chrome="letterhead"
+  noindex
+>
+  <ConsultingHome />
+</BaseLayout>

@@ -1,26 +1,30 @@
 ---
-// SiteFooter.astro. `plain` adds the teaching credit on the AI training pages.
-// The training link shows only while sign-ups are open (TRAINING.open).
+// SiteFooter.astro. The footer follows the host: pages under an AI prefix get the AI footer,
+// which links to the main host with absolute URLs (hrefFrom). The training link shows only
+// while sign-ups are open (TRAINING.open).
 import { TRAINING } from '../consts/aiCohort';
-interface Props { plain?: boolean }
-const { plain = false } = Astro.props;
+import { hrefFrom, isAiPath } from '../consts/hosts';
 const year = new Date().getFullYear();
+const ai = isAiPath(Astro.url.pathname);
 ---
 
 <footer class="px-gutter py-7 border-t border-line bg-surface ui-meta text-mute flex flex-col items-start gap-4 lg:flex-row lg:justify-between lg:items-center lg:flex-nowrap">
   <div class="flex gap-5 items-center flex-wrap">
     <span>© {year} bustamam.tech</span>
     {TRAINING.open && <a href="/ai-training/" class="text-mute no-underline">ai training</a>}
-    <a href="/rss.xml" class="text-mute no-underline">rss</a>
-    <a href="/feed.json" class="text-mute no-underline">json feed</a>
-    <a href="/colophon" class="text-mute no-underline">colophon</a>
+    {ai ? (
+      <>
+        <a href="/consulting/" class="text-mute no-underline">consulting</a>
+        <a href="/consulting/contact/" class="text-mute no-underline">contact</a>
+        <a href={hrefFrom(Astro.url.pathname, '/about')} class="text-mute no-underline">about</a>
+      </>
+    ) : (
+      <>
+        <a href="/rss.xml" class="text-mute no-underline">rss</a>
+        <a href="/feed.json" class="text-mute no-underline">json feed</a>
+        <a href="/colophon" class="text-mute no-underline">colophon</a>
+      </>
+    )}
     <span class="text-faint" data-counting-line>no cookies or trackers</span>
   </div>
-  {plain && (
-    <div class="flex gap-5 items-center flex-wrap">
-      <span class="text-faint">taught by Rasheed Bustamam</span>
-      <a href="/about" class="text-mute no-underline">about me</a>
-      <a href="/contact" class="text-mute no-underline">contact</a>
-    </div>
-  )}
 </footer>

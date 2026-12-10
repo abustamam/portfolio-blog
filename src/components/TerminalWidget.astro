@@ -40,6 +40,9 @@ const work: SiteTerminalData['work'] = workRaw.map((w) => ({
   company: w.data.company,
   role: w.data.role,
   period: w.data.period,
+  flagship: w.data.flagship,
+  order: w.data.order,
+  skills: w.data.skills,
 }));
 
 const terminalData: SiteTerminalData = { blog, series, work };

@@ -49,3 +49,55 @@ test.describe('site header: current section', () => {
     });
   }
 });
+
+// protects=on an AI page the links to writing, work and about are absolute main-host URLs and the AI links stay root-relative, in the header, the drawer and the footer;
+// fails_when=a nav or footer link to /writing, /work or /about is root-relative on an AI page (it would 404 on the AI host), or an AI link is made absolute;
+// no_claim=does not follow the links, and does not cover the brand logo link
+test.describe('AI host header and footer', () => {
+  for (const path of ['/ai-guides/', '/ai-guides/prompt/', '/consulting/', '/consulting/contact/']) {
+    test(`${path} links back to the main host with absolute URLs`, async ({ page }) => {
+      await page.goto(path);
+      for (const nav of ['Primary', 'Mobile primary']) {
+        const hrefs = await page.locator(`nav[aria-label="${nav}"] a`).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+        expect(hrefs, nav).toEqual([
+          '/ai-guides/',
+          ...(TRAINING_OPEN ? ['/ai-training/'] : []),
+          '/consulting/',
+          'https://bustamam.tech/writing',
+          'https://bustamam.tech/work',
+          'https://bustamam.tech/about',
+          ...(nav === 'Primary' ? ['https://bustamam.tech/writing'] : []),
+        ]);
+      }
+      const footer = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      expect(footer).toEqual([
+        ...(TRAINING_OPEN ? ['/ai-training/'] : []),
+        '/consulting/',
+        '/consulting/contact/',
+        'https://bustamam.tech/about',
+      ]);
+      await expect(page.locator('footer')).not.toContainText('taught by');
+    });
+  }
+});
+
+// protects=the portfolio nav and footer are unchanged by the AI-host work;
+// fails_when=a portfolio page gets the AI nav or an absolute link, or loses contact, rss, json feed or colophon;
+// no_claim=does not cover the AI pages, which the block above does
+test.describe('portfolio header and footer', () => {
+  test('/writing/ keeps the portfolio nav and footer', async ({ page }) => {
+    await page.goto('/writing/');
+    const hrefs = await page.locator('nav[aria-label="Primary"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(hrefs).toEqual([
+      '/writing',
+      '/work',
+      '/about',
+      '/ai-guides/',
+      ...(TRAINING_OPEN ? ['/ai-training/'] : []),
+      '/contact',
+      '/writing',
+    ]);
+    const footer = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(footer).toEqual([...(TRAINING_OPEN ? ['/ai-training/'] : []), '/rss.xml', '/feed.json', '/colophon']);
+  });
+});
