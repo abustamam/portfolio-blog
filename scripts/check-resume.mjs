@@ -40,13 +40,45 @@ function strings(value, out = []) {
   return out;
 }
 
+const XML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decodeXml = (v) =>
+  v.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hex, dec, name) =>
+    name ? XML_ENTITIES[name.toLowerCase()] : String.fromCodePoint(hex ? parseInt(hex, 16) : Number(dec)),
+  );
+
+// Identifier fields (xmpMM:DocumentID, InstanceID, stRef:instanceID, ...) and values
+// (uuid:, urn:uuid:, xmp.did:, xmp.iid:) are random hex that can contain a 10-digit run.
+const ID_FIELD = /(?:ID|Id)$|^(?:did|iid)$/;
+const ID_VALUE = /^\s*(?:urn:uuid:|uuid:|xmp\.(?:did|iid):)/i;
+
+/** The human-authored values in an XMP packet: element text and attribute values, minus identifiers and namespace declarations. */
+export function xmpValues(raw) {
+  const xml = raw.replace(/<\?[\s\S]*?\?>/g, '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, c) => c.replace(/</g, '&lt;'));
+  const out = [];
+  const keep = (name, value) => {
+    const local = name.split(':').pop();
+    if (ID_FIELD.test(local) || ID_VALUE.test(value)) return;
+    const v = decodeXml(value).trim();
+    if (v) out.push(v);
+  };
+  for (const [, name, attrs, text] of xml.matchAll(/<([^\s>/!?]+)([^>]*)>([^<]*)/g)) {
+    for (const [, an, , av] of attrs.matchAll(/([^\s=]+)\s*=\s*(["'])([\s\S]*?)\2/g)) {
+      if (an === 'xmlns' || an.startsWith('xmlns:')) continue;
+      keep(an, av);
+    }
+    keep(name, text);
+  }
+  return out;
+}
+
 async function extract(bytes) {
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
   const { text } = await extractText(pdf, { mergePages: true });
   const { info, metadata } = await pdf.getMetadata();
-  const xmp = typeof metadata?.getRaw === 'function' ? metadata.getRaw() : '';
+  const rawXmp = typeof metadata?.getRaw === 'function' ? metadata.getRaw() : '';
+  const xmp = typeof rawXmp === 'string' ? xmpValues(rawXmp) : [];
   const urls = [];
-  const notes = [];
+  const annotationText = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n);
     for (const a of await page.getAnnotations()) {
@@ -54,12 +86,12 @@ async function extract(bytes) {
       if (typeof url === 'string') urls.push(url);
       // Visible and hidden text an annotation can carry: a sticky note's or FreeText box's
       // contents, its author, its alternative text and its rich text.
-      for (const v of [a.contentsObj?.str, a.contents, a.titleObj?.str, a.title, a.alternativeText, a.richText?.str]) {
-        if (typeof v === 'string' && v) notes.push(v);
+      for (const v of [a.contentsObj?.str ?? a.contents, a.titleObj?.str ?? a.title, a.alternativeText, a.richText?.str]) {
+        if (typeof v === 'string' && v) annotationText.push(v);
       }
     }
   }
-  return { text, infoStrings: strings(info), xmp: typeof xmp === 'string' ? xmp : '', urls, notes };
+  return { text, infoStrings: strings(info), xmp, urls, annotationText };
 }
 
 function fail(code, message) {
@@ -95,8 +127,8 @@ async function main() {
   const hits = [];
   for (const m of findPhoneNumbers(doc.text)) hits.push(['text', maskNumber(m)]);
   for (const s of doc.infoStrings) for (const m of findPhoneNumbers(s)) hits.push(['document info', maskNumber(m)]);
-  for (const m of findPhoneNumbers(doc.xmp)) hits.push(['XMP metadata', maskNumber(m)]);
-  for (const n of doc.notes) for (const m of findPhoneNumbers(n)) hits.push(['annotation text', maskNumber(m)]);
+  for (const v of doc.xmp) for (const m of findPhoneNumbers(v)) hits.push(['XMP metadata', maskNumber(m)]);
+  for (const n of doc.annotationText) for (const m of findPhoneNumbers(n)) hits.push(['annotation text', maskNumber(m)]);
   for (const u of doc.urls) {
     if (/^\s*tel:/i.test(u)) hits.push(['link annotation', 'tel: link']);
     else for (const m of findPhoneNumbers(u)) hits.push(['link annotation', maskNumber(m)]);
