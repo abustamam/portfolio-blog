@@ -3,8 +3,6 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TerminalWidget from '../components/TerminalWidget.astro';
 // import CareerLine from '../components/home/CareerLine.astro';
-import DuplicatePairsFigure from '../components/home/DuplicatePairsFigure.astro';
-import LatencyFigure from '../components/home/LatencyFigure.astro';
 import profilePic from '../assets/profile-pic.jpeg';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 import { HOME_FIGURES } from '../consts/homeFigures';
@@ -16,7 +14,6 @@ const byId = new Map(work.map((w) => [w.id, w]));
 const CASE_STUDIES = ['salty-ai', 'edvo', 'salty'];
 const caseStudies = CASE_STUDIES.map((id) => byId.get(id)).filter((e) => e !== undefined);
 const skills = topSkills(work.map((w) => w.data), 12);
-const figureFor: Record<string, 'latency' | 'pairs'> = { edvo: 'latency', 'salty-ai': 'pairs' };
 
 // The hero terminal replays these commands. Each one is a real command, so a
 // visitor who types it gets the same output.
@@ -78,9 +75,9 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
     </div>
   </section>
 
-  <!-- 2. Four numbers -->
+  <!-- 2. Results -->
   <section class="px-gutter py-10 border-b border-line bg-surface" aria-labelledby="numbers-heading">
-    <h2 id="numbers-heading" class="ui-label m-0 mb-6">Four numbers</h2>
+    <h2 id="numbers-heading" class="ui-label m-0 mb-6">Results</h2>
     <ul class="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
       {HOME_FIGURES.map((f) => (
         <li class="min-w-0" data-figure={f.entry}>
@@ -109,11 +106,11 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
     <div class="flex flex-col">
       {caseStudies.map((entry) => (
         <article class="border-t border-line-soft py-8 first:pt-0 first:border-t-0" data-case-study={entry.id}>
-          <div class="ui-meta mb-2">{entry.data.company}{entry.data.projectName ? ` (${entry.data.projectName})` : ''} · {entry.data.role} · {entry.data.period}</div>
-          <h3 class="font-serif text-xl font-medium text-ink m-0 mb-3">{entry.data.problem}</h3>
+          <h3 class="font-serif text-xl font-medium text-ink m-0 mb-1">
+            <a href={`/work/${entry.id}/`} class="text-ink no-underline hover:text-accent">{entry.data.company}</a>
+          </h3>
+          <div class="ui-meta mb-3">{entry.data.role} · {entry.data.period}</div>
           <p class="font-serif text-base text-mute leading-relaxed m-0 max-w-[40rem]">{entry.data.outcome}</p>
-          {figureFor[entry.id] === 'latency' && <LatencyFigure />}
-          {figureFor[entry.id] === 'pairs' && <DuplicatePairsFigure />}
           <a href={`/work/${entry.id}/`} class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Read the case study →</a>
         </article>
       ))}

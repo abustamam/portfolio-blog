@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { DUPLICATE_PAIRS, LATENCY_MS, formatMs } from '../src/consts/homeFigures';
 
 // Words that sell consulting. None may appear on a portfolio page.
 const CONSULTING_WORDS = ['limited capacity', 'fractional', 'hire me', 'engagement', 'a few clients at a time', 'start a conversation'];
@@ -14,17 +13,46 @@ test('the home page has four sections in order', async ({ page }) => {
     .evaluateAll((sections) =>
       sections.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''),
     );
-  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Four numbers', 'Case studies', 'Stack']);
+  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Results', 'Case studies', 'Stack']);
   const cases = await page.locator('[data-case-study]').evaluateAll((els) => els.map((e) => e.getAttribute('data-case-study')));
   expect(cases).toEqual(['salty-ai', 'edvo', 'salty']);
   for (const id of cases) {
     const card = page.locator(`[data-case-study="${id}"]`);
     await expect(card.getByRole('link', { name: 'Read the case study →' })).toHaveAttribute('href', `/work/${id}/`);
   }
-  // Two case studies carry a figure with the numbers in its label; salty carries none.
-  await expect(page.locator('[data-case-study="edvo"] figure svg')).toHaveAttribute('aria-label', /1,000 milliseconds.*100 milliseconds/);
-  await expect(page.locator('[data-case-study="salty-ai"] figure svg')).toHaveAttribute('aria-label', /81 before, 0 after/);
-  await expect(page.locator('[data-case-study="salty"] figure')).toHaveCount(0);
+});
+
+// protects=a case-study row says its result once, as a company heading linked to its page and the outcome sentence, with no chart and no problem sentence;
+// fails_when=a row holds a figure, its h3 is not the company name linked to /work/<id>/, the "linear scale" caption returns, or the problem sentence is back;
+// no_claim=does not check the outcome wording (the work entries own it) or how the row looks
+test('a case-study row is the company, its role and dates, and the outcome', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-case-study] figure')).toHaveCount(0);
+  expect(await page.locator('body').innerText()).not.toContain('linear scale');
+  const rows = await page.locator('[data-case-study]').evaluateAll((els) =>
+    els.map((el) => {
+      const h3 = el.querySelector('h3');
+      return { id: el.getAttribute('data-case-study'), heading: h3?.textContent?.trim(), href: h3?.querySelector('a')?.getAttribute('href'), text: (el as HTMLElement).innerText };
+    }),
+  );
+  expect(rows.map((r) => [r.id, r.heading, r.href])).toEqual([
+    ['salty-ai', 'Salty (formerly Embedded Insurance)', '/work/salty-ai/'],
+    ['edvo', 'Edvo', '/work/edvo/'],
+    ['salty', 'Salty', '/work/salty/'],
+  ]);
+  expect(rows[0].text).not.toContain('third-party CRM');
+});
+
+// protects=each headline number is stated at most twice on the home page outside the terminal (the strip and one outcome sentence);
+// fails_when=a chart, caption or repeated sentence puts "81" or "1,000 ms" on the page a third time;
+// no_claim=does not check the terminal's own output, nor numbers other than these two
+test('81 and 1,000 ms are not repeated outside the strip and one sentence', async ({ page }) => {
+  await page.goto('/');
+  const text = await page
+    .locator('#terminal-inert-siblings > section')
+    .evaluateAll((sections) => sections.filter((s) => !s.querySelector('#terminal-widget')).map((s) => (s as HTMLElement).innerText).join('\n'));
+  expect(text.match(/\b81\b/g)?.length ?? 0).toBeLessThanOrEqual(2);
+  expect(text.match(/1,000 ms/g)?.length ?? 0).toBeLessThanOrEqual(2);
 });
 
 // protects=each of the four numbers links to the case study it comes from, and the sourced figure keeps its source note;
@@ -107,24 +135,6 @@ test.describe('portfolio pages carry no consulting text', () => {
         expect(body).not.toContain('consulting');
       }
     });
-  }
-});
-
-// protects=the two bar figures draw the numbers in HOME_FIGURES: bar widths in proportion, and the printed labels equal the constants;
-// fails_when=a bar's width is not its number's share of the longer bar, or a printed label differs from LATENCY_MS / DUPLICATE_PAIRS;
-// no_claim=does not check bar colours or the figure's height
-test('the bar figures draw the same numbers as the figures list', async ({ page }) => {
-  await page.goto('/');
-  for (const [entry, numbers, labels] of [
-    ['edvo', LATENCY_MS, [formatMs(LATENCY_MS.before), formatMs(LATENCY_MS.after)]],
-    ['salty-ai', DUPLICATE_PAIRS, [String(DUPLICATE_PAIRS.before), String(DUPLICATE_PAIRS.after)]],
-  ] as const) {
-    const svg = page.locator(`[data-case-study="${entry}"] figure svg`);
-    const widths = await svg.locator('rect').evaluateAll((rs) => rs.map((r) => Number(r.getAttribute('width'))));
-    expect(widths).toHaveLength(2);
-    // The 2px floor draws a zero as a sliver; any other value is exactly its share of the longer bar.
-    expect(widths[1]).toBeCloseTo(Math.max(2, (numbers.after / numbers.before) * widths[0]), 0);
-    expect(await svg.locator('text').evaluateAll((ts) => ts.map((t) => t.textContent))).toEqual(['before', labels[0], 'after', labels[1]]);
   }
 });
 
