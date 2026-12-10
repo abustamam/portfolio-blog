@@ -1,5 +1,6 @@
 import type { CommandResult, SiteTerminalData, TerminalState, BrightnessTheme, ColorTheme } from './terminal-types';
 import { BRIGHTNESS_THEMES, COLOR_THEMES } from './terminal-types';
+import { topSkills } from '../../lib/skill-counts';
 import { isValidCwd, lsLines, resolveCd, routeForCwd } from './terminal-fs';
 
 const MAN_PAGES: Record<string, string[]> = {
@@ -43,7 +44,7 @@ const MAN_PAGES: Record<string, string[]> = {
 		'  rasheed — short bio',
 		'',
 		'DESCRIPTION',
-		'  Fractional founding engineer and technical advisor, California.',
+		'  Senior software engineer at Salty.ai, California.',
 		'  This site is an engineering journal.',
 	],
 };
@@ -83,14 +84,7 @@ function workLines(data: SiteTerminalData): string[] {
 
 /** The most common skills across the published work entries: `<skill>  <count>`, ties alphabetical, ignoring case. */
 function stackLines(data: SiteTerminalData): string[] {
-	const counts = new Map<string, number>();
-	for (const w of data.work) {
-		for (const skill of new Set(w.skills)) counts.set(skill, (counts.get(skill) ?? 0) + 1);
-	}
-	const top = [...counts.entries()]
-		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
-		.slice(0, STACK_LIMIT);
-	return padRows(top.map(([skill, n]) => [skill, String(n)]));
+	return padRows(topSkills(data.work, STACK_LIMIT).map(([skill, n]) => [skill, String(n)]));
 }
 
 function tokenize(line: string): string[] {
@@ -213,7 +207,7 @@ export function runCommandLine(
 			lines: [
 				'Segmentation fault (core dumped)',
 				'#0  0x00000000 in existence ()',
-				'#1  0x0000002a in consulting.c:404',
+				'#1  0x0000002a in career.c:404',
 				'#2  0x00c0ffee in main ()',
 				'    at life.c:1',
 				'note: try turning it off and on again',

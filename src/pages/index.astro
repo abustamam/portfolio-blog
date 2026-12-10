@@ -1,13 +1,141 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ConsultingHome from '../components/consulting/ConsultingHome.astro';
+import TerminalWidget from '../components/TerminalWidget.astro';
+import CareerLine from '../components/home/CareerLine.astro';
+import DuplicatePairsFigure from '../components/home/DuplicatePairsFigure.astro';
+import LatencyFigure from '../components/home/LatencyFigure.astro';
+import profilePic from '../assets/profile-pic.jpeg';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { HOME_FIGURES } from '../consts/homeFigures';
+import { topSkills } from '../lib/skill-counts';
+import { isPublished } from '../utils/content';
+
+const work = await getCollection('work', ({ data }) => isPublished(data));
+const byId = new Map(work.map((w) => [w.id, w]));
+const CASE_STUDIES = ['salty-ai', 'edvo', 'salty'];
+const caseStudies = CASE_STUDIES.map((id) => byId.get(id)).filter((e) => e !== undefined);
+const skills = topSkills(work.map((w) => w.data), 12);
+const figureFor: Record<string, 'latency' | 'pairs'> = { edvo: 'latency', 'salty-ai': 'pairs' };
+
+// The hero terminal replays these commands. Each one is a real command, so a
+// visitor who types it gets the same output.
+const heroScript = ['whoami', 'work', 'stack', 'resume'];
 ---
 
-<BaseLayout
-  title={SITE_TITLE}
-  description={SITE_DESCRIPTION}
-  chromePath="/"
->
-  <ConsultingHome />
+<BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION} chromePath="/">
+  <!-- 1. Hero -->
+  <section class="px-gutter pt-10 pb-12 md:pt-16 md:pb-16 border-b border-line" aria-labelledby="hero-heading">
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] gap-10 lg:gap-14 items-center">
+      <div class="min-w-0">
+        <div class="flex items-center gap-4 mb-8">
+          <img
+            src={profilePic.src}
+            alt="Rasheed Bustamam"
+            width="56"
+            height="56"
+            class="w-14 h-14 rounded-full object-cover border border-line"
+            loading="eager"
+          />
+          <div>
+            <div class="font-serif text-xl font-medium text-ink tracking-tight">Rasheed Bustamam</div>
+            <div class="mt-1 ui-meta text-mute">California, remote</div>
+          </div>
+        </div>
+        <h1 id="hero-heading" class="display-hero font-serif font-medium m-0 text-ink tracking-tight max-w-2xl [text-wrap:balance]">
+          I build fast, AI-powered products.
+        </h1>
+        <p class="mt-6.5 max-w-[560px] font-serif text-lg leading-[1.55] text-mute">
+          Senior Software Engineer at Salty.ai. Before that, Staff Software Engineer at CDK Global
+          and four years as Edvo's founding engineer.
+        </p>
+        <div class="flex flex-wrap gap-3.5 mt-8">
+          <a
+            href="/work"
+            class="bg-ink text-bg border border-ink transition-colors duration-150 hover:bg-accent hover:border-accent py-2.25 px-4 rounded-sm font-sans text-13 no-underline"
+          >
+            See my work
+          </a>
+          <a
+            href="/rasheed-bustamam-resume.pdf"
+            class="bg-transparent text-ink border border-line transition-colors duration-150 hover:border-ink py-2.25 px-4 rounded-sm font-sans text-13 no-underline"
+          >
+            Résumé (PDF)
+          </a>
+        </div>
+      </div>
+
+      <div class="min-w-0">
+        <TerminalWidget
+          script={heroScript}
+          outputClass="h-[22rem]"
+          label="Terminal: a short introduction you can also type into"
+        />
+        <p class="mt-2.5 ui-meta m-0">
+          Simulated shell · tap it and type <code class="text-mute">help</code>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Four numbers -->
+  <section class="px-gutter py-10 border-b border-line bg-surface" aria-labelledby="numbers-heading">
+    <h2 id="numbers-heading" class="ui-label m-0 mb-6">Four numbers</h2>
+    <ul class="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
+      {HOME_FIGURES.map((f) => (
+        <li class="min-w-0" data-figure={f.entry}>
+          <a href={`/work/${f.entry}/`} class="block no-underline text-ink group">
+            <span class="block font-serif text-2xl font-medium tracking-tight text-ink group-hover:text-accent">{f.value}</span>
+            <span class="block mt-1.5 font-serif text-base text-mute leading-snug">{f.label}</span>
+          </a>
+          {f.note && <p class="ui-meta mt-1.5 m-0">{f.note}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 3. Career line -->
+  <section class="px-gutter py-12 border-b border-line" aria-labelledby="career-heading">
+    <h2 id="career-heading" class="ui-label m-0 mb-6">Career</h2>
+    <CareerLine />
+  </section>
+
+  <!-- 4. Case studies -->
+  <section class="px-gutter py-12 border-b border-line" aria-labelledby="cases-heading">
+    <h2 id="cases-heading" class="ui-label m-0 mb-8">Case studies</h2>
+    <div class="flex flex-col">
+      {caseStudies.map((entry) => (
+        <article class="border-t border-line-soft py-8 first:pt-0 first:border-t-0" data-case-study={entry.id}>
+          <div class="ui-meta mb-2">{entry.data.company}{entry.data.projectName ? ` (${entry.data.projectName})` : ''} · {entry.data.role} · {entry.data.period}</div>
+          <h3 class="font-serif text-xl font-medium text-ink m-0 mb-3">{entry.data.problem}</h3>
+          <p class="font-serif text-base text-mute leading-relaxed m-0 max-w-[40rem]">{entry.data.outcome}</p>
+          {figureFor[entry.id] === 'latency' && <LatencyFigure />}
+          {figureFor[entry.id] === 'pairs' && <DuplicatePairsFigure />}
+          <a href={`/work/${entry.id}/`} class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Read the case study →</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 5. Stack and contact -->
+  <section class="px-gutter py-12" aria-labelledby="stack-heading">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-10">
+      <div class="min-w-0">
+        <h2 id="stack-heading" class="ui-label m-0 mb-5">Stack</h2>
+        <ul class="list-none m-0 p-0 font-sans text-13 text-ink grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 w-fit" aria-label="Most used skills, with the number of work entries that list each">
+          {skills.map(([skill, n]) => (
+            <li class="contents"><span>{skill}</span><span class="text-mute text-right">{n}</span></li>
+          ))}
+        </ul>
+      </div>
+      <div class="min-w-0">
+        <h2 class="ui-label m-0 mb-5">Contact</h2>
+        <ul class="list-none m-0 p-0 flex flex-col gap-3 font-sans text-13">
+          <li><a href="mailto:admin@bustamam.tech" class="text-accent no-underline">admin@bustamam.tech</a></li>
+          <li><a href="https://github.com/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">GitHub <span class="text-faint">github.com/abustamam</span></a></li>
+          <li><a href="/rasheed-bustamam-resume.pdf" class="text-ink no-underline">Résumé <span class="text-faint">PDF</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </BaseLayout>

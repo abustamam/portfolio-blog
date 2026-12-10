@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/geist/index.css';
 import '@fontsource-variable/newsreader/index.css';
+import { AI_ORIGIN } from '../../consts/hosts';
 // The ai-demo, served at https://ai-demo.bustamam.tech/ (nginx maps that host's
 // / to this page; on bustamam.tech, /ai-demo/ redirects there). Moved from
 // abustamam/bustamam-tech-agency (src/pages/ai/index.astro) in #194. The form
@@ -607,7 +608,7 @@ import '@fontsource-variable/newsreader/index.css';
 <body>
 
 <nav>
-  <a href="https://bustamam.tech/automation/" class="nav-logo">Bustamam <span>Technology</span></a>
+  <a href={`${AI_ORIGIN}/automation/`} class="nav-logo">Bustamam <span>Technology</span></a>
 </nav>
 
 <main>
@@ -851,7 +852,7 @@ import '@fontsource-variable/newsreader/index.css';
 
     <div class="result-footer">
       <p>The two emails are real, but they are still being prepared and sent. The summary, priority and draft reply shown on this screen are an example this page built from what you typed; the owner's email carries its own, written by an AI model, which you are not watching. The &ldquo;Send this reply&rdquo; button is a mock and sends nothing.</p>
-      <a href="https://bustamam.tech/automation/">Want this for your business →</a>
+      <a href={`${AI_ORIGIN}/automation/`}>Want this for your business →</a>
       <button class="btn-reset" id="btn-reset">Try another vertical</button>
     </div>
   </div>

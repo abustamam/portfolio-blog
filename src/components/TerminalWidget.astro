@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { isPublished, readingStats } from '../utils/content';
 import type { SiteTerminalData } from './terminal/terminal-types';
 import { runCommandLine } from './terminal/terminal-commands';
+import { hrefFrom } from '../consts/hosts';
 
 interface Props {
   /**
@@ -53,7 +54,7 @@ function hrefFor(text: string): string | undefined {
   const email = text.match(/[\w.+-]+@[\w-]+\.[\w.]+/);
   if (email) return `mailto:${email[0]}`;
   const path = text.match(/(?:^|\s)(\/[a-z0-9/-]+)$/);
-  if (path) return path[1].endsWith('/') ? path[1] : `${path[1]}/`;
+  if (path) return hrefFrom(Astro.url.pathname, path[1].endsWith('/') ? path[1] : `${path[1]}/`);
   return undefined;
 }
 

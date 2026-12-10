@@ -1,38 +1,34 @@
 import { test, expect } from '@playwright/test';
 
-const HEADLINE = /I've been the first engineer\.\s*Now I do it part-time\./;
+const HEADLINE = /I build fast, AI-powered products\./;
 
+// protects=the home page leads with the employer-facing hero and the right title;
+// fails_when=the headline, the positioning line, the two links or the title change, or the old consulting copy comes back;
+// no_claim=does not check the sections below the hero (tests/home.spec.ts)
 test.describe('homepage hero copy', () => {
-  test('sells the fractional offer and drops the old copy', async ({ page }) => {
+  test('states the role, links the work and the résumé, and drops the consulting copy', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
-    await expect(page.getByText('founding engineer', { exact: false }).first()).toBeVisible();
+    const hero = page.locator('section[aria-labelledby="hero-heading"]');
+    await expect(hero).toContainText(
+      "Senior Software Engineer at Salty.ai. Before that, Staff Software Engineer at CDK Global and four years as Edvo's founding engineer.",
+    );
+    await expect(hero.getByRole('link', { name: 'See my work' })).toHaveAttribute('href', '/work');
+    await expect(hero.getByRole('link', { name: 'Résumé (PDF)' })).toHaveAttribute('href', '/rasheed-bustamam-resume.pdf');
+    await expect(hero.locator('a[href^="mailto:"]')).toHaveCount(0);
     const body = await page.locator('body').innerText();
-    expect(body).not.toContain('maxed out');
-    expect(body).not.toContain('Q3 2026');
-    expect(body).not.toContain('without the full-time hire');
-    await expect(page).toHaveTitle(/Fractional Founding Engineer/);
+    for (const gone of ['maxed out', 'Q3 2026', 'open to roles', 'Fractional founding engineer', 'Start a conversation']) {
+      expect(body).not.toContain(gone);
+    }
+    await expect(page).toHaveTitle('Rasheed Bustamam — Senior Software Engineer');
   });
 
-  test('lists the four offers in order and the proof strip', async ({ page }) => {
+  // protects=no link on the whole home page, nav and footer included, points at the AI pages or the cohort post;
+  // fails_when=any anchor href on / contains ai-quiz, ai-guides, ai-training or hands-on-ai-cohort;
+  // no_claim=does not check the other portfolio pages (scripts/check-links.mjs checks every built page) or absolute links to ai.bustamam.tech
+  test('main nav and homepage do not link to the AI pages', async ({ page }) => {
     await page.goto('/');
-    const offers = page.locator('#offers-heading + ol h3');
-    await expect(offers).toHaveText([
-      'Fractional founding engineer',
-      'Technical advisory',
-      'Scoped zero-to-one builds',
-      'AI coding tools that earn their keep',
-    ]);
-    const proof = page.getByRole('region', { name: 'Track record' });
-    await expect(proof).toContainText('Edvo');
-    await expect(proof).toContainText('CDK Global');
-    await expect(proof).toContainText('XYO');
-  });
-
-  test('main nav and homepage do not link to the AI cohort quiz', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('a[href*="ai-quiz"]')).toHaveCount(0);
-    await expect(page.locator('a[href*="hands-on-ai-cohort"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="ai-quiz"], a[href*="ai-guides"], a[href*="ai-training"], a[href*="hands-on-ai-cohort"]')).toHaveCount(0);
   });
 });
 
@@ -46,7 +42,8 @@ test.describe('hero terminal', () => {
 
     const output = page.locator('#widget-output');
     await expect(output).toContainText('senior software engineer at salty.ai');
-    await expect(output).toContainText('your turn: type help');
+    // The employer script ends on `resume`.
+    await expect(output).toContainText('résumé  /rasheed-bustamam-resume.pdf');
     await expect(output).not.toContainText('a few clients at a time');
     await expect(page.locator('#widget-input')).toBeVisible();
 
@@ -101,14 +98,11 @@ test.describe('hero terminal', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    // Scoped to the top chrome, hero, proof strip and offers. The selected-work
-    // cards are owned elsewhere and checked by their own tests.
+    // Scoped to the top chrome and the hero; tests/home.spec.ts checks the whole page.
     const overflowing = await page.evaluate(() => {
       const roots = [
         document.body.firstElementChild,
         document.querySelector('section[aria-labelledby="hero-heading"]'),
-        document.querySelector('section[aria-label="Track record"]'),
-        document.querySelector('section[aria-labelledby="offers-heading"]'),
       ].filter(Boolean) as Element[];
       return roots.flatMap((root) =>
         [root, ...root.querySelectorAll('*')]
@@ -127,15 +121,17 @@ test.describe('hero terminal', () => {
 test.describe('hero without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('shows headline, subhead, CTAs and the static session', async ({ page }) => {
+  test('shows headline, subhead, links and the static session', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
-    await expect(page.getByRole('link', { name: 'Start a conversation' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Résumé (PDF)' }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'See my work' })).toBeVisible();
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
     await expect(output.getByText('senior software engineer at salty.ai')).toBeVisible();
-    await expect(output.getByText('your turn: type help')).toBeVisible();
-    await expect(output.getByRole('link', { name: /\/work/ })).toHaveAttribute('href', '/work/');
+    for (const cmd of ['~ $ whoami', '~ $ work', '~ $ stack', '~ $ resume']) {
+      await expect(output.getByText(cmd, { exact: true })).toBeVisible();
+    }
+    await expect(output.getByRole('link', { name: /\/work\/edvo\// })).toHaveAttribute('href', '/work/edvo/');
   });
 });

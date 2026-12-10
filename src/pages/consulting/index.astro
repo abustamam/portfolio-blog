@@ -1,16 +1,15 @@
 ---
-// Not linked from anywhere and noindex until the site switch makes it the consulting home.
+// The consulting home, served on ai.bustamam.tech.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ConsultingHome from '../../components/consulting/ConsultingHome.astro';
-import { SITE_TITLE, SITE_DESCRIPTION } from '../../consts';
+import { CONSULTING_TITLE, CONSULTING_DESCRIPTION } from '../../consts';
 ---
 
 <BaseLayout
-  title={SITE_TITLE}
-  description={SITE_DESCRIPTION}
+  title={CONSULTING_TITLE}
+  description={CONSULTING_DESCRIPTION}
   chromePath="/"
   chrome="letterhead"
-  noindex
 >
   <ConsultingHome />
 </BaseLayout>

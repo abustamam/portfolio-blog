@@ -55,7 +55,10 @@ async function navigate(page: Page, selector: string, url: RegExp): Promise<bool
   return (await viewTransition(page)).used;
 }
 
-const HOME_TO_CASE_STUDY = ['a[data-work-card]', /\/work\/[^/]+\/$/] as const;
+// Home no longer lists work cards (they moved to /consulting/, on another host), so the
+// case-study round trips start from the /work/ index.
+const WORK_TO_CASE_STUDY = ['main a[href^="/work/"][href$="/"]', /\/work\/[^/]+\/$/] as const;
+const CASE_STUDY_TO_WORK = ['nav[aria-label="Primary"] a[href="/work"]', /\/work\/?$/] as const;
 const CASE_STUDY_TO_HOME = ['header a[href="/"]', /\/$/] as const;
 
 test.describe('view transitions', () => {
@@ -65,16 +68,16 @@ test.describe('view transitions', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
 
-    await page.goto('/');
+    await page.goto('/work/');
     await page.evaluate(() => {
       localStorage.removeItem('terminal:open');
       localStorage.setItem('theme', 'light');
     });
     await page.reload();
 
-    // Home → case study through a work card.
+    // Work index → case study.
     const transitions: boolean[] = [];
-    transitions.push(await navigate(page, ...HOME_TO_CASE_STUDY));
+    transitions.push(await navigate(page, ...WORK_TO_CASE_STUDY));
 
     // Theme picker.
     await page.locator('#theme-picker-btn').click();
@@ -134,9 +137,9 @@ test.describe('view transitions', () => {
 
   test('navigations animate when motion is allowed', async ({ page }) => {
     await recordViewTransitions(page);
-    await page.goto('/');
+    await page.goto('/work/');
     for (let i = 0; i < 4; i++) {
-      const [selector, url] = i % 2 ? CASE_STUDY_TO_HOME : HOME_TO_CASE_STUDY;
+      const [selector, url] = i % 2 ? CASE_STUDY_TO_WORK : WORK_TO_CASE_STUDY;
       const used = await navigate(page, selector, url);
       expect(used, `navigation ${i + 1} should be a view transition`).toBe(true);
       await expect.poll(async () => (await viewTransition(page)).animations).not.toBeNull();
@@ -173,10 +176,10 @@ test.describe('reduced motion', () => {
 
   test('navigations are plain page loads with no view transition', async ({ page }) => {
     await recordViewTransitions(page);
-    await page.goto('/');
+    await page.goto('/work/');
     const transitions: boolean[] = [];
     for (let i = 0; i < 4; i++) {
-      const [selector, url] = i % 2 ? CASE_STUDY_TO_HOME : HOME_TO_CASE_STUDY;
+      const [selector, url] = i % 2 ? CASE_STUDY_TO_WORK : WORK_TO_CASE_STUDY;
       transitions.push(await navigate(page, selector, url));
     }
     expect(transitions).toEqual([false, false, false, false]);

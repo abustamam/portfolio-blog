@@ -37,7 +37,7 @@ If mastery isn't the goal, what is?
 
 **Knowing what to ask.** AI can generate code, essays, business plans, legal documents, meal plans, workout routines. But it can't tell you which of those things you actually need. It can't tell you if the code it wrote has a subtle security flaw, if the business plan ignores your actual market constraints, or if the legal document would hold up in court.
 
-**Knowing when it's wrong.** AI is confidently wrong on a regular basis. It cites papers that don't exist. It generates code with subtle bugs. It gives medical advice that sounds plausible but isn't. The critical skill isn't knowing how to make AI generate *something* — it's knowing whether that something is *correct*. I wrote a short guide on [how to check it](/ai-guides/when-ai-is-wrong/).
+**Knowing when it's wrong.** AI is confidently wrong on a regular basis. It cites papers that don't exist. It generates code with subtle bugs. It gives medical advice that sounds plausible but isn't. The critical skill isn't knowing how to make AI generate *something* — it's knowing whether that something is *correct*. I wrote a short guide on [how to check it](https://ai.bustamam.tech/ai-guides/when-ai-is-wrong/).
 
 **Having deep domain knowledge.** This is the one that matters most. AI democratizes execution, but it doesn't democratize judgment. A non-technical person can now spin up a web app in an afternoon. But they can't tell if it's secure, scalable, or maintainable. They don't know what they don't know.
 
@@ -113,4 +113,4 @@ I tell her that AI literacy is not a competition. It's not a leaderboard. It's j
 
 And then I send her this blog post, which is much longer than the wall of text I promised to spare her. Sorry-not-sorry!
 
-*If you want the "enough to use the tool" part without the news cycle, I keep a few short [free guides](/ai-guides/): what's safe to paste, how to ask, and how to check the answer.*
+*If you want the "enough to use the tool" part without the news cycle, I keep a few short [free guides](https://ai.bustamam.tech/ai-guides/): what's safe to paste, how to ask, and how to check the answer.*

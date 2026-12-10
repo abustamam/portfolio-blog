@@ -13,6 +13,7 @@ const PAGES = [
   '/writing/',
   '/about/',
   '/contact/',
+  '/consulting/',
   '/colophon/',
   '/writing/six-ways-i-fooled-myself-benchmarking/',
   '/work/fyc-preguntale/',
@@ -56,7 +57,8 @@ test.describe('no decorative status', () => {
     await expect(hero.locator('.rounded-full.bg-accent')).toHaveCount(0);
   });
 
-  for (const path of ['/', '/writing/six-ways-i-fooled-myself-benchmarking/']) {
+  // The card now closes only the consulting home; the portfolio pages carry none (tests/home.spec.ts).
+  for (const path of ['/consulting/']) {
     test(`the closing call to action on ${path} shows the address and no dot or grid`, async ({ page }) => {
       await page.goto(path);
       const cta = page.locator('section', { hasText: 'a few clients at a time' }).last();
@@ -176,7 +178,8 @@ test('mono is not the interface typeface', () => {
 
 test('interface text renders in the sans face', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/');
+  // The consulting home has the offers heading and the mailto link in its hero; the portfolio home has neither.
+  await page.goto('/consulting/');
   const family = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).fontFamily);
   for (const sel of ['nav[aria-label="Primary"] a', '#offers-heading', 'footer a', 'section[aria-labelledby="hero-heading"] a[href^="mailto:"]']) {
     expect(await family(sel), sel).toMatch(/^"?Geist/);
@@ -218,7 +221,7 @@ test.describe('no unmotivated motion or boxes', () => {
   test('hovering a list item changes color, not position', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     for (const [path, sel] of [
-      ['/', 'a[data-work-card]'],
+      ['/consulting/', 'a[data-work-card]'],
       ['/ai-guides/', '.hub-card'],
     ] as const) {
       await page.goto(path);
@@ -236,7 +239,7 @@ test.describe('no unmotivated motion or boxes', () => {
 
   test('selected work is a list, not a grid of boxes', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
+    await page.goto('/consulting/'); // the selected-work list moved off the portfolio home with the consulting copy
     const rows = page.locator('a[data-work-card]');
     expect(await rows.count()).toBeGreaterThan(1);
     const boxes = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y) })));
@@ -262,7 +265,7 @@ test.describe('no unmotivated motion or boxes', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/contact/');
     const blocks = page.locator('#terminal-inert-siblings section');
-    expect(await blocks.count()).toBeGreaterThanOrEqual(3);
+    expect(await blocks.count()).toBeGreaterThanOrEqual(2); // email and elsewhere; the consulting section moved to /consulting/contact/
     const ys: number[] = [];
     for (const b of await blocks.all()) {
       await expect(b).toHaveCSS('border-left-width', '0px');

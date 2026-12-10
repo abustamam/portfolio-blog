@@ -9,15 +9,15 @@ audience: "general"
 kind: "Announcement"
 ---
 
-**Update, November 30, 2026:** Sign-ups are closed while I rework the training. The [free guides](/ai-guides/) stay free, and the [track finder](/ai-quiz) still works. The rest of this post is as I wrote it in November.
+**Update, November 30, 2026:** Sign-ups are closed while I rework the training. The [free guides](https://ai.bustamam.tech/ai-guides/) stay free, and the [track finder](https://ai.bustamam.tech/ai-quiz) still works. The rest of this post is as I wrote it in November.
 
 A few people in my community have asked me some version of the same question: *can you just teach us this stuff?*
 
 Not "explain what a large language model is." They've read those articles. They want to sit down with someone who uses these tools every day and get their own work done faster.
 
-So I'm running a small, hands-on AI cohort. The [quiz](/ai-quiz) tells me who's coming and what they need, and points you to the track that fits.
+So I'm running a small, hands-on AI cohort. The [quiz](https://ai.bustamam.tech/ai-quiz) tells me who's coming and what they need, and points you to the track that fits.
 
-**[Take the quiz →](/ai-quiz)** It's ten questions and takes about four minutes.
+**[Take the quiz →](https://ai.bustamam.tech/ai-quiz)** It's ten questions and takes about four minutes.
 
 ---
 
@@ -37,7 +37,7 @@ That range is the reason I'm not building one generic course. A beginner and som
 
 **A small cohort.** Online, on Google Meet, with up to 8 people per track. Small enough that everyone gets their own workflow looked at.
 
-**Built for masjid, school and nonprofit work.** Most AI training assumes you work at a tech company. A lot of the people asking me run community organizations on volunteer time and thin budgets, so that's what the examples come from. We'll also spend real time on privacy and ethics: [what you should never paste into an AI tool](/ai-guides/never-paste/), and how to get the same help without exposing someone's personal details.
+**Built for masjid, school and nonprofit work.** Most AI training assumes you work at a tech company. A lot of the people asking me run community organizations on volunteer time and thin budgets, so that's what the examples come from. We'll also spend real time on privacy and ethics: [what you should never paste into an AI tool](https://ai.bustamam.tech/ai-guides/never-paste/), and how to get the same help without exposing someone's personal details.
 
 ---
 
@@ -57,7 +57,7 @@ The quiz points you to a track. It measures what you actually do with AI, not ho
 
 People have asked both. It's online, on Google Meet, in the evening (6:30–8:00pm Pacific).
 
-I'm not selling seats right now, so there is no price to quote. If that changes, the [training page](/ai-training/) will say so first.
+I'm not selling seats right now, so there is no price to quote. If that changes, the [training page](https://ai.bustamam.tech/ai-training/) will say so first.
 
 ---
 
@@ -65,8 +65,8 @@ I'm not selling seats right now, so there is no price to quote. If that changes,
 
 It takes about four minutes, and you get a result at the end: your track, what it covers, and what you'd build, based on the task you tell me you want back. The quiz doesn't ask for your name or contact details. On the result screen you can leave an email or WhatsApp number if you'd like to hear from me when the training reopens.
 
-Not ready for a quiz? The [free guides](/ai-guides/) cover the same habits in a few minutes each, starting with [what's safe to paste](/ai-guides/never-paste/) and [the five-part prompt](/ai-guides/prompt/).
+Not ready for a quiz? The [free guides](https://ai.bustamam.tech/ai-guides/) cover the same habits in a few minutes each, starting with [what's safe to paste](https://ai.bustamam.tech/ai-guides/never-paste/) and [the five-part prompt](https://ai.bustamam.tech/ai-guides/prompt/).
 
-**[Find your track →](/ai-quiz)**
+**[Find your track →](https://ai.bustamam.tech/ai-quiz)**
 
 If you know someone who keeps saying they "should really learn this AI stuff," send it to them too.

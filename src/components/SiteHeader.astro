@@ -24,8 +24,6 @@ const PORTFOLIO_NAV = [
   { href: '/writing', label: 'writing', match: ['/writing', '/series'] },
   { href: '/work', label: 'work', match: ['/work'] },
   { href: '/about', label: 'about', match: ['/about'] },
-  { href: '/ai-guides/', label: 'ai guides', match: ['/ai-guides'] },
-  { href: '/ai-training/', label: 'ai training', match: ['/ai-training', '/ai-quiz', '/ai-cohort'] },
   { href: '/contact', label: 'contact', match: ['/contact'] },
 ];
 const AI_NAV = [
@@ -36,7 +34,7 @@ const AI_NAV = [
   { href: '/work', label: 'work', match: ['/work'] },
   { href: '/about', label: 'about', match: ['/about'] },
 ];
-// The portfolio nav keeps root-relative links, including to the AI pages.
+// The portfolio nav links only to portfolio pages, all root-relative.
 const onAiHost = isAiPath(pathname);
 const NAV = (onAiHost ? AI_NAV : PORTFOLIO_NAV)
   .filter((item) => TRAINING.open || item.href !== '/ai-training/')

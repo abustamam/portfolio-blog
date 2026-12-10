@@ -18,7 +18,7 @@ test.describe('AI page social cards', () => {
   for (const card of AI_CARDS) {
     test(`${card.path} shares its own 1200x630 card`, () => {
       const html = readFileSync(`${DIST}${card.path.slice(1)}index.html`, 'utf8');
-      const image = `https://bustamam.tech/og/ai/${card.id}.png`;
+      const image = `https://ai.bustamam.tech/og/ai/${card.id}.png`;
       expect(meta(html, 'og:image')).toBe(image);
       expect(meta(html, 'twitter:image')).toBe(image);
       expect(meta(html, 'og:image:width')).toBe('1200');

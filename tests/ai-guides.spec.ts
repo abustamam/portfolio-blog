@@ -39,11 +39,8 @@ function publishedFromSource() {
 
 const html = (path: string) => readFileSync(`${DIST}${path.slice(1)}index.html`, 'utf8');
 const meta = (doc: string, prop: string) => doc.match(new RegExp(`<meta property="${prop}" content="([^"]+)"`))?.[1];
-const sitemap = () =>
-  readdirSync(DIST)
-    .filter((f) => /^sitemap-\d+\.xml$/.test(f))
-    .map((f) => readFileSync(DIST + f, 'utf8'))
-    .join('');
+// The AI paths are in dist/ai-sitemap.xml, served from the AI host.
+const sitemap = () => readFileSync(`${DIST}ai-sitemap.xml`, 'utf8');
 
 function pngSize(buf: Buffer) {
   expect(buf.subarray(1, 4).toString('ascii')).toBe('PNG');
@@ -62,10 +59,10 @@ test.describe('free AI guides: build output', () => {
       const doc = html(path);
       expect(doc).not.toMatch(/<meta name="robots"[^>]*noindex/);
       expect(doc.match(/<title>([^<]*)<\/title>/)?.[1]).not.toContain('Hands-on AI cohort');
-      expect(sitemap()).toContain(`<loc>https://bustamam.tech${path}</loc>`);
+      expect(sitemap()).toContain(`<loc>https://ai.bustamam.tech${path}</loc>`);
 
       const card = path === HUB ? 'guides' : `guides/${path.split('/')[2]}`;
-      const image = `https://bustamam.tech/og/ai/${card}.png`;
+      const image = `https://ai.bustamam.tech/og/ai/${card}.png`;
       expect(meta(doc, 'og:image')).toBe(image);
       expect(meta(doc, 'twitter:image')).toBe(image);
       const png = readFileSync(`${DIST}og/ai/${card}.png`);

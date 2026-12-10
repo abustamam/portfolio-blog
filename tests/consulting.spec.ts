@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { CONSULTING_TITLE, CONSULTING_DESCRIPTION } from '../src/consts';
 
-// protects=/consulting/ and /consulting/contact/ build, stay out of search, and read the same as today's / and /contact;
-// fails_when=either page is missing, lacks the robots noindex meta, or its visible text differs from the page it copies;
-// no_claim=does not check links (cross-host links are the switch issue's), nothing links to these pages yet, and the sitemap script is tested in scripts/
+// protects=/consulting/ and /consulting/contact/ build, are indexable with a canonical on the AI host, and are no longer copies of / and /contact/;
+// fails_when=either page is missing, carries a robots meta, has a canonical off the AI host, loses its own title, description, h1 or availability card, or its visible text equals the portfolio page's;
+// no_claim=does not check links (scripts/check-links.mjs does), and the sitemap is tested in scripts/ and the AI specs
 const PAIRS: [consulting: string, original: string][] = [
   ['/consulting/', '/'],
   ['/consulting/contact/', '/contact/'],
@@ -25,21 +26,81 @@ async function mainText(page: import('@playwright/test').Page, path: string) {
 
 for (const [consulting, original] of PAIRS) {
   test.describe(consulting, () => {
-    test('renders and is noindex', async ({ page }) => {
+    test('renders and is indexable', async ({ page }) => {
       const response = await page.goto(consulting);
       expect(response?.status()).toBe(200);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ai.bustamam.tech${consulting}`);
       await expect(page.locator('h1').first()).toBeVisible();
     });
 
-    test(`matches ${original} in visible text`, async ({ page }) => {
+    test(`is not a copy of ${original}`, async ({ page }) => {
       const a = await mainText(page, consulting);
       const b = await mainText(page, original);
       expect(a.length).toBeGreaterThan(200);
-      expect(a).toBe(b);
+      expect(a).not.toBe(b);
     });
   });
 }
+
+// The consulting home is today's consulting home, moved as is: its own strings must be there.
+test.describe('/consulting/ is the consulting home', () => {
+  test('has its own title, description, headline and availability card', async ({ page }) => {
+    await page.goto('/consulting/');
+    await expect(page).toHaveTitle(CONSULTING_TITLE);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', CONSULTING_DESCRIPTION);
+    await expect(page.locator('h1')).toHaveText(/I've been the first engineer\.\s*Now I do it part-time\./);
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ai.bustamam.tech/consulting/');
+    const card = page.locator('section', { hasText: 'a few clients at a time' }).last();
+    await expect(card.getByRole('link', { name: 'Start a conversation' })).toHaveAttribute('href', 'mailto:admin@bustamam.tech');
+  });
+
+  test('/consulting/contact/ keeps the consulting contact copy', async ({ page }) => {
+    await page.goto('/consulting/contact/');
+    await expect(page).toHaveTitle('Contact — Rasheed Bustamam');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /consulting engagements/);
+    await expect(page.locator('h1')).toHaveText('Contact.');
+  });
+
+  test('lists the four offers in order and the proof strip', async ({ page }) => {
+    await page.goto('/consulting/');
+    const offers = page.locator('#offers-heading + ol h3');
+    await expect(offers).toHaveText([
+      'Fractional founding engineer',
+      'Technical advisory',
+      'Scoped zero-to-one builds',
+      'AI coding tools that earn their keep',
+    ]);
+    const proof = page.getByRole('region', { name: 'Track record' });
+    await expect(proof).toContainText('Edvo');
+    await expect(proof).toContainText('CDK Global');
+    await expect(proof).toContainText('XYO');
+  });
+
+  test('the hero terminal replays whoami and start-here, then hands over', async ({ page }) => {
+    await page.goto('/consulting/');
+    const widget = page.locator('#terminal-widget');
+    await expect(widget).toHaveAttribute('data-intro-done', '', { timeout: 15_000 });
+    const output = page.locator('#widget-output');
+    await expect(output).toContainText('senior software engineer at salty.ai');
+    await expect(output).toContainText('your turn: type help');
+    await expect(output).not.toContainText('a few clients at a time');
+    await expect(page.locator('#widget-input')).toBeVisible();
+  });
+});
+
+test.describe('/consulting/ hero without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('shows the static start-here session', async ({ page }) => {
+    await page.goto('/consulting/');
+    const output = page.locator('#widget-output');
+    await expect(output.getByText('~ $ whoami')).toBeVisible();
+    await expect(output.getByText('senior software engineer at salty.ai')).toBeVisible();
+    await expect(output.getByText('your turn: type help')).toBeVisible();
+    await expect(output.getByRole('link', { name: /\/work/ })).toHaveAttribute('href', 'https://bustamam.tech/work/'); // /work/ is on the other host, so the link is absolute
+  });
+});
 
 // protects=the home page stays indexable while the /consulting/ copies are noindex;
 // fails_when=/ gains a robots meta tag of any kind;

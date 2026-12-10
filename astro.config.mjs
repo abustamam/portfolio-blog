@@ -6,6 +6,7 @@ import { defineConfig } from 'astro/config';
 
 import tailwindcss from '@tailwindcss/vite';
 
+import { isAiPath } from './src/consts/hosts.ts';
 import remarkSmartypantsHeadings from './src/plugins/remark-smartypants-headings.mjs';
 
 // https://astro.build/config
@@ -14,13 +15,12 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      // Redirect-only pages (harmless if they do not exist)
+      // Redirect-only pages (harmless if they do not exist), then every page the AI host
+      // serves: those are in dist/ai-sitemap.xml (scripts/build-ai-sitemap.mjs).
       filter: (page) =>
         !/\/work\/(cdk-global|embedded-insurance)\/?$/.test(page) &&
-        !/\/ai-cohort\//.test(page) && // unlisted cohort pages (noindex too)
-        !/\/automation\/?$/.test(page) && // draft small business automation page (noindex too)
         !/\/ai-demo\/?$/.test(page) && // served on ai-demo.bustamam.tech; redirects from here
-        !/\/ai-training\/reserved\/?$/.test(page), // post-deposit landing page (noindex too)
+        !isAiPath(new URL(page).pathname),
     }),
   ],
   markdown: {

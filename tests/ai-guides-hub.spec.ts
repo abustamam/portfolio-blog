@@ -180,8 +180,9 @@ test.describe('start here: pure ordering', () => {
 
 test.describe('links in', () => {
   test('the desktop header and the mobile drawer link /ai-guides/', async ({ page }) => {
+    // The portfolio header no longer carries AI links (site-header.spec.ts); the AI host's does.
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto('/ai-quiz/');
     await expect(page.locator('nav[aria-label="Primary"] a[href="/ai-guides/"]')).toBeVisible();
     await page.setViewportSize({ width: 375, height: 800 });
     await page.locator('#site-nav-open').click();
@@ -189,7 +190,8 @@ test.describe('links in', () => {
   });
 
   test('the homepage and /ai-training/ link the hub', async ({ page }) => {
-    await page.goto('/');
+    // The homepage line moved to /consulting/ with the rest of the AI copy.
+    await page.goto('/consulting/');
     await expect(page.locator('section a[href="/ai-guides/"]').first()).toBeVisible();
     await page.goto('/ai-training/');
     await expect(page.locator('.training-actions a[href="/ai-guides/"]').first()).toBeVisible();
