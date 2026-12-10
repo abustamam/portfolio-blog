@@ -377,6 +377,9 @@ const CITED_WHOLE = new RegExp(`^${CITED_PATH}$`);
  * read with nothing printed to say so.
  */
 const FILES_HEADING = /^[ \t]*(#{1,6})[ \t]+Files(?:[ \t]+Reference)?[ \t]*$/;
+/** CRLF and lone CR are line endings too; a trailing `\r` breaks heading and fence matching. */
+const LINE_BREAK = /\r\n|\r|\n/;
+
 /** Any ATX heading, captured so its level can be compared. */
 const ANY_HEADING = /^[ \t]*(#{1,6})[ \t]+\S/;
 /**
@@ -428,9 +431,6 @@ function fenceTracker(): { step: (line: string) => boolean } {
  * a shell comment is not a heading, and treating one as a section boundary
  * would silently truncate the change set.
  */
-/** CRLF and lone CR are line endings too; a trailing `\r` breaks heading and fence matching. */
-const LINE_BREAK = /\r\n|\r|\n/;
-
 function filesSection(body: string): string | null {
 	const lines = body.split(LINE_BREAK);
 	const fence = fenceTracker();

@@ -2194,4 +2194,12 @@ describe("CRLF issue bodies (#231)", () => {
 		expect(extractDependencies(body).blockedBy).toEqual([]);
 		expect(splitQuotedText(body).stated).toBe("plain");
 	});
+
+	test("a lone-CR body splits like LF: the section ends and a fence is quoted", () => {
+		const body = "## Files\r- src/a.ts\r## Out of Scope\r- src/b.ts";
+		expect(extractPaths(body)).toEqual(["src/a.ts"]);
+		const fenced = "```\rBlocked by #939\r```\rplain";
+		expect(extractDependencies(fenced).blockedBy).toEqual([]);
+		expect(splitQuotedText(fenced).stated).toBe("plain");
+	});
 });
