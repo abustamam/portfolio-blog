@@ -1,8 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { loadHosts } from './lib/hosts.mjs';
 
 const dist = resolve(process.cwd(), 'dist');
+const { mainOrigin, aiOrigin, isAiPath, originFor } = loadHosts();
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -35,10 +37,12 @@ const meta = (page, attr, name) => {
   return m?.[1];
 };
 
-const APEX = 'https://bustamam.tech/';
+const APEX = `${mainOrigin}/`;
 // Pages built here but served on a host of their own (nginx.conf). Their
 // canonical and og:url must be exactly that host; images still come from the apex.
 const OWN_HOST = { 'ai-demo/index.html': 'https://ai-demo.bustamam.tech/' };
+// The URL path a built file is served at: dist/x/index.html is /x/.
+const pathOf = (rel) => `/${rel.replace(/(^|\/)index\.html$/, '$1')}`;
 const pages = walk(dist).filter((f) => f.endsWith('.html'));
 const imageCache = new Map();
 let checked = 0;
@@ -55,13 +59,16 @@ for (const file of pages) {
   }
   checked++;
 
+  // Every page's canonical, og:url and card images sit on the host that serves it (src/consts/hosts.ts).
+  const pagePath = pathOf(rel);
+  const expectedOrigin = OWN_HOST[rel] ?? `${originFor(pagePath)}/`;
   const canonical = page.match(/<link[^>]*rel="canonical"[^>]*href="([^"]*)"/)?.[1];
   const ogUrl = meta(page, 'property', 'og:url');
   for (const [label, value] of [['canonical', canonical], ['og:url', ogUrl]]) {
     if (!value) fail(`${rel}: missing ${label}`);
     else if (value.includes('blog.bustamam.tech')) fail(`${rel}: ${label} contains blog.bustamam.tech (${value})`);
-    else if (OWN_HOST[rel] ? value !== OWN_HOST[rel] : !value.startsWith(APEX)) {
-      fail(`${rel}: ${label} is not ${OWN_HOST[rel] ?? 'an apex URL'} (${value})`);
+    else if (!value.startsWith(expectedOrigin)) {
+      fail(`${rel}: ${label} is not on ${expectedOrigin} for ${pagePath} (${value})`);
     }
   }
 
@@ -72,7 +79,9 @@ for (const file of pages) {
       fail(`${rel}: missing ${prop}`);
       continue;
     }
-    if (!url.startsWith(APEX)) fail(`${rel}: ${prop} is not an absolute apex URL (${url})`);
+    // Images follow the page's host, except ai-demo's, which keep the apex.
+    const imageOrigin = OWN_HOST[rel] ? APEX : `${originFor(pagePath)}/`;
+    if (!url.startsWith(imageOrigin)) fail(`${rel}: ${prop} is not an absolute URL on ${imageOrigin} (${url})`);
     if (!/\.(png|jpe?g)$/i.test(new URL(url).pathname)) {
       fail(`${rel}: ${prop} is not a PNG/JPEG (${url})`);
       continue;
@@ -106,6 +115,21 @@ for (const f of ['rss.xml', 'feed.json', 'sitemap-0.xml']) {
   const body = readFileSync(p, 'utf8');
   if (body.includes('blog.bustamam.tech')) fail(`${f} contains blog.bustamam.tech`);
   if (!body.includes(APEX)) fail(`${f} has no apex URLs`);
+}
+
+// ── Sitemaps: each host lists only its own pages ─────────────────────────
+const locs = (file) => (existsSync(join(dist, file)) ? [...readFileSync(join(dist, file), 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]) : null);
+const mainLocs = locs('sitemap-0.xml');
+for (const loc of mainLocs ?? []) {
+  if (isAiPath(new URL(loc).pathname)) fail(`sitemap-0.xml lists an AI path (${loc})`);
+}
+const aiLocs = locs('ai-sitemap.xml');
+if (!aiLocs) fail('missing ai-sitemap.xml');
+else {
+  for (const loc of aiLocs) {
+    if (!loc.startsWith(`${aiOrigin}/`) || !isAiPath(new URL(loc).pathname)) fail(`ai-sitemap.xml lists a non-AI URL (${loc})`);
+  }
+  if (!aiLocs.includes(`${aiOrigin}/consulting/`)) fail('ai-sitemap.xml does not list /consulting/');
 }
 
 if (failures.length > 0) {

@@ -92,12 +92,26 @@ test.describe('portfolio header and footer', () => {
       '/writing',
       '/work',
       '/about',
-      '/ai-guides/',
-      ...(TRAINING_OPEN ? ['/ai-training/'] : []),
       '/contact',
       '/writing',
     ]);
     const footer = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-    expect(footer).toEqual([...(TRAINING_OPEN ? ['/ai-training/'] : []), '/rss.xml', '/feed.json', '/colophon']);
+    expect(footer).toEqual(['/rss.xml', '/feed.json', '/colophon']);
   });
+
+  // protects=a visitor on a portfolio page is not offered the AI guides, training or consulting, in the header, the drawer or the footer;
+  // fails_when=any nav or footer link on a portfolio page points at an AI path or the AI host, or a nav label says ai or consulting;
+  // no_claim=says nothing about links in page bodies (scripts/check-links.mjs covers those)
+  for (const path of ['/', '/writing/', '/work/', '/about/', '/contact/']) {
+    test(`${path} has no AI links in its nav or footer`, async ({ page }) => {
+      await page.goto(path);
+      const links = await page.locator('header a, footer a, nav a').evaluateAll((as) =>
+        as.map((a) => ({ href: a.getAttribute('href') ?? '', text: (a.textContent ?? '').trim().toLowerCase() })),
+      );
+      for (const { href, text } of links) {
+        expect(href, `link "${text}"`).not.toMatch(/\/(ai-guides|ai-training|ai-quiz|ai-cohort|automation|consulting)(\/|$)|ai\.bustamam\.tech/);
+        expect(text).not.toMatch(/\bai (guides|training)\b|consulting/);
+      }
+    });
+  }
 });

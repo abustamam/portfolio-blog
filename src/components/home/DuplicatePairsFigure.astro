@@ -1,0 +1,23 @@
+---
+// Two bars: duplicate driver pairs before and after, from the Salty.ai case study.
+import { DUPLICATE_PAIRS } from '../../consts/homeFigures';
+
+const MAX_W = 220;
+const before = Math.round((DUPLICATE_PAIRS.before / DUPLICATE_PAIRS.before) * MAX_W);
+const label = `Duplicate driver pairs in a replay of a week of production calls: ${DUPLICATE_PAIRS.before} before, ${DUPLICATE_PAIRS.after} after.`;
+---
+
+<figure class="m-0 mt-6">
+	<svg viewBox="0 0 360 84" class="w-full max-w-[22.5rem] h-auto block" role="img" aria-label={label}>
+		<g class="font-sans" font-size="12">
+			<text x="0" y="22" class="fill-mute">before</text>
+			<rect x="56" y="8" width={before} height="20" class="fill-mute" />
+			<text x={56 + before + 8} y="23" class="fill-ink">{DUPLICATE_PAIRS.before}</text>
+
+			<text x="0" y="62" class="fill-mute">after</text>
+			<rect x="56" y="48" width="2" height="20" class="fill-accent" />
+			<text x="66" y="63" class="fill-ink">{DUPLICATE_PAIRS.after}</text>
+		</g>
+	</svg>
+	<figcaption class="ui-meta mt-2">Duplicate driver pairs, a week of production calls replayed. Bars share one linear scale.</figcaption>
+</figure>

@@ -7,7 +7,7 @@ export const RESERVED_CONTACT = {
   mailto: 'mailto:admin@bustamam.tech',
 } as const;
 
-export const SHARE_URL = 'https://bustamam.tech/ai-training/';
+export const SHARE_URL = 'https://ai.bustamam.tech/ai-training/';
 
 export interface ReservedGuide {
   href: string;

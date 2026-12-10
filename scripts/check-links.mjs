@@ -6,7 +6,9 @@
 // resolve to a file. No network calls: external URLs are ignored.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, resolve, relative, sep } from 'node:path';
+import { loadHosts } from './lib/hosts.mjs';
 
+const { isAiPath } = loadHosts();
 const dist = resolve(process.argv[2] ?? 'dist');
 if (!existsSync(dist)) {
 	console.error(`check-links: ${dist} does not exist. Run the build first.`);
@@ -42,10 +44,15 @@ const srcsetRe = /\ssrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 // ai-quiz-intake service (see docs/ai-quiz-setup.md).
 const SERVER_ROUTES = new Set(['/api/ai-quiz/whatsapp']);
 
+// Served on both hosts from the same directory (the shared-files locations of the AI server block in nginx.conf).
+// Both hosts also answer / (the AI host redirects it to /ai-guides/).
+const SHARED_FILES = /^\/(?:$|_astro\/|fonts\/|downloads\/|og\/|favicon\.ico$|favicon-32\.png$|apple-touch-icon\.png$|bustamam-favicon\.svg$|bustamam-technology-wordmark\.(svg|png)$|build-info\.json$)/;
+
 const files = walk(dist).filter((f) => f.endsWith('.html'));
 let checked = 0;
 let skipped = 0;
 const broken = [];
+const crossHost = [];
 
 function check(file, raw) {
 	const url = raw.trim();
@@ -57,6 +64,12 @@ function check(file, raw) {
 	const abs = clean.startsWith('/') ? clean : new URL(clean, 'http://x' + pageUrl).pathname;
 	checked++;
 	if (SERVER_ROUTES.has(abs)) return;
+	// A root-relative link stays on the page's host. A link that crosses hosts must be absolute
+	// (hrefFrom in src/consts/hosts.ts), or the other host answers it with a redirect.
+	if (clean.startsWith('/') && !SHARED_FILES.test(abs)) {
+		const servedPath = pageUrl.replace(/index\.html$/, '');
+		if (isAiPath(servedPath) !== isAiPath(abs)) crossHost.push({ page: servedPath, link: url });
+	}
 	if (!resolves(abs)) broken.push({ page: pageUrl, link: url });
 }
 
@@ -74,6 +87,7 @@ for (const file of files) {
 	}
 }
 
-console.log(`check-links: ${files.length - skipped} pages scanned (${skipped} redirect stubs skipped), ${checked} internal links checked, ${broken.length} broken`);
+console.log(`check-links: ${files.length - skipped} pages scanned (${skipped} redirect stubs skipped), ${checked} internal links checked, ${broken.length} broken, ${crossHost.length} crossing hosts`);
 for (const b of broken) console.error(`  BROKEN ${b.link}  (on ${b.page})`);
-process.exit(broken.length ? 1 : 0);
+for (const b of crossHost) console.error(`  CROSS-HOST ${b.link}  (on ${b.page}; link to the other host with an absolute URL)`);
+process.exit(broken.length || crossHost.length ? 1 : 0);

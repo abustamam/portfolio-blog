@@ -1,6 +1,7 @@
 ---
-// Not linked from anywhere and noindex until the site switch makes it the contact page.
+// The consulting contact page, served on ai.bustamam.tech.
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { MAIN_ORIGIN } from '../../consts/hosts';
 ---
 
 <BaseLayout
@@ -8,7 +9,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   description="Get in touch with Rasheed Bustamam for consulting engagements, collaborations, or general inquiries."
   chromePath="/contact"
   chrome="letterhead"
-  noindex
 >
   <div class="page-shell pt-12 pb-20">
     <div class="mb-7 ui-meta text-mute">
@@ -39,7 +39,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           I take on a small number of consulting engagements each quarter. If you're building something in the web or mobile space and need a senior engineer who can think across the full stack, let's talk.
         </p>
         <p class="font-serif text-base leading-relaxed text-mute m-0">
-          For a full picture of past work, see the <a href="/work" class="text-accent no-underline">work page</a>.
+          For a full picture of past work, see the <a href={`${MAIN_ORIGIN}/work`} class="text-accent no-underline">work page</a>.
         </p>
       </section>
 
@@ -49,7 +49,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           <a href="https://github.com/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">
             GitHub <span class="text-faint">github.com/abustamam</span>
           </a>
-          <a href="/rss.xml" class="text-ink no-underline">
+          <a href={`${MAIN_ORIGIN}/rss.xml`} class="text-ink no-underline">
             RSS <span class="text-faint">/rss.xml</span>
           </a>
         </div>

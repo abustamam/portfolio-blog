@@ -65,9 +65,30 @@ check /services                             301 /work/
 check /projects/                            301 /work/
 check /work/cdk-global                      301 /work/salty/
 check /work/embedded-insurance/             301 /work/salty-ai/
-check /ai-cohort-1                          301 '/ai-training/#everyday'
-check /ai-cohort-2/                         301 '/ai-training/#connect'
 check /ai-demo                               301 https://ai-demo.bustamam.tech/
+# The moved AI and consulting paths redirect to the AI host, path and query kept
+# (every row of the portfolio-host table in docs/superpowers/specs/2026-12-09-site-split-design.md).
+M=bustamam.tech
+AI=https://ai.bustamam.tech
+check /ai-guides/                           301 $AI/ai-guides/                    $M
+check '/ai-guides/prompt/?utm_source=x'     301 "$AI/ai-guides/prompt/?utm_source=x" $M
+check /ai-training                          301 $AI/ai-training                   $M
+check /ai-training/reserved/                301 $AI/ai-training/reserved/         $M
+check /ai-quiz                              301 $AI/ai-quiz                       $M
+check /ai-quiz/                             301 $AI/ai-quiz/                      $M
+check /ai-cohort/waitlist/                  301 $AI/ai-cohort/waitlist/           $M
+check /automation                           301 $AI/automation/                   $M
+check /automation/                          301 $AI/automation/                   $M
+check '/automation?v=1'                     301 "$AI/automation/?v=1"             $M
+check /ai-cohort-1                          301 "$AI/ai-training/#everyday"       $M
+check /ai-cohort-2/                         301 "$AI/ai-training/#connect"        $M
+check '/ai-cohort-2/?a=1'                   301 "$AI/ai-training/?a=1#connect"    $M
+check /consulting/                          301 $AI/consulting/                   $M
+check /consulting/contact/                  301 $AI/consulting/contact/           $M
+# Not on the list: a longer name that only starts with a prefix stays a portfolio path (404 here, no dist).
+check /ai-guides-evil                       404 -                                 $M
+check /automationx                          404 -                                 $M
+check /api/ai-quiz/demo                     404 -                                 $M
 check '/ai-demo/?v=dental'                  301 'https://ai-demo.bustamam.tech/?v=dental'
 D=ai-demo.bustamam.tech
 check /ai-demo/                             301 /                         $D
@@ -96,6 +117,10 @@ check /work/                                301 https://bustamam.tech/work/     
 check '/writing/foo/?a=1'                   301 'https://bustamam.tech/writing/foo/?a=1'  $A
 check /about                                301 https://bustamam.tech/about               $A
 check /rss.xml                              301 https://bustamam.tech/rss.xml             $A
+check /feed.json                            301 https://bustamam.tech/feed.json           $A
+check /contact                              301 https://bustamam.tech/contact             $A
+check /series/x/                            301 https://bustamam.tech/series/x/           $A
+check /colophon                             301 https://bustamam.tech/colophon            $A
 check /ai-guides-evil                       301 https://bustamam.tech/ai-guides-evil      $A
 # Uppercase escapes: newer curl uppercases them before sending, older curl sends them as typed, and nginx echoes what it got.
 check '/x%0D%0AX-Injected:%20yes'           301 'https://bustamam.tech/x%0D%0AX-Injected:%20yes' $A
