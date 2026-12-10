@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
+import { canonicalPaths } from "./lib/canonical-paths";
 import {
 	blockerTags,
 	CITED_ROOT_FILES,
@@ -456,11 +457,14 @@ const missingByIssue = new Map<number, string[]>();
 const unrecognisedByIssue = new Map<number, string[]>();
 
 const issues = raw.map((i) => {
-	const { present: paths, missing } = splitCitations(
+	const { present, missing } = splitCitations(
 		extractPaths(i.body ?? ""),
 		(p) => known.has(p),
 	);
 	if (missing.length > 0) missingByIssue.set(i.number, missing);
+	// Resolve symlinks AFTER the existence check, so the conflict surface names
+	// each real file once: `.claude/skills/x` and `.agents/skills/x` are one.
+	const paths = canonicalPaths(present, process.cwd());
 	const unread = unrecognisedFilesEntries(i.body ?? "");
 	if (unread.length > 0) unrecognisedByIssue.set(i.number, unread);
 	const labels = (i.labels ?? []).map((l) => l.name);
