@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import profilePic from '../assets/profile-pic.jpeg';
+import { AI_ORIGIN } from '../consts/hosts';
 ---
 
 <BaseLayout
@@ -32,7 +33,7 @@ import profilePic from '../assets/profile-pic.jpeg';
         <p>
           I'm <strong>Rasheed Bustamam</strong>, a software engineer in California.
           I also run a small AI training and consulting practice,
-          <a href="https://ai.bustamam.tech/consulting/">Bustamam Technology</a>.
+          <a href={`${AI_ORIGIN}/consulting/`}>Bustamam Technology</a>.
         </p>
 
         <p>

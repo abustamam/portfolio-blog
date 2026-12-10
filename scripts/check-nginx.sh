@@ -18,9 +18,13 @@ DIST=$(mktemp -d)
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$DIST"; }
 trap cleanup EXIT
 mkdir -p "$DIST/about" "$DIST/ai-demo" "$DIST/automation" "$DIST/_astro"
+# One page under each moved prefix, with a body marker, so the AI host's rows can tell a page served from a 404.
+for p in ai-guides ai-guides/prompt ai-training/reserved ai-quiz ai-cohort/waitlist automation consulting consulting/contact; do
+  mkdir -p "$DIST/$p"
+  echo "<html>page-$p</html>" > "$DIST/$p/index.html"
+done
 echo '<html></html>' > "$DIST/about/index.html"
 echo '<html></html>' > "$DIST/ai-demo/index.html"
-echo '<html></html>' > "$DIST/automation/index.html"
 echo 'a{}' > "$DIST/_astro/a.css"
 echo '<html>404</html>' > "$DIST/404.html"
 echo '{}' > "$DIST/build-info.json"
@@ -66,6 +70,9 @@ check /projects/                            301 /work/
 check /work/cdk-global                      301 /work/salty/
 check /work/embedded-insurance/             301 /work/salty-ai/
 check /ai-demo                               301 https://ai-demo.bustamam.tech/
+# protects=every moved AI and consulting path on the portfolio host answers a 301 to the same path on the AI host, query kept, and a lookalike name does not;
+# fails_when=a row's status or Location differs, a lookalike (/ai-guides-evil, /automationx) redirects, or a response gains an injected header;
+# no_claim=does not check that the AI host then serves the page (the serves and onehop rows below do), or any redirect of the old /blog/ and /work/ paths
 # The moved AI and consulting paths redirect to the AI host, path and query kept
 # (every row of the portfolio-host table in docs/superpowers/specs/2026-12-09-site-split-design.md).
 M=bustamam.tech
@@ -95,14 +102,13 @@ check /ai-demo/                             301 /                         $D
 check '/ai-demo?v=coffee'                   301 '/?v=coffee'              $D
 check /writing/                             404 -                         $D
 check /api/demo-intake                      404 -                         $D
+# protects=the AI host redirects / to the guides hub, sends portfolio paths to the apex with path and query kept, and answers its shared files and unknown paths with a 404, never a redirect loop;
+# fails_when=a row's status or Location differs, or an injected header is echoed;
+# no_claim=does not check that the moved pages are served (the serves rows below do) or the shared files' bodies
 A=ai.bustamam.tech
 check /                                     302 /ai-guides/                               $A
 check '/?utm_source=x'                      302 '/ai-guides/?utm_source=x'                $A
-# Served on this host: a 404 here (no dist in this container), never a redirect.
-check /ai-guides/                           404 -                                         $A
-check /ai-guides/prompt/                    404 -                                         $A
-check /ai-training/reserved/                404 -                                         $A
-check /consulting/                          404 -                                         $A
+# Served on this host: never a redirect (the fixture pages are asserted by serves, below).
 check /favicon.ico                          404 -                                         $A
 check /_astro/x.css                         404 -                                         $A
 check /fonts/x.woff2                        404 -                                         $A
@@ -125,6 +131,35 @@ check /ai-guides-evil                       301 https://bustamam.tech/ai-guides-
 # Uppercase escapes: newer curl uppercases them before sending, older curl sends them as typed, and nginx echoes what it got.
 check '/x%0D%0AX-Injected:%20yes'           301 'https://bustamam.tech/x%0D%0AX-Injected:%20yes' $A
 check '/ai-guides/%0d%0aX-Injected:%20yes'  404 -                                         $A
+
+# serves <path> <Host header> <marker>: 200 and the fixture page's body marker, not a redirect and not a 404 page.
+serves() {
+  body=$(curl -sS -w '\n%{http_code}' --path-as-is -H "Host: $2" "$URL$1" | tr -d '\r')
+  status=$(printf '%s\n' "$body" | tail -n 1)
+  if [ "$status" = 200 ] && printf '%s\n' "$body" | grep -q "$3"; then
+    echo "ok    $1 ($2) -> 200 $3"
+  else
+    echo "FAIL  $1 ($2) -> $status, body without $3 (expected 200 and the marker)"
+    fail=1
+  fi
+}
+
+# onehop <path> <marker>: the portfolio host's redirect is one hop (a 301 to the AI origin) and the Location it names is a 200 page on the AI host.
+onehop() {
+  location=$(curl -sS -o /dev/null -D - --path-as-is -H "Host: $M" "$URL$1" | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')
+  case "$location" in
+    "$AI"/*) serves "${location#"$AI"}" "$A" "$2" ;;
+    *) echo "FAIL  $1 ($M) -> Location $location (expected one hop to $AI)"; fail=1 ;;
+  esac
+}
+
+# protects=the AI host serves a page under every moved prefix (a fixture per prefix), and the portfolio host's redirect lands on it in one hop;
+# fails_when=the AI server block returns 404 or a redirect for a moved path, serves another page's body, or a portfolio redirect points where the AI host does not serve;
+# no_claim=does not render the real pages (Playwright does) or cover paths with no fixture, such as /ai-cohort/ (a nested page stands for the prefix)
+for pg in ai-guides/ ai-guides/prompt/ ai-training/reserved/ ai-quiz/ ai-cohort/waitlist/ automation/ consulting/ consulting/contact/; do
+  serves "/$pg" "$A" "page-${pg%/}"
+  onehop "/$pg" "page-${pg%/}"
+done
 
 # cache <path> <expected Cache-Control, or - for none> [Host header]
 cache() {

@@ -59,16 +59,20 @@ for (const file of pages) {
   }
   checked++;
 
+  // protects=a page's canonical, og:url and card images name the host that serves it, and canonical and og:url are the page's own URL;
+  // fails_when=a page's canonical or og:url is not origin plus its own path (exactly the own host for ai-demo), or an image is on the other host;
+  // no_claim=does not check the image bytes (checked below) or that the page itself is reachable
   // Every page's canonical, og:url and card images sit on the host that serves it (src/consts/hosts.ts).
   const pagePath = pathOf(rel);
-  const expectedOrigin = OWN_HOST[rel] ?? `${originFor(pagePath)}/`;
+  // An own-host page's canonical and og:url are exactly that host; every other page's are its own origin plus its own path.
+  const expectedUrl = OWN_HOST[rel] ?? `${originFor(pagePath)}${pagePath}`;
   const canonical = page.match(/<link[^>]*rel="canonical"[^>]*href="([^"]*)"/)?.[1];
   const ogUrl = meta(page, 'property', 'og:url');
   for (const [label, value] of [['canonical', canonical], ['og:url', ogUrl]]) {
     if (!value) fail(`${rel}: missing ${label}`);
     else if (value.includes('blog.bustamam.tech')) fail(`${rel}: ${label} contains blog.bustamam.tech (${value})`);
-    else if (!value.startsWith(expectedOrigin)) {
-      fail(`${rel}: ${label} is not on ${expectedOrigin} for ${pagePath} (${value})`);
+    else if (value !== expectedUrl) {
+      fail(`${rel}: ${label} is not ${expectedUrl} (${value})`);
     }
   }
 
@@ -117,6 +121,9 @@ for (const f of ['rss.xml', 'feed.json', 'sitemap-0.xml']) {
   if (!body.includes(APEX)) fail(`${f} has no apex URLs`);
 }
 
+// protects=each host's sitemap lists only that host's pages, and the AI sitemap lists /consulting/;
+// fails_when=sitemap-0.xml lists a path in AI_PREFIXES, ai-sitemap.xml is missing, lists a URL off the AI origin, or omits /consulting/;
+// no_claim=does not check that every built page is listed, or lastmod values
 // ── Sitemaps: each host lists only its own pages ─────────────────────────
 const locs = (file) => (existsSync(join(dist, file)) ? [...readFileSync(join(dist, file), 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]) : null);
 const mainLocs = locs('sitemap-0.xml');
@@ -130,6 +137,34 @@ else {
     if (!loc.startsWith(`${aiOrigin}/`) || !isAiPath(new URL(loc).pathname)) fail(`ai-sitemap.xml lists a non-AI URL (${loc})`);
   }
   if (!aiLocs.includes(`${aiOrigin}/consulting/`)) fail('ai-sitemap.xml does not list /consulting/');
+}
+
+// protects=no portfolio page carries the AvailabilityCard, and the home, about and contact files hold no consulting words anywhere (title and meta included);
+// fails_when=the card's opening tag or its "a few clients at a time" text is in a non-AI built page, or one of the four consulting words is in those three files;
+// no_claim=does not check other portfolio pages for the four words (tests/home.spec.ts checks the visible text of a few), or the AI pages
+// ── Portfolio pages carry no consulting pitch ────────────────────────────
+// The AvailabilityCard is the consulting call to action. Its markup may appear only on AI-host pages.
+const cardSource = readFileSync(resolve(process.cwd(), 'src/components/AvailabilityCard.astro'), 'utf8').split('---').slice(2).join('---').trim();
+const cardOpen = cardSource.match(/^<section[^>]*>/)?.[0];
+const cardPhrase = cardSource.match(/a few clients at a time/)?.[0];
+if (!cardOpen || !cardPhrase) fail('could not read the AvailabilityCard fingerprint from src/components/AvailabilityCard.astro');
+for (const file of pages) {
+  const rel = file.slice(dist.length + 1);
+  const html = readFileSync(file, 'utf8');
+  if (OWN_HOST[rel] || isAiPath(pathOf(rel)) || /http-equiv="refresh"/i.test(html)) continue;
+  if (cardOpen && html.includes(cardOpen)) fail(`${rel}: a portfolio page contains the AvailabilityCard markup`);
+  if (cardPhrase && html.includes(cardPhrase)) fail(`${rel}: a portfolio page contains the AvailabilityCard text`);
+}
+// The home, about and contact pages are checked whole, <title> and meta included.
+for (const rel of ['index.html', 'about/index.html', 'contact/index.html']) {
+  if (!existsSync(join(dist, rel))) {
+    fail(`${rel}: missing`);
+    continue;
+  }
+  const html = readFileSync(join(dist, rel), 'utf8').toLowerCase();
+  for (const word of ['limited capacity', 'fractional', 'hire me', 'engagement']) {
+    if (html.includes(word)) fail(`${rel}: contains "${word}"`);
+  }
 }
 
 if (failures.length > 0) {

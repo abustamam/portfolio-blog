@@ -1,13 +1,14 @@
 // Facts for the post-deposit page /ai-training/reserved/ that are not in aiCohort.ts.
 // Track ids, names, the launch threshold and the refund terms come from aiCohort.ts.
 import type { Track } from './aiCohort';
+import { AI_ORIGIN } from './hosts';
 
 export const RESERVED_CONTACT = {
   email: 'admin@bustamam.tech',
   mailto: 'mailto:admin@bustamam.tech',
 } as const;
 
-export const SHARE_URL = 'https://ai.bustamam.tech/ai-training/';
+export const SHARE_URL = `${AI_ORIGIN}/ai-training/`;
 
 export interface ReservedGuide {
   href: string;

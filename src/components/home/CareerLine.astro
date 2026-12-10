@@ -54,7 +54,7 @@ const describe = (e: (typeof entries)[number]) => `${e.data.company}, ${e.data.r
 	<div class="relative h-5 mt-1 ui-meta" aria-hidden="true">
 		{years.map((y) => <span class="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={`left:${pct(y)}%`}>{y}</span>)}
 	</div>
-	<p class="ui-meta mt-3 m-0">Dark bars are jobs, grey bars are consulting. A green diamond marks a company that was acquired.</p>
+	<p class="ui-meta mt-3 m-0">Dark bars are jobs, gray bars are consulting. A green diamond marks a company that was acquired.</p>
 	<ol class="list-none m-0 mt-5 p-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 font-serif text-base text-ink">
 		{[...entries].reverse().map((e) => (
 			<li class="min-w-0">

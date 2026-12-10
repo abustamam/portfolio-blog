@@ -21,7 +21,8 @@ test.describe('AI training: copy that points at the offer', () => {
       const line = page.locator('p', { has: page.locator('a[href="/ai-guides/"]') }).last();
       await expect(line).toContainText('free, plain-English guides');
       await expect(line).not.toContainText('cohort');
-      await expect(line.locator('a[href="/ai-training/"]')).toHaveCount(0);
+      // Page-wide, except the letterhead mark (a.ai-letterhead__mark), which links to /ai-training/ on every AI-host page.
+      await expect(page.locator('a[href="/ai-training/"]:not(.ai-letterhead__mark)')).toHaveCount(0);
     });
   }
 

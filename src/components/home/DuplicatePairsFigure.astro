@@ -3,7 +3,10 @@
 import { DUPLICATE_PAIRS } from '../../consts/homeFigures';
 
 const MAX_W = 220;
-const before = Math.round((DUPLICATE_PAIRS.before / DUPLICATE_PAIRS.before) * MAX_W);
+// One linear axis from 0. A zero is drawn 2px wide so the bar is still visible.
+const scale = (n: number) => Math.max(2, Math.round((n / DUPLICATE_PAIRS.before) * MAX_W));
+const before = scale(DUPLICATE_PAIRS.before);
+const after = scale(DUPLICATE_PAIRS.after);
 const label = `Duplicate driver pairs in a replay of a week of production calls: ${DUPLICATE_PAIRS.before} before, ${DUPLICATE_PAIRS.after} after.`;
 ---
 
@@ -15,8 +18,8 @@ const label = `Duplicate driver pairs in a replay of a week of production calls:
 			<text x={56 + before + 8} y="23" class="fill-ink">{DUPLICATE_PAIRS.before}</text>
 
 			<text x="0" y="62" class="fill-mute">after</text>
-			<rect x="56" y="48" width="2" height="20" class="fill-accent" />
-			<text x="66" y="63" class="fill-ink">{DUPLICATE_PAIRS.after}</text>
+			<rect x="56" y="48" width={after} height="20" class="fill-accent" />
+			<text x={56 + after + 8} y="63" class="fill-ink">{DUPLICATE_PAIRS.after}</text>
 		</g>
 	</svg>
 	<figcaption class="ui-meta mt-2">Duplicate driver pairs, a week of production calls replayed. Bars share one linear scale.</figcaption>

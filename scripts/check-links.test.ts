@@ -23,7 +23,7 @@ const SITE = { "work/index.html": page(), "ai-guides/index.html": page(), "_astr
 
 // protects=a root-relative link from one host's page to the other host's path is caught, from the page's own path;
 // fails_when=the script passes a link from an AI page to /work (or from a portfolio page to /ai-guides/), or fails a same-host or shared-file link;
-// no_claim=does not check absolute links or whether the target page has the right content
+// no_claim=does not check whether the target page has the right content or that a link to another site works
 describe("check-links cross-host rule", () => {
 	it("fails an AI page linking root-relative to a portfolio path", () => {
 		const r = run({ ...SITE, "consulting/index.html": page("/work/"), });
@@ -43,5 +43,56 @@ describe("check-links cross-host rule", () => {
 		});
 		expect(r.stderr).toBe("");
 		expect(r.status).toBe(0);
+	});
+});
+
+// protects=a link is classified by the path the server will serve, not the string written in the HTML, and absolute links to the site's own origins are checked;
+// fails_when=a dot-segment, percent-escape or relative link hides a cross-host link, or an absolute own-origin link is missing from dist or on the wrong origin;
+// no_claim=does not check links to other sites
+describe("check-links normalises before it classifies", () => {
+	it("fails /_astro/../ai-guides/ on a portfolio page", () => {
+		const r = run({ ...SITE, "about/index.html": page("/_astro/../ai-guides/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("CROSS-HOST /_astro/../ai-guides/  (on /about/");
+	});
+	it("fails /%61i-guides/ on a portfolio page", () => {
+		const r = run({ ...SITE, "about/index.html": page("/%61i-guides/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("CROSS-HOST /%61i-guides/");
+	});
+	it("fails /consulting/../work/ on an AI page", () => {
+		const r = run({ ...SITE, "ai-guides/x/index.html": page("/consulting/../work/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("CROSS-HOST /consulting/../work/");
+	});
+	it("fails a document-relative link that crosses hosts", () => {
+		const r = run({ ...SITE, "consulting/index.html": page("../work/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("CROSS-HOST ../work/");
+	});
+	it("fails an absolute own-origin link whose path is not in dist", () => {
+		const r = run({ ...SITE, "about/index.html": page("https://ai.bustamam.tech/ai-guides/missing/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("BROKEN https://ai.bustamam.tech/ai-guides/missing/");
+	});
+	it("fails an absolute link to a path on the wrong origin", () => {
+		const r = run({ ...SITE, "about/index.html": page("https://bustamam.tech/ai-guides/", "https://ai.bustamam.tech/work/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("CROSS-HOST https://bustamam.tech/ai-guides/");
+		expect(r.stderr).toContain("CROSS-HOST https://ai.bustamam.tech/work/");
+	});
+	it("still passes a dot-segment that stays on the same host", () => {
+		const r = run({ ...SITE, "about/index.html": page("/work/../work/", "/_astro/../_astro/a.css") });
+		expect(r.stderr).toBe("");
+		expect(r.status).toBe(0);
+	});
+	it("resolves the AI host's /sitemap.xml and /robots.txt to its own files", () => {
+		const r = run({ ...SITE, "ai-sitemap.xml": "<x/>", "ai-robots.txt": "x", "consulting/index.html": page("https://ai.bustamam.tech/sitemap.xml", "/robots.txt") });
+		expect(r.stderr).toBe("");
+		expect(r.status).toBe(0);
+	});
+	it("does not let a portfolio page link to a /sitemap.xml that dist lacks", () => {
+		const r = run({ ...SITE, "ai-sitemap.xml": "<x/>", "about/index.html": page("/sitemap.xml") });
+		expect(r.status).toBe(1);
 	});
 });

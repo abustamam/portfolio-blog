@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { DUPLICATE_PAIRS, LATENCY_MS, formatMs } from '../src/consts/homeFigures';
 
 // Words that sell consulting. None may appear on a portfolio page.
 const CONSULTING_WORDS = ['limited capacity', 'fractional', 'hire me', 'engagement', 'a few clients at a time', 'start a conversation'];
@@ -111,5 +112,23 @@ test.describe('portfolio pages carry no consulting text', () => {
         expect(body).not.toContain('consulting');
       }
     });
+  }
+});
+
+// protects=the two bar figures draw the numbers in HOME_FIGURES: bar widths in proportion, and the printed labels equal the constants;
+// fails_when=a bar's width is not its number's share of the longer bar, or a printed label differs from LATENCY_MS / DUPLICATE_PAIRS;
+// no_claim=does not check bar colours or the figure's height
+test('the bar figures draw the same numbers as the figures list', async ({ page }) => {
+  await page.goto('/');
+  for (const [entry, numbers, labels] of [
+    ['edvo', LATENCY_MS, [formatMs(LATENCY_MS.before), formatMs(LATENCY_MS.after)]],
+    ['salty-ai', DUPLICATE_PAIRS, [String(DUPLICATE_PAIRS.before), String(DUPLICATE_PAIRS.after)]],
+  ] as const) {
+    const svg = page.locator(`[data-case-study="${entry}"] figure svg`);
+    const widths = await svg.locator('rect').evaluateAll((rs) => rs.map((r) => Number(r.getAttribute('width'))));
+    expect(widths).toHaveLength(2);
+    // The 2px floor draws a zero as a sliver; any other value is exactly its share of the longer bar.
+    expect(widths[1]).toBeCloseTo(Math.max(2, (numbers.after / numbers.before) * widths[0]), 0);
+    expect(await svg.locator('text').evaluateAll((ts) => ts.map((t) => t.textContent))).toEqual(['before', labels[0], 'after', labels[1]]);
   }
 });

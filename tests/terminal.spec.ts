@@ -96,8 +96,8 @@ test.describe('TerminalModeShell', () => {
 });
 
 // Runs one command in terminal mode and returns the output text after the prompt echo.
-async function runInShell(page: Page, command: string, path = '/'): Promise<string> {
-  await page.goto(path);
+async function runInShell(page: Page, command: string): Promise<string> {
+  await page.goto('/');
   await clearTerminalState(page);
   await page.reload();
   await page.keyboard.press('Control+Shift+T');
@@ -106,7 +106,9 @@ async function runInShell(page: Page, command: string, path = '/'): Promise<stri
   await input.press('Enter');
   const output = page.locator('#terminal-output');
   await expect(output).toContainText(command);
-  return (await output.innerText()).replace(/ /g, ' ');
+  const text = (await output.innerText()).replace(/ /g, ' ');
+  // The home's hero replay is in the history too (it runs work and stack itself): keep what this command printed.
+  return text.slice(text.lastIndexOf(`$ ${command}`));
 }
 
 test.describe('terminal commands', () => {
@@ -124,7 +126,7 @@ test.describe('terminal commands', () => {
   // fails_when=a non-flagship entry appears, the order changes, or the slug path is missing;
   // no_claim=does not check the padding width or every field of the work collection
   test('work lists the flagship entries in order with their paths', async ({ page }) => {
-    const text = await runInShell(page, 'work', '/consulting/');
+    const text = await runInShell(page, 'work');
     const lines = text.split('\n').filter((l) => l.includes('/work/'));
     expect(lines.map((l) => l.trim().split(/\s{2,}/))).toEqual([
       ['Salty.ai', 'Senior Software Engineer', '/work/salty-ai/'],
@@ -137,7 +139,7 @@ test.describe('terminal commands', () => {
   // fails_when=there are not 12 rows, a count rises down the list, or a tie is out of case-insensitive alphabetical order (tRPC before Web3);
   // no_claim=does not recompute the counts from the content files
   test('stack prints 12 skills by count, ties alphabetical', async ({ page }) => {
-    const text = await runInShell(page, 'stack', '/consulting/');
+    const text = await runInShell(page, 'stack');
     const rows = text
       .split('\n')
       .map((l) => l.trim().match(/^(.+?)\s{2,}(\d+)$/))
@@ -149,6 +151,25 @@ test.describe('terminal commands', () => {
       expect(a.count).toBeGreaterThanOrEqual(b.count);
       if (a.count === b.count) expect(a.skill.toLowerCase() < b.skill.toLowerCase()).toBe(true);
     }
+  });
+
+  // protects=the home page's Stack list and the terminal's `stack` command show the same twelve skills and counts;
+  // fails_when=either surface stops reading src/lib/skill-counts.ts, or one of them changes a skill, a count or the order;
+  // no_claim=does not recompute the counts from the content files (scripts/skill-counts.test.ts does)
+  test('the home Stack list matches the terminal stack output', async ({ page }) => {
+    const text = await runInShell(page, 'stack');
+    const terminal = text
+      .split('\n')
+      .map((l) => l.trim().match(/^(.+?)\s{2,}(\d+)$/))
+      .filter((m): m is RegExpMatchArray => m !== null)
+      .map((m) => [m[1], Number(m[2])]);
+    await page.goto('/');
+    const home = await page
+      .getByRole('list', { name: /Most used skills/ })
+      .locator('li')
+      .evaluateAll((lis) => lis.map((li) => [li.children[0].textContent, Number(li.children[1].textContent)]));
+    expect(home).toHaveLength(12);
+    expect(home).toEqual(terminal);
   });
 
   // protects=resume points at the PDF, and help lists exactly the new command set;

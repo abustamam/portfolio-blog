@@ -1,4 +1,6 @@
 // The four numbers on the home page. Each one is stated in its work entry;
+// the numbers live once, in the constants below: the text here, the labels and the bars the
+// figure components draw are all built from them. The bars and the text cannot drift apart;
 // scripts/home-figures.test.ts reads src/content/work/<entry>.md and fails when any
 // `evidence` string is missing from it, so a number cannot drift from its source.
 export interface HomeFigure {
@@ -12,18 +14,26 @@ export interface HomeFigure {
 	note?: string;
 }
 
+// The numbers behind the home page. Everything shown is built from these.
+export const LATENCY_MS = { before: 1000, after: 100 } as const;
+export const DUPLICATE_PAIRS = { before: 81, after: 0 } as const;
+export const GAVELUP_TOOLS = 49;
+
+/** 1000 -> "1,000 ms". */
+export const formatMs = (ms: number) => `${ms.toLocaleString('en-US')} ms`;
+
 export const HOME_FIGURES: HomeFigure[] = [
 	{
 		entry: 'edvo',
-		value: '1,000 ms → under 100 ms',
+		value: `${formatMs(LATENCY_MS.before)} → under ${formatMs(LATENCY_MS.after)}`,
 		label: 'interaction latency on large workspaces, at 120 fps',
-		evidence: ['over 1,000 ms to under 100 ms at 120 fps'],
+		evidence: [`over ${formatMs(LATENCY_MS.before)} to under ${formatMs(LATENCY_MS.after)} at 120 fps`],
 	},
 	{
 		entry: 'salty-ai',
-		value: '81 → 0',
+		value: `${DUPLICATE_PAIRS.before} → ${DUPLICATE_PAIRS.after}`,
 		label: 'duplicate driver pairs in a replay of a week of production calls',
-		evidence: ['duplicate driver pairs fell from 81 to zero'],
+		evidence: [`duplicate driver pairs fell from ${DUPLICATE_PAIRS.before} to ${DUPLICATE_PAIRS.after === 0 ? 'zero' : DUPLICATE_PAIRS.after}`],
 	},
 	{
 		entry: 'salty',
@@ -34,12 +44,8 @@ export const HOME_FIGURES: HomeFigure[] = [
 	},
 	{
 		entry: 'gavelup',
-		value: '49',
+		value: String(GAVELUP_TOOLS),
 		label: 'tools in the GavelUp MCP connector',
-		evidence: ['has 49 tools'],
+		evidence: [`has ${GAVELUP_TOOLS} tools`],
 	},
 ];
-
-// The numbers the two bar figures draw. Their wording is in HOME_FIGURES above.
-export const LATENCY_MS = { before: 1000, after: 100 } as const;
-export const DUPLICATE_PAIRS = { before: 81, after: 0 } as const;

@@ -23,6 +23,9 @@ test.describe('homepage hero copy', () => {
     await expect(page).toHaveTitle('Rasheed Bustamam — Senior Software Engineer');
   });
 
+  // protects=no link on the whole home page, nav and footer included, points at the AI pages or the cohort post;
+  // fails_when=any anchor href on / contains ai-quiz, ai-guides, ai-training or hands-on-ai-cohort;
+  // no_claim=does not check the other portfolio pages (scripts/check-links.mjs checks every built page) or absolute links to ai.bustamam.tech
   test('main nav and homepage do not link to the AI pages', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('a[href*="ai-quiz"], a[href*="ai-guides"], a[href*="ai-training"], a[href*="hands-on-ai-cohort"]')).toHaveCount(0);
