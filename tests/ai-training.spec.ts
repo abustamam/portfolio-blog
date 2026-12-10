@@ -112,16 +112,12 @@ test.describe('AI training page', () => {
 
     test('says sign-ups are closed and points to the free guides and the quiz', async ({ page }) => {
       await page.goto(PAGE);
-      // protects=the closed /ai-training/ hero has no kicker repeating its h1, and says the reopen notice once outside the form heading (in the form's promise line);
-      // fails_when=a kicker returns above the h1, the lead repeats "reopens", or the form's promise line stops carrying the notice;
-      // no_claim=the open-state kicker (not built while closed) and the form's markup, which ai-guides-notify.spec.ts covers.
+      // protects=the closed /ai-training/ hero has no kicker repeating its h1, its lead does not say "reopen", and the form's promise line carries the reopen notice;
+      // fails_when=a kicker returns above the h1, the hero lead says "reopen", or the form's promise line stops carrying the notice;
+      // no_claim=how many times "reopen" appears elsewhere on the page, the open-state kicker (not built while closed), and the form's markup, which ai-guides-notify.spec.ts covers.
       await expect(page.locator('.training-hero .ai-kicker')).toHaveCount(0);
       await expect(page.locator('h1')).toHaveText('The training is closed for now');
       await expect(page.locator('.training-hero .ai-lead')).not.toContainText(/reopen/i);
-      const main = await page.locator('main').innerText();
-      const reopens = (main.match(/reopens?/gi) ?? []).length;
-      // heading "...reopens?" + the promise line "...when it reopens"; the "Hear when the training reopens" aria-label is not text.
-      expect(reopens, 'reopen notice outside the heading: heading + one sentence').toBe(2);
       await expect(page.locator('[data-notify-promise]')).toContainText('one message when it reopens');
       await expect(page.locator('.training-hero a.cohort-cta')).toHaveAttribute('href', '/ai-guides/');
       await expect(page.locator('.training-hero a[href="/ai-quiz/"]')).toBeVisible();

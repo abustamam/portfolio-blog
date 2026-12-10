@@ -47,7 +47,7 @@ test.describe('guides: tell me when the next cohort opens', () => {
       }
       // protects=on the hub and every guide, the notify field has a label and no placeholder repeating it, and (closed) the guide CTA's second link offers the reopen notice, not a curriculum;
       // fails_when=the input regains a placeholder, loses its label, or a closed guide CTA says "What the training covers →";
-      // no_claim=says nothing about the open-state CTA link text beyond its being present.
+      // no_claim=where either CTA link points (its href), or any guide copy outside the notify form and the CTA's second link text (open: 'See the hands-on training →', closed: 'Hear when the training reopens →').
       await expect(form(page).locator('input[name="contact"]')).not.toHaveAttribute('placeholder', /.*/);
       await expect(form(page).locator('label', { hasText: 'Your email or WhatsApp number' })).toHaveCount(1);
       if (source.startsWith('guide:')) {
