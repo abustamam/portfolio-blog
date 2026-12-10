@@ -53,6 +53,46 @@ test.describe('ai-demo', () => {
     expect(body.name).toContain('Jordan');
   });
 
+  // protects: the result screen says, once each and in the visitor's words, that two real emails went out
+  //   (owner and visitor), that the summary shown is an example, and that nothing is sent to a customer;
+  //   it holds no pending item and no disabled button, and labels the draft "Example draft reply".
+  // fails_when: any of the three sentences is missing or appears twice, a timeline dot is pending, a
+  //   disabled button is back, or visible text again says "real workflow", "simulation", "mock",
+  //   "vertical", "not watching" or "Send this reply".
+  // no_claim: does not check the posted payload (the test above does); network is stubbed, nothing is sent.
+  test('the result screen states the three facts once, with nothing pending and no disabled button', async ({ page }) => {
+    await page.route(ENDPOINT, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+    await fill(page);
+    await page.locator('#btn-submit').click();
+    const result = page.locator('#view-result');
+    await expect(result).toBeVisible();
+    await expect(page.locator('#timeline .tl-item')).toHaveCount(2);
+    await expect(page.locator('#email-mock .em-draft-block')).toContainText('Example draft reply');
+    const text = await result.innerText();
+    expect(text.length).toBeGreaterThan(200);
+    const count = (s: string) => text.split(s).length - 1;
+    expect(count('two real emails: one to the owner and one to the address you typed')).toBe(1);
+    expect(count('The summary below is an example. The one the owner receives may differ.')).toBe(1);
+    expect(count('Nothing is sent to a customer from this demo.')).toBe(1);
+    await expect(result.locator('.tl-dot.pending')).toHaveCount(0);
+    await expect(result.locator('button:disabled')).toHaveCount(0);
+    await expect(result.locator('#btn-reset')).toHaveText('Try another business type');
+    for (const word of ['real workflow', 'simulation', 'mock', 'vertical', 'not watching', 'send this reply']) {
+      expect(text.toLowerCase(), word).not.toContain(word);
+    }
+  });
+
+  test('the picker heading and copy use plain words', async ({ page }) => {
+    // protects: the first screen's heading is the plain statement of the page.
+    // fails_when: the heading reverts, or the picker screen shows "vertical" or "mock".
+    // no_claim: nothing about the result screen.
+    await page.goto('/ai-demo/');
+    await expect(page.locator('#view-pick h1')).toHaveText('Try the intake form as a customer');
+    const text = (await page.locator('#view-pick').innerText()).toLowerCase();
+    expect(text.length).toBeGreaterThan(50);
+    for (const word of ['vertical', 'mock', 'simulation']) expect(text, word).not.toContain(word);
+  });
+
   test('a 429 says nothing was sent and keeps the form', async ({ page }) => {
     await page.route(ENDPOINT, (route) => route.fulfill({ status: 429, contentType: 'application/json', body: '{"ok":false}' }));
     await fill(page);

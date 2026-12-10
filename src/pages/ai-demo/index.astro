@@ -586,23 +586,6 @@ import { AI_ORIGIN } from '../../consts/hosts';
       line-height: 1.7;
       margin: 0;
     }
-    #email-mock .em-send-btn {
-      width: 100%;
-      padding: 0.75rem;
-      background: #16a34a;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: not-allowed;
-      opacity: 0.55;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-    }
-    #email-mock .em-send-note { font-size: 0.75rem; font-weight: 400; opacity: 0.85; }
   </style>
 </head>
 <body>
@@ -616,7 +599,7 @@ import { AI_ORIGIN } from '../../consts/hosts';
   <!-- ── View 1: Pick vertical ── -->
   <div id="view-pick">
     <div class="pick-hero">
-      <h1>This is what your clients experience.</h1>
+      <h1>Try the intake form as a customer</h1>
       <p>Pick your business type. Fill it out as a new client would. See what would land in the owner's inbox.</p>
     </div>
     <div class="vertical-grid">
@@ -842,7 +825,8 @@ import { AI_ORIGIN } from '../../consts/hosts';
     <div class="result-hero">
       <div class="check-circle">✓</div>
       <h2>Your submission went through.</h2>
-      <p>Your submission reached the real workflow. It is emailing the owner a summary written by an AI model, and sending a confirmation note to the address you typed (one a day per address, so a second try today gets none). They should arrive shortly. Below is an example of what the owner's summary looks like.</p>
+      <p id="result-sent">This sent two real emails: one to the owner and one to the address you typed (one a day per address, so a second try today gets none). They should arrive shortly.</p>
+      <p id="result-example">The summary below is an example. The one the owner receives may differ.</p>
     </div>
 
     <div class="result-body">
@@ -851,9 +835,9 @@ import { AI_ORIGIN } from '../../consts/hosts';
     </div>
 
     <div class="result-footer">
-      <p>The two emails are real, but they are still being prepared and sent. The summary, priority and draft reply shown on this screen are an example this page built from what you typed; the owner's email carries its own, written by an AI model, which you are not watching. The &ldquo;Send this reply&rdquo; button is a mock and sends nothing.</p>
+      <p id="result-nothing-sent">Nothing is sent to a customer from this demo.</p>
       <a href={`${AI_ORIGIN}/automation/`}>Want this for your business →</a>
-      <button class="btn-reset" id="btn-reset">Try another vertical</button>
+      <button class="btn-reset" id="btn-reset">Try another business type</button>
     </div>
   </div>
 
@@ -1008,11 +992,8 @@ import { AI_ORIGIN } from '../../consts/hosts';
     const priorityBadge = `<span class="tl-badge ${isUrgent ? 'tl-badge-danger' : 'tl-badge-warn'}">${sim.priority} priority</span>`;
 
     const items = [
-      { icon: '✓', title: 'Submission received by the workflow', detail: sim.time, pending: false },
+      { icon: '✓', title: 'Submission received', detail: sim.time, pending: false },
       { icon: '✓', title: 'AI summary (example shown here)',    badge: priorityBadge,                    pending: false },
-      { icon: '…', title: 'Owner email in progress', detail: 'A real email with an AI summary is being sent to the owner', pending: true },
-      { icon: '…', title: 'Confirmation note in progress', detail: 'Being sent to the address you typed', pending: true },
-      { icon: '…', title: sim.next + ' (example, not scheduled)',                  detail: '',                               pending: true  },
     ];
 
     const tl = document.getElementById('timeline');
@@ -1027,7 +1008,7 @@ import { AI_ORIGIN } from '../../consts/hosts';
       </div>
     `).join('');
 
-    const delays = [0, 500, 950, 1400, 1900];
+    const delays = [0, 500];
     tl.querySelectorAll('.tl-item').forEach((el, i) => {
       setTimeout(() => el.classList.add('visible'), delays[i]);
     });
@@ -1075,10 +1056,9 @@ import { AI_ORIGIN } from '../../consts/hosts';
           <p class="em-ai-text">${sim.summary}</p>
         </div>
         <div class="em-draft-block">
-          <div class="em-block-title">Draft Reply</div>
+          <div class="em-block-title">Example draft reply</div>
           <pre class="em-draft-text">${sim.draft}</pre>
         </div>
-        <button class="em-send-btn" disabled>Send this reply&nbsp;<span class="em-send-note">(demo only)</span></button>
       </div>
     `;
     mock.hidden = false;
