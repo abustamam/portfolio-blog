@@ -41,10 +41,11 @@ test.describe('cohort waitlist', () => {
     });
   }
 
-  // protects: the thank-you has no kicker repeating its heading, and the page speaks in first person.
-  // fails_when: an .ai-kicker returns inside #waitlist-thanks, or "Rasheed" appears in the page copy.
-  // no_claim: does not check the wording of the heading itself.
-  test('thank-you has no kicker above its heading; the page never refers to me in the third person', async ({ page }) => {
+  // protects: the thank-you has no kicker repeating its heading, and the WhatsApp sentence is in first person.
+  // fails_when: an .ai-kicker returns inside #waitlist-thanks, or the built HTML says "message Rasheed" instead of "message me".
+  // no_claim: only the "message ..." phrasing is checked, not every use of the name (the <title> legitimately contains it);
+  //   does not check the wording of the heading itself.
+  test('thank-you has no kicker above its heading; the WhatsApp line says "message me", not "message Rasheed"', async ({ page }) => {
     await page.goto(PATH);
     await expect(page.locator('#waitlist-thanks h2')).toHaveCount(1); // the section exists
     await expect(page.locator('#waitlist-thanks .ai-kicker')).toHaveCount(0);
@@ -53,6 +54,9 @@ test.describe('cohort waitlist', () => {
     expect(html).not.toMatch(/message Rasheed/);
   });
 
+  // protects: the waitlist page does not print a contact address or phone number.
+  // fails_when: an email-shaped or phone-shaped string appears in the page's visible text.
+  // no_claim: attributes (a mailto href, a wa.me link) are not read; only rendered text.
   test('shows no email address or phone number', async ({ page }) => {
     await page.goto(PATH);
     const text = await page.locator('body').innerText();

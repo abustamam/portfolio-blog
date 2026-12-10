@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
-import { DATES_CONFIRMED } from './cohort-dates-flag';
+import { DATES_CONFIRMED, EVERYDAY_BALANCE_BY, EVERYDAY_DATE_FRAGMENTS, EVERYDAY_WHEN } from './cohort-dates-flag';
 import { TRAINING_OPEN } from './training-flag';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -68,7 +68,8 @@ test.describe('post-deposit page', () => {
 
   // protects: the Everyday AI steps follow COHORT.datesConfirmed; confirmed, they name the run and the balance date.
   // fails_when: the confirmed branch loses its dates, or the 5-person launch rule leaks into Everyday AI.
-  // no_claim: the unconfirmed branch has its own guard below.
+  // no_claim: the other flag state is not asserted here (the test is registered for this build's state only); the page-wide
+  //   guard for unconfirmed dates is the "unconfirmed dates" test below, and the generic view has its own test.
   test(`?track=everyday: confirmed wording, no 5-person launch rule${DATES_CONFIRMED ? ', dates and balance date shown' : ', no dates while unconfirmed'}`, async ({ page }) => {
     await mockCounts(page);
     await page.goto(`${PAGE}?track=everyday`);
@@ -77,8 +78,8 @@ test.describe('post-deposit page', () => {
     const text = (await steps.allInnerTexts()).join(' ');
     expect(text).toContain('Everyday AI is confirmed');
     if (DATES_CONFIRMED) {
-      expect(text).toContain('Mondays, January 11 – February 1, 2027');
-      expect(text).toContain('by Monday, January 4, 2027');
+      expect(text).toContain(EVERYDAY_WHEN);
+      expect(text).toContain(`by ${EVERYDAY_BALANCE_BY}`);
     } else {
       expect(text).toContain('settling the dates and will message you');
     }
@@ -120,14 +121,46 @@ test.describe('post-deposit page', () => {
 
   if (!DATES_CONFIRMED) {
     // protects: while the dates are unconfirmed, no variant of the page (hidden track variants included) names a session date.
-    // fails_when: the Everyday AI run ("Mondays, January 11 – February 1") or its balance date ("January 4") renders, hidden or not.
-    // no_claim: Connect and Build launch deadlines and months are not session dates and stay.
+    // fails_when: EVERYDAY_RUN.when or .balanceBy (read from src/consts/aiCohort.ts, not copied here), or the day-and-month
+    //   fragment of either, renders anywhere in main, hidden or not.
+    // no_claim: Connect and Build launch deadlines and months are not session dates and stay; a date written in some other
+    //   form than EVERYDAY_RUN's own strings is not caught.
     test('unconfirmed dates: no session date anywhere in the page, and a message is promised', async ({ page }) => {
       await page.goto(PAGE);
       const text = (await page.locator('main').textContent()) ?? '';
       expect(text.length).toBeGreaterThan(1000); // the guard reads the whole page
-      expect(text).not.toMatch(/January 11|February 1\b|January 4|Mondays,/);
+      expect(text).not.toContain(EVERYDAY_WHEN);
+      expect(text).not.toContain(EVERYDAY_BALANCE_BY);
+      for (const fragment of EVERYDAY_DATE_FRAGMENTS) {
+        expect(text, `the page leaks "${fragment}"`).not.toMatch(new RegExp(`${fragment}\\b`));
+      }
       expect(text).toContain('will message you');
+    });
+
+    // protects: the generic view (no ?track=) says the dates are being settled and names no session date.
+    // fails_when: the visible steps lose the "settling its dates and will message you" wording, or show EVERYDAY_RUN's dates.
+    // no_claim: hidden track variants are covered by the page-wide test above.
+    test('generic view, unconfirmed: dates are being settled, no session date', async ({ page }) => {
+      await page.goto(PAGE);
+      const text = (await page.locator('.reserved-steps > li:visible').allInnerTexts()).join(' ');
+      expect(text.length).toBeGreaterThan(100);
+      expect(text).toContain('settling its dates and will message you');
+      expect(text).not.toContain(EVERYDAY_WHEN);
+      expect(text).not.toContain(EVERYDAY_BALANCE_BY);
+      for (const fragment of EVERYDAY_DATE_FRAGMENTS) {
+        expect(text, `the generic view leaks "${fragment}"`).not.toMatch(new RegExp(`${fragment}\\b`));
+      }
+    });
+  } else {
+    // protects: once COHORT.datesConfirmed is true, the generic view names the Everyday AI run and its balance date.
+    // fails_when: the visible steps lose EVERYDAY_RUN.when or .balanceBy, or keep the "settling" wording.
+    // no_claim: registered only when the build is confirmed, so CI's unconfirmed build does not run it.
+    test('generic view, confirmed: the run and the balance date are shown', async ({ page }) => {
+      await page.goto(PAGE);
+      const text = (await page.locator('.reserved-steps > li:visible').allInnerTexts()).join(' ');
+      expect(text).toContain(EVERYDAY_WHEN);
+      expect(text).toContain(EVERYDAY_BALANCE_BY);
+      expect(text).not.toContain('settling its dates');
     });
   }
 
