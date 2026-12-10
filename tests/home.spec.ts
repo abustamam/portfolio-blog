@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
 // Words that sell consulting. None may appear on a portfolio page.
@@ -40,19 +42,32 @@ test('a case-study row is the company, its role and dates, and the outcome', asy
     ['edvo', 'Edvo', '/work/edvo/'],
     ['salty', 'Salty', '/work/salty/'],
   ]);
-  expect(rows[0].text).not.toContain('third-party CRM');
+  // every row must not repeat its own entry's problem sentence (read from the entry's frontmatter)
+  for (const row of rows) {
+    const file = fileURLToPath(new URL(`../src/content/work/${row.id}.md`, import.meta.url));
+    expect(existsSync(file), `${file} exists`).toBe(true);
+    const m = readFileSync(file, 'utf8').match(/^problem:\s*"(.+)"\s*$/m);
+    expect(m, `${row.id} has a problem: field`).not.toBeNull();
+    const lead = m![1].replace(/\s+/g, ' ').slice(0, 40);
+    expect(lead.length, `${row.id} problem lead`).toBeGreaterThan(20);
+    expect(row.text.replace(/\s+/g, ' '), `${row.id} row repeats its problem sentence`).not.toContain(lead);
+  }
 });
 
-// protects=each headline number is stated at most twice on the home page outside the terminal (the strip and one outcome sentence);
-// fails_when=a chart, caption or repeated sentence puts "81" or "1,000 ms" on the page a third time;
+// protects=each headline number is stated once or twice on the whole home page outside the terminal (the strip, and at most one outcome sentence), header and footer included;
+// fails_when=a chart, caption or repeated sentence puts "81" or "1,000 ms" on the page a third time, the terminal widget is missing, or the page text is empty so the count reads nothing;
 // no_claim=does not check the terminal's own output, nor numbers other than these two
 test('81 and 1,000 ms are not repeated outside the strip and one sentence', async ({ page }) => {
   await page.goto('/');
-  const text = await page
-    .locator('#terminal-inert-siblings > section')
-    .evaluateAll((sections) => sections.filter((s) => !s.querySelector('#terminal-widget')).map((s) => (s as HTMLElement).innerText).join('\n'));
-  expect(text.match(/\b81\b/g)?.length ?? 0).toBeLessThanOrEqual(2);
-  expect(text.match(/1,000 ms/g)?.length ?? 0).toBeLessThanOrEqual(2);
+  await expect(page.locator('#terminal-widget')).toHaveCount(1);
+  const count = (text: string, re: RegExp) => text.match(re)?.length ?? 0;
+  const pageText = await page.locator('body').innerText();
+  const widgetText = await page.locator('#terminal-widget').innerText();
+  for (const re of [/\b81\b/g, /1,000 ms/g]) {
+    const outside = count(pageText, re) - count(widgetText, re);
+    expect(outside, `${re} outside the terminal`).toBeGreaterThanOrEqual(1);
+    expect(outside, `${re} outside the terminal`).toBeLessThanOrEqual(2);
+  }
 });
 
 // protects=each of the four numbers links to the case study it comes from, and the sourced figure keeps its source note;
