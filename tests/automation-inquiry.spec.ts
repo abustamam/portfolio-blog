@@ -5,6 +5,8 @@ import { test, expect, type Page } from '@playwright/test';
 const PATH = '/automation';
 const ENDPOINT = '**/api/ai-quiz/inquiry';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+// Words that explain how the demo is built; a visitor should never read them (#253).
+const BANNED_WORDS = ['real workflow', 'simulation', 'mock', 'vertical', 'not watching', 'send this reply'];
 
 const answers = {
   name: 'Test Person',
@@ -62,7 +64,7 @@ test.describe('automation inquiry form', () => {
     await expect(note).toContainText('Its result screen shows an example summary and reply');
     const text = (await page.locator('body').innerText()).toLowerCase();
     expect(text.length).toBeGreaterThan(500);
-    for (const word of ['real workflow', 'simulation', 'mock', 'vertical', 'not watching']) {
+    for (const word of BANNED_WORDS) {
       expect(text, word).not.toContain(word);
     }
   });

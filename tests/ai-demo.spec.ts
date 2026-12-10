@@ -7,6 +7,8 @@ import { test, expect, type Page, type Request } from '@playwright/test';
 const PATH = '/ai-demo/?v=coffee';
 const ENDPOINT = '**/api/ai-quiz/demo';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+// Words that explain how the demo is built; a visitor should never read them (#253).
+const BANNED_WORDS = ['real workflow', 'simulation', 'mock', 'vertical', 'not watching', 'send this reply'];
 
 async function fill(page: Page) {
   await page.goto(PATH);
@@ -53,13 +55,15 @@ test.describe('ai-demo', () => {
     expect(body.name).toContain('Jordan');
   });
 
-  // protects: the result screen says, once each and in the visitor's words, that two real emails went out
-  //   (owner and visitor), that the summary shown is an example, and that nothing is sent to a customer;
-  //   it holds no pending item and no disabled button, and labels the draft "Example draft reply".
-  // fails_when: any of the three sentences is missing or appears twice, a timeline dot is pending, a
-  //   disabled button is back, or visible text again says "real workflow", "simulation", "mock",
-  //   "vertical", "not watching" or "Send this reply".
-  // no_claim: does not check the posted payload (the test above does); network is stubbed, nothing is sent.
+  // protects: the result screen states three facts, each once, in its own element (#result-sent: the
+  //   submission emails the owner and the address typed; #result-example: the summary is an example;
+  //   #result-nothing-sent: the draft reply goes nowhere); no pending item, no disabled button, and the
+  //   draft is labelled "Example draft reply".
+  // fails_when: an id is missing, duplicated or outside the visible result screen, or lacks its key phrase;
+  //   the key phrases appear anywhere else on the screen; a timeline dot is pending; a disabled button is
+  //   back; or visible text uses a word from BANNED_WORDS.
+  // no_claim: does not check the exact sentences (any wording that keeps the key phrase passes), the posted
+  //   payload (the test above does), or what is really mailed; the network is stubbed, nothing is sent.
   test('the result screen states the three facts once, with nothing pending and no disabled button', async ({ page }) => {
     await page.route(ENDPOINT, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
     await fill(page);
@@ -70,14 +74,27 @@ test.describe('ai-demo', () => {
     await expect(page.locator('#email-mock .em-draft-block')).toContainText('Example draft reply');
     const text = await result.innerText();
     expect(text.length).toBeGreaterThan(200);
-    const count = (s: string) => text.split(s).length - 1;
-    expect(count('two real emails: one to the owner and one to the address you typed')).toBe(1);
-    expect(count('The summary below is an example. The one the owner receives may differ.')).toBe(1);
-    expect(count('Nothing is sent to a customer from this demo.')).toBe(1);
+    // Each fact: one element, inside the visible result screen, carrying its key phrase; the phrase is
+    // found once in the whole screen's text, so it is not repeated elsewhere.
+    const facts: [string, RegExp][] = [
+      ['#result-sent', /address you typed/i],
+      ['#result-example', /summary below is an example/i],
+      ['#result-nothing-sent', /not sent to anyone/i],
+    ];
+    for (const [id, phrase] of facts) {
+      await expect(page.locator(id), id).toHaveCount(1);
+      await expect(result.locator(id), id).toBeVisible();
+      await expect(result.locator(id), id).toContainText(phrase);
+      expect(text.match(new RegExp(phrase.source, 'gi'))?.length, id).toBe(1);
+    }
+    // No completed-delivery claim: the 200 comes back before anything is mailed.
+    expect(text).not.toMatch(/\bsent two\b|emails? (was|were|has been|have been) sent|\bwas sent\b|\bwere sent\b/i);
+    // The visitor plays the customer, so nothing may say nothing goes to a customer.
+    expect(text).not.toMatch(/nothing is sent to (a|any) customer/i);
     await expect(result.locator('.tl-dot.pending')).toHaveCount(0);
     await expect(result.locator('button:disabled')).toHaveCount(0);
     await expect(result.locator('#btn-reset')).toHaveText('Try another business type');
-    for (const word of ['real workflow', 'simulation', 'mock', 'vertical', 'not watching', 'send this reply']) {
+    for (const word of BANNED_WORDS) {
       expect(text.toLowerCase(), word).not.toContain(word);
     }
   });
@@ -90,7 +107,7 @@ test.describe('ai-demo', () => {
     await expect(page.locator('#view-pick h1')).toHaveText('Try the intake form as a customer');
     const text = (await page.locator('#view-pick').innerText()).toLowerCase();
     expect(text.length).toBeGreaterThan(50);
-    for (const word of ['vertical', 'mock', 'simulation']) expect(text, word).not.toContain(word);
+    for (const word of BANNED_WORDS) expect(text, word).not.toContain(word);
   });
 
   test('a 429 says nothing was sent and keeps the form', async ({ page }) => {
