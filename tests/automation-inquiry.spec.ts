@@ -5,6 +5,8 @@ import { test, expect, type Page } from '@playwright/test';
 const PATH = '/automation';
 const ENDPOINT = '**/api/ai-quiz/inquiry';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+// Words that explain how the demo is built; a visitor should never read them (#253).
+const BANNED_WORDS = ['real workflow', 'simulation', 'mock', 'vertical', 'not watching', 'send this reply'];
 
 const answers = {
   name: 'Test Person',
@@ -49,17 +51,32 @@ test.describe('automation inquiry form', () => {
     expect(text).not.toMatch(/\$\s?\d/);
   });
 
-  test('the demo note says the demo runs the real workflow and its result screen is an example', async ({ page }) => {
+  // protects: a visitor learns, in plain words, that the demo sends a real email to their address and that
+  //   the result screen shows an example, not the owner's summary; the page never explains how it is built.
+  // fails_when: the note loses the real-email sentence or the example sentence, or any visible text brings
+  //   back "real workflow", "simulation", "mock", "vertical" or "not watching".
+  // no_claim: does not check what the demo posts (tests/ai-demo.spec.ts does) or the headline wording.
+  test('the demo note says the demo sends a real email and its result screen is an example, in plain words', async ({ page }) => {
     await page.goto(PATH);
     const note = page.locator('#demo-note');
-    await expect(note).toContainText('real workflow');
-    await expect(note).toContainText('A real email goes to the address you type, so use your own');
-    await expect(note).toContainText('I read what you send');
-    await expect(note).toContainText('an example the demo page builds from what you typed');
-    await expect(note).toContainText("carries the AI model's own summary");
-    await expect(note).not.toContainText('simulation');
-    const html = await page.content();
-    expect(html).not.toContain('sends nothing');
+    await expect(note).toHaveCount(1);
+    await expect(note).toContainText('it sends a real confirmation email, so use your own address');
+    await expect(note).toContainText('Its result screen shows an example summary and reply');
+    const text = (await page.locator('body').innerText()).toLowerCase();
+    expect(text.length).toBeGreaterThan(500);
+    for (const word of BANNED_WORDS) {
+      expect(text, word).not.toContain(word);
+    }
+  });
+
+  // protects: the inquiry form's intro is the one plain sentence the issue asks for.
+  // fails_when: the intro again says the form "runs the real workflow".
+  // no_claim: does not read the form's fields, action or script.
+  test('the inquiry intro is just what the visitor can ask for', async ({ page }) => {
+    await page.goto(PATH);
+    const intro = page.locator('#inquiry-heading + p');
+    await expect(intro).toHaveCount(1);
+    await expect(intro).toHaveText('Tell me what you would like taken off your plate.');
   });
 
   test('blocks submit until name, email and message are filled', async ({ page }) => {

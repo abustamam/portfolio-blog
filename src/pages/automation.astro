@@ -11,9 +11,9 @@
 // workflow. A successful submission emails the owner, tagged [ai-demo], with a
 // summary written by an AI model, and emails the visitor a real confirmation at
 // the address they typed. If sending fails, the demo says nothing was sent. The
-// summary, priority and draft reply on its result screen are still an example
-// the demo page builds from what was typed, not the model's output, and its
-// "Send this reply" button is a mock. Never claim the visitor watches a model
+// summary, priority and draft reply on its result screen are an example the
+// demo page builds from what was typed, not the model's output, and nothing
+// shown on that screen is sent. Never claim the visitor watches a model
 // write their summary.
 // The inquiry form on this page runs the same workflow: it posts
 // to /api/ai-quiz/inquiry on this site's own server (contract: name, business,
@@ -97,17 +97,15 @@ const steps = [
         ))}
       </div>
       <p class="automation-note" id="demo-note">
-        <strong>About the demo:</strong> it runs the real workflow, the same one the form further down this page runs.
-        A real email goes to the address you type, so use your own. I read what you send. The summary, priority and
-        draft reply on its result screen are an example the demo page builds from what you typed. The email I get
-        carries the AI model's own summary. The "Send this reply" button is a mock: no email goes out when you press it.
+        <strong>About the demo:</strong> it sends a real confirmation email, so use your own address. Its result screen
+        shows an example summary and reply, not the one I receive.
       </p>
     </section>
 
     <section class="mb-14" aria-labelledby="inquiry-heading">
       <h2 class="ai-h2" id="inquiry-heading">Ask about automation</h2>
       <p class="ai-sub mb-6">
-        Tell me what you would like taken off your plate. This form runs the real workflow, not the simulation.
+        Tell me what you would like taken off your plate.
       </p>
 
       <div class="automation-note" id="inquiry-explain">
