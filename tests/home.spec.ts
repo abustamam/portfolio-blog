@@ -50,29 +50,14 @@ test('the four numbers link to their case studies', async ({ page }) => {
   expect(rows[3].text).toContain('49');
 });
 
-// protects=the career line has a text alternative that lists the same entries it draws, each linking to its entry;
-// fails_when=the SVG draws a band the list does not name, or a segment has no link or accessible name;
-// no_claim=does not check bar positions or colours
-// fixme until issue 248 brings the career line back.
-test.fixme('the career line draws one linked band per entry and lists them as text', async ({ page }) => {
-  await page.goto('/');
-  const segments = page.locator('#career-heading ~ div svg a');
-  const listed = page.locator('#career-heading ~ div ol li a');
-  expect(await segments.count()).toBeGreaterThan(5);
-  expect(await segments.evaluateAll((as) => as.map((a) => a.getAttribute('href')).sort())).toEqual(
-    await listed.evaluateAll((as) => as.map((a) => a.getAttribute('href')).sort()),
-  );
-  for (const label of await segments.evaluateAll((as) => as.map((a) => a.getAttribute('aria-label')))) expect(label).toBeTruthy();
-  await expect(page.locator('#career-heading ~ div ol')).toContainText('acquired');
-});
-
-// protects=the career timeline is hidden from the home page, in the DOM and in the shipped HTML source, until issue 248 restores it;
-// fails_when=the career section or its heading renders, or its markup or legend text ships in the page source;
+// protects=the career timeline is hidden from the home page, in the rendered page, until issue 248 restores it;
+// fails_when=the career section or its heading renders, or its markup or legend text appears in the rendered page;
 // no_claim=does not check the other sections or that the component still builds
 test('the career timeline is not on the home page', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#career-heading')).toHaveCount(0);
   expect(await page.content()).not.toContain('Dark bars are jobs');
+  expect(await page.content()).not.toContain('career-heading');
 });
 
 // protects=a visitor reaches the résumé, GitHub and the email from the last section, and the home carries no consulting pitch;
