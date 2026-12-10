@@ -94,7 +94,8 @@ test.describe('TerminalModeShell', () => {
     }
   });
 });
-// Runs each command in terminal mode and returns the output text after the prompt echo.
+
+// Runs one command in terminal mode and returns the output text after the prompt echo.
 async function runInShell(page: Page, command: string): Promise<string> {
   await page.goto('/');
   await clearTerminalState(page);
@@ -132,8 +133,8 @@ test.describe('terminal commands', () => {
     ]);
   });
 
-  // protects=stack prints the 12 most common skills as "<skill>  <count>", highest count first, ties alphabetical;
-  // fails_when=there are not 12 rows, a count rises down the list, or a tie is out of alphabetical order;
+  // protects=stack prints the 12 most common skills as "<skill>  <count>", highest count first, ties alphabetical ignoring case;
+  // fails_when=there are not 12 rows, a count rises down the list, or a tie is out of case-insensitive alphabetical order (tRPC before Web3);
   // no_claim=does not recompute the counts from the content files
   test('stack prints 12 skills by count, ties alphabetical', async ({ page }) => {
     const text = await runInShell(page, 'stack');
@@ -146,7 +147,7 @@ test.describe('terminal commands', () => {
     for (let i = 1; i < rows.length; i++) {
       const [a, b] = [rows[i - 1], rows[i]];
       expect(a.count).toBeGreaterThanOrEqual(b.count);
-      if (a.count === b.count) expect(a.skill < b.skill).toBe(true);
+      if (a.count === b.count) expect(a.skill.toLowerCase() < b.skill.toLowerCase()).toBe(true);
     }
   });
 

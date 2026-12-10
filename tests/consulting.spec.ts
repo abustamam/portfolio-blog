@@ -41,6 +41,9 @@ for (const [consulting, original] of PAIRS) {
   });
 }
 
+// protects=the home page stays indexable while the /consulting/ copies are noindex;
+// fails_when=/ gains a robots meta tag of any kind;
+// no_claim=says nothing about the /consulting/ pages or the AI host
 test('/ is still indexable', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);

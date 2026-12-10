@@ -17,7 +17,8 @@ if (!list || !origin) {
   console.error(`build-ai-sitemap: could not read AI_PREFIXES and AI_ORIGIN from ${sourcePath}`);
   process.exit(2);
 }
-const prefixes = [...list[1].matchAll(/(['"`])(\/[a-z0-9-]+)\1/g)].map((m) => m[2]);
+const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+const prefixes = [...stripComments(list[1]).matchAll(/(['"`])(\/[a-z0-9-]+)\1/g)].map((m) => m[2]);
 if (prefixes.length === 0) {
   console.error(`build-ai-sitemap: AI_PREFIXES in ${sourcePath} has no entries`);
   process.exit(2);

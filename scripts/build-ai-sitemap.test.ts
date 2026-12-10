@@ -61,4 +61,24 @@ describe("build-ai-sitemap", () => {
 		page(dist, "consulting", '<meta name="robots" content="noindex">');
 		expect(run(dist).status).toBe(1);
 	});
+
+	// protects=an AI_PREFIXES entry inside a comment is not walked, as in scripts/check-hosts.mjs;
+	// fails_when=a commented-out prefix's pages appear in the sitemap;
+	// no_claim=does not cover the other hosts.ts shapes check-hosts rejects
+	it("ignores a commented-out prefix", () => {
+		const hosts = join(root, "commented-hosts.ts");
+		writeFileSync(
+			hosts,
+			"export const AI_ORIGIN = 'https://ai.example.test';\nexport const AI_PREFIXES = [\n  '/ai-guides',\n  // '/old-line',\n  /* '/old-block', */\n];\n",
+		);
+		const dist = join(root, "commented");
+		page(dist, "ai-guides");
+		page(dist, "old-line");
+		page(dist, "old-block");
+		const r = spawnSync("node", [SCRIPT, dist, hosts], { encoding: "utf8" });
+		expect(r.status).toBe(0);
+		const xml = readFileSync(join(dist, "ai-sitemap.xml"), "utf8");
+		const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+		expect(locs).toEqual(["https://ai.example.test/ai-guides/"]);
+	});
 });

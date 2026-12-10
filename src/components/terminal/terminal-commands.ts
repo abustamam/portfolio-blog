@@ -78,18 +78,17 @@ function workLines(data: SiteTerminalData): string[] {
 	const flagships = data.work
 		.filter((w) => w.flagship)
 		.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.company.localeCompare(b.company));
-	const width = Math.max(0, ...flagships.map((w) => w.company.length));
-	return flagships.map((w) => `${w.company.padEnd(width)}  ${w.role}  /work/${w.id}/`);
+	return padRows(flagships.map((w) => [w.company, `${w.role}  /work/${w.id}/`]));
 }
 
-/** The most common skills across the published work entries: `<skill>  <count>`, ties alphabetical. */
+/** The most common skills across the published work entries: `<skill>  <count>`, ties alphabetical, ignoring case. */
 function stackLines(data: SiteTerminalData): string[] {
 	const counts = new Map<string, number>();
 	for (const w of data.work) {
 		for (const skill of new Set(w.skills)) counts.set(skill, (counts.get(skill) ?? 0) + 1);
 	}
 	const top = [...counts.entries()]
-		.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
 		.slice(0, STACK_LIMIT);
 	return padRows(top.map(([skill, n]) => [skill, String(n)]));
 }
