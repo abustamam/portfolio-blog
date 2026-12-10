@@ -157,7 +157,8 @@ Files this issue cites:
 5. Green gates before you open the PR: everything CI's `build-and-test` job runs
    (`.github/workflows/ci.yml`). Report passed and skipped counts; a suite that skipped is
    not green. Never submit a form against production.
-6. `gh pr create` with `Closes #<N>` in the body.
+6. `gh pr create` with `Closes #<N>` in the body; files and the post-create check follow
+   `.claude/agents/implementer.md` (nothing outside your worktree has a shared name).
 7. STOP THERE. Do not merge, do not review your own PR, do not pick up another issue.
    Anything you noticed on the way follows CLAUDE.md's "What earns an issue": in the diff,
    fix it; a user-visible bug outside it, one `needs-triage` issue; anything else, one
@@ -231,6 +232,7 @@ Merging is the serial half.
 | Treating a short trailing wave as a conflict | A serialised round for no reason |
 | Dispatching a NEEDS A FILE PATH issue anyway | Disjointness was never established for it |
 | An agent merging its own PR | Skips review, and lands on a `main` its CI run never saw |
+| Agents writing the PR body to one shared file (`body.md` in the scratchpad) | The second write wins: a PR opens with a sibling's body and `Closes` the wrong issue |
 | A PR body without `Closes #N` | The branch is deleted on merge, the claim vanishes, the issue is handed out again |
 | An agent editing an **existing** file its issue never cited | Voids the disjointness the wave was built on; the collision arrives with no cause attached |
 | Merging before `build-and-test` has passed | Nothing else stops it here; the failure shows up as a red `Deploy` run on `main` |

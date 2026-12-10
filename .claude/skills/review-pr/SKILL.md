@@ -47,6 +47,13 @@ Take the first of these that yields an issue:
    issues).
 3. `#N` references in the commit messages.
 
+Then cross-check the body against the branch. Wave agents share a scratchpad and one PR has been
+opened with a sibling's body, which would close the wrong issue and re-dispatch this one. Every
+closing keyword the lookup accepts (`Closes`/`Fixes`/`Resolves`) must name an issue the branch's
+trailing number(s) name, and a two-issue branch (`feat/x-137-141`) must carry a closing keyword
+for each. A branch with no trailing number whose body says the work was asked for directly is
+not a mismatch. Report a mismatch under Spec, naming both numbers (body's and branch's).
+
 Fetch each with `gh issue view <N> --comments`. If none resolves, the Spec axis reports "no spec
 available" rather than guessing.
 
