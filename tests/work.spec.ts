@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const FLAGSHIPS = ['salty-ai', 'edvo', 'salty'];
 const RECENT = ['nuema', 'breezy', 'milken-cic'];
@@ -224,5 +226,72 @@ test.describe('projects', () => {
     expect(body).toContain('OAuth 2.1');
     expect(body).toContain('previewed before it applies');
     expect(body).toContain('directing AI agents');
+  });
+});
+
+test.describe('work entry sidebar', () => {
+  const WORK_DIR = join(process.cwd(), 'src/content/work');
+  const ENTRY_IDS = readdirSync(WORK_DIR)
+    .filter((f) => /\.mdx?$/.test(f))
+    .map((f) => f.replace(/\.mdx?$/, ''));
+
+  // Every entry writes `skills: [a, b, c]` on one line; anything else throws rather than reading as empty.
+  const skillsOf = (id: string): string[] => {
+    const file = readdirSync(WORK_DIR).find((f) => f.replace(/\.mdx?$/, '') === id)!;
+    const m = readFileSync(join(WORK_DIR, file), 'utf8').match(/^skills:\s*\[(.*)\]\s*$/m);
+    if (!m) throw new Error(`no inline skills list in ${file}`);
+    return m[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  };
+
+  test('the entry list is read from disk and is not empty', () => {
+    // protects: the per-entry loop below reads every entry, not nothing.
+    // fails_when: the content directory moves or empties and the loop would pass on zero entries.
+    // no_claim: which entries exist.
+    expect(ENTRY_IDS.length).toBeGreaterThanOrEqual(10);
+  });
+
+  for (const id of ENTRY_IDS) {
+    test(`${id}: sidebar has no field names, no box and no skill pills`, async ({ page }) => {
+      // protects: the meta block reads as plain text rows: no "Badges" or "Type" label, no
+      //   border or fill on the dl, skills as one comma-separated line.
+      // fails_when: a Badges or Type row returns, the dl regains a border or background, or
+      //   skills render as separate elements, differ from the entry's frontmatter list, or show
+      //   a Skills row for an entry with none.
+      // no_claim: the other values, the order of rows, or the page layout elsewhere.
+      await page.goto(`/work/${id}/`);
+      const meta = page.locator('[data-work-meta]');
+      await expect(meta).toHaveCount(1);
+      const text = await meta.innerText();
+      expect(text).not.toMatch(/\bBadges\b/i);
+      expect(text).not.toMatch(/\bType\b/i);
+      const box = await meta.locator('dl').evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          border: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].join(' '),
+          bg: cs.backgroundColor,
+        };
+      });
+      expect(box.border).toBe('0px 0px 0px 0px');
+      expect(box.bg).toBe('rgba(0, 0, 0, 0)');
+      const expected = skillsOf(id);
+      const skills = meta.locator('dt', { hasText: /^Skills$/ });
+      if (expected.length === 0) {
+        await expect(skills).toHaveCount(0);
+      } else {
+        await expect(skills).toHaveCount(1);
+        const dd = skills.locator('xpath=following-sibling::dd[1]');
+        await expect(dd.locator('*')).toHaveCount(0);
+        expect((await dd.innerText()).trim()).toBe(expected.join(', '));
+      }
+    });
+  }
+
+  test('one line carries the period, the type and the badge words', async ({ page }) => {
+    // protects: "<period> · <type> · <badge>" in the sidebar, as the issue words it.
+    // fails_when: the type or badge words leave that line or the separators change.
+    // no_claim: capitalisation, which CSS controls.
+    await page.goto('/work/salty/');
+    const line = (await page.locator('[data-work-summary]').innerText()).replace(/\s+/g, ' ').trim();
+    expect(line.toLowerCase()).toBe('sep 2021 – jul 2023 · employment · acquired');
   });
 });

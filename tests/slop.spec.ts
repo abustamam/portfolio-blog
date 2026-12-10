@@ -282,7 +282,12 @@ test.describe('no unmotivated motion or boxes', () => {
   test('a case study uses the same badge words as the work list', async ({ page }) => {
     await page.goto('/work/salty/');
     expect(await page.locator('body').innerText()).not.toContain('0→1');
-    await expect(page.locator('dd span', { hasText: /^acquired$/ })).toHaveCount(1);
+    // protects: a case study writes its badge in the shared words ("acquired"), on the one
+    //   summary line, and not as a separate pill.
+    // fails_when: the word leaves the summary line, or a pill span carrying it returns.
+    // no_claim: the other entries, or what else the summary line holds.
+    await expect(page.locator('[data-work-summary]')).toContainText('acquired');
+    await expect(page.locator('[data-work-meta] dd span', { hasText: /^acquired$/ })).toHaveCount(0);
   });
 
   test('the training hero has a flat background', async ({ page }) => {
