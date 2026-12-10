@@ -44,9 +44,7 @@ const description = open
     <section class="training-hero">
       <div class={open ? 'ai-wide training-hero__grid' : 'ai-wide training-hero__grid training-hero__grid--solo'}>
         <div>
-          <p class="ai-kicker">
-            {open ? `Hands-on AI training · online · ${TRAINING.maxSeats} people at most` : 'Hands-on AI training · sign-ups closed for now'}
-          </p>
+          {open && <p class="ai-kicker">{`Hands-on AI training · online · ${TRAINING.maxSeats} people at most`}</p>}
           {open ? (
             <>
               <h1 class="ai-title">Get AI doing <em>real work</em> for you</h1>
@@ -59,8 +57,8 @@ const description = open
             <>
               <h1 class="ai-title">The training is <em>closed</em> for now</h1>
               <p class="ai-lead">
-                I'm reworking it, so there's nothing to sign up for. Leave your email below and I'll send one message
-                when it reopens. In the meantime, the free guides cover a lot of the same ground.
+                I'm reworking it, so there's nothing to sign up for. In the meantime, the free guides cover a lot of
+                the same ground.
               </p>
             </>
           )}

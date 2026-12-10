@@ -26,7 +26,7 @@ const line = open ? (Astro.props.line ?? DEFAULT_LINE) : CLOSED_LINE;
     <p class="guide-cta__line">{line}</p>
     <div class="guide-cta__links">
       <a class="cohort-cta" href="/ai-quiz/">{open ? 'Find your track' : 'See which track fits you (4 minutes)'}</a>
-      <a class="ai-link" href="/ai-training/">{open ? 'See the hands-on training →' : 'What the training covers →'}</a>
+      <a class="ai-link" href="/ai-training/">{open ? 'See the hands-on training →' : 'Hear when the training reopens →'}</a>
     </div>
     <div class="guide-cta__notify">
       <NotifyForm source={`guide:${Astro.props.guideId}`} />

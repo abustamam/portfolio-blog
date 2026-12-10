@@ -45,6 +45,16 @@ test.describe('guides: tell me when the next cohort opens', () => {
         await expect(form(page)).not.toContainText(/Reserving is open|Everyday AI is confirmed|December 21/);
         await expect(form(page).locator('[data-notify-promise]')).toContainText('one message when it reopens');
       }
+      // protects=on the hub and every guide, the notify field has a label and no placeholder repeating it, and (closed) the guide CTA's second link offers the reopen notice, not a curriculum;
+      // fails_when=the input regains a placeholder, loses its label, or a closed guide CTA says "What the training covers →";
+      // no_claim=says nothing about the open-state CTA link text beyond its being present.
+      await expect(form(page).locator('input[name="contact"]')).not.toHaveAttribute('placeholder', /.*/);
+      await expect(form(page).locator('label', { hasText: 'Your email or WhatsApp number' })).toHaveCount(1);
+      if (source.startsWith('guide:')) {
+        const second = page.locator('[data-guide-cta] .ai-link');
+        await expect(second).toHaveCount(1);
+        await expect(second).toHaveText(TRAINING_OPEN ? 'See the hands-on training →' : 'Hear when the training reopens →');
+      }
       // One field: no name, no track.
       await expect(form(page).locator('input:not([name="website"]), textarea, select')).toHaveCount(1);
     });
