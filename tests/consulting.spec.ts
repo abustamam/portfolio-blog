@@ -84,7 +84,9 @@ test.describe('/consulting/ is the consulting home', () => {
     await expect(widget).toHaveAttribute('data-intro-done', '', { timeout: 15_000 });
     const output = page.locator('#widget-output');
     await expect(output).toContainText('senior software engineer at salty');
-    await expect(output).toContainText('your turn: type help');
+    // The script now ends on the contact line; the removed hint stays removed.
+    await expect(output).toContainText('contact   admin@bustamam.tech');
+    await expect(output).not.toContainText('your turn: type help');
     await expect(output).not.toContainText('a few clients at a time');
     await expect(page.locator('#widget-input')).toBeVisible();
   });
@@ -97,7 +99,8 @@ test.describe('/consulting/ hero without JavaScript', () => {
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
     await expect(output.getByText('senior software engineer at salty')).toBeVisible();
-    await expect(output.getByText('your turn: type help')).toBeVisible();
+    await expect(output.getByText('contact   admin@bustamam.tech')).toBeVisible();
+    await expect(output.getByText('your turn: type help')).toHaveCount(0);
     await expect(output.getByRole('link', { name: /\/work/ })).toHaveAttribute('href', 'https://bustamam.tech/work/'); // /work/ is on the other host, so the link is absolute
   });
 });
