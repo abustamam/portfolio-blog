@@ -239,7 +239,8 @@ test.describe('terminal widget buttons', () => {
     await expect(minimize).toHaveAttribute('aria-expanded', 'true');
     await expect(minimize).toBeFocused();
     await expect(output).toBeVisible();
-    expect((await widget.boundingBox())!.height).toBeCloseTo(heightOpen, 0);
+    // 1px of sub-pixel difference is allowed.
+    expect(Math.abs((await widget.boundingBox())!.height - heightOpen)).toBeLessThanOrEqual(1);
 
     // Keyboard: Enter minimizes, Space restores.
     await minimize.focus();
@@ -298,13 +299,16 @@ test.describe('terminal widget buttons', () => {
   // no_claim=says nothing about the cwd and theme storage the shell already uses
   test('a reload shows the widget open and nothing is stored', async ({ page }) => {
     await page.goto('/');
-    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     const widget = page.locator('#terminal-widget');
+    await expect(widget).toHaveAttribute('data-intro-done', '', { timeout: 15_000 });
+    const snapshot = () =>
+      page.evaluate(() => [localStorage, sessionStorage].map((s) =>
+        Object.fromEntries(Object.keys(s).sort().map((k) => [k, s.getItem(k)]))));
+    const before = await snapshot();
     await widget.getByRole('button', { name: 'Minimize terminal' }).click();
     await widget.getByRole('button', { name: 'Close terminal' }).click();
     await expect(widget).toBeHidden();
-    const stored = await page.evaluate(() => [localStorage.length, sessionStorage.length]);
-    expect(stored).toEqual([0, 0]);
+    expect(await snapshot()).toEqual(before);
     await page.reload();
     await expect(widget).toBeVisible();
     await expect(page.locator('#widget-output')).toBeVisible();
@@ -333,6 +337,33 @@ test.describe('terminal widget buttons', () => {
     await expand.click();
     await expect(shell).not.toHaveClass(/hidden/);
     await expect(page.locator('#terminal-output')).toContainText('theme green');
+  });
+
+  // protects=full-screen opened from a MINIMIZED widget shows the session's output, and leaving it leaves the widget still minimized (the code does not restore it) with aria-expanded="false", the "Restore terminal" name, and focus on a visible control;
+  // fails_when=the full-screen shell opens without the session's output, the widget is half-restored (attribute and aria-expanded disagree), or focus is left on a hidden control or the body;
+  // no_claim=does not say which visible control must hold focus, only that it is visible and in the widget's title bar or the page
+  test('full-screen from a minimized widget keeps a consistent state on exit', async ({ page }) => {
+    const widget = await startSession(page);
+    const shell = page.locator('#terminal-mode-shell');
+    await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+    await widget.getByRole('button', { name: 'Open terminal in full-screen mode' }).click();
+    await expect(shell).not.toHaveClass(/hidden/);
+    await expect(page.locator('#terminal-output')).toContainText('theme green');
+    await page.keyboard.press('Control+Shift+T');
+    await expect(shell).toHaveClass(/hidden/);
+
+    await expect(widget).toHaveAttribute('data-minimized', '');
+    const restore = widget.getByRole('button', { name: 'Restore terminal' });
+    await expect(restore).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#widget-output')).toBeHidden();
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return { tag: el?.tagName, id: el?.id, visible: !!el && el !== document.body && el.getClientRects().length > 0 };
+    });
+    expect(focus, JSON.stringify(focus)).toMatchObject({ visible: true });
+    // Restoring afterwards still works.
+    await restore.click();
+    await expect(page.locator('#widget-output')).toBeVisible();
   });
 
   // protects=the widget's labels are not repeated: one "simulated" and at most two "type help" on / and /consulting/, and help still runs;

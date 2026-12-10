@@ -78,6 +78,9 @@ test.describe('/consulting/ is the consulting home', () => {
     await expect(proof).toContainText('XYO');
   });
 
+  // protects=the hero terminal replays whoami and start-here, ends on the contact line with no "your turn: type help" hint, then hands the prompt over;
+  // fails_when=the replay never finishes, the contact line is missing, the removed hint or the old "a few clients" copy comes back, or the prompt is not visible;
+  // no_claim=does not check the typing speed or the replay's intermediate frames
   test('the hero terminal replays whoami and start-here, then hands over', async ({ page }) => {
     await page.goto('/consulting/');
     const widget = page.locator('#terminal-widget');
@@ -94,6 +97,9 @@ test.describe('/consulting/ is the consulting home', () => {
 
 test.describe('/consulting/ hero without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+  // protects=with JavaScript off the hero shows the static start-here session, ending on the contact line and linking /work on the main host;
+  // fails_when=the whoami or contact line is missing, the removed hint is rendered, or the /work link is not the absolute main-host URL;
+  // no_claim=does not check the with-JavaScript replay, which the test above covers
   test('shows the static start-here session', async ({ page }) => {
     await page.goto('/consulting/');
     const output = page.locator('#widget-output');

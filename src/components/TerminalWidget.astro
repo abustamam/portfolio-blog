@@ -382,16 +382,16 @@ const hasScript = rows.length > 0;
     const closeBtn = document.getElementById('widget-dot-1-btn') as HTMLButtonElement | null;
     const minimizeBtn = document.getElementById('widget-dot-2-btn') as HTMLButtonElement | null;
     const reopenBtn = document.getElementById('terminal-widget-reopen') as HTMLButtonElement | null;
-    const dot1 = closeBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
-    const dot2 = minimizeBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
-    const dot3 = expandBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
+    const closeDot = closeBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
+    const minimizeDot = minimizeBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
+    const expandDot = expandBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
     function setFocused(on: boolean) {
       widget.style.transition = 'border-color 0.2s ease';
       widget.style.borderColor = on ? 'var(--color-accent)' : '';
       const colors = on
         ? ['var(--color-danger)', 'var(--color-mute)', 'var(--color-accent)']
         : ['', '', ''];
-      [dot1, dot2, dot3].forEach((d, i) => {
+      [closeDot, minimizeDot, expandDot].forEach((d, i) => {
         if (d) d.style.backgroundColor = colors[i];
       });
     }
@@ -459,11 +459,13 @@ const hasScript = rows.length > 0;
     // (CSS does the hiding). Nothing is written to storage, so a reload shows
     // the widget open. The session lives in the DOM and the closure, so
     // reopening shows the same output, cwd and theme.
+    function setMinimized(on: boolean) {
+      widget.toggleAttribute('data-minimized', on);
+      minimizeBtn?.setAttribute('aria-expanded', String(!on));
+      minimizeBtn?.setAttribute('aria-label', on ? 'Restore terminal' : 'Minimize terminal');
+    }
     minimizeBtn?.addEventListener('click', () => {
-      const minimized = !widget.hasAttribute('data-minimized');
-      widget.toggleAttribute('data-minimized', minimized);
-      minimizeBtn.setAttribute('aria-expanded', String(!minimized));
-      minimizeBtn.setAttribute('aria-label', minimized ? 'Restore terminal' : 'Minimize terminal');
+      setMinimized(!widget.hasAttribute('data-minimized'));
       // The intro's pointerdown handler may have moved focus to the prompt.
       minimizeBtn.focus();
     });
@@ -475,9 +477,7 @@ const hasScript = rows.length > 0;
     });
     reopenBtn?.addEventListener('click', () => {
       widget.removeAttribute('data-closed');
-      widget.removeAttribute('data-minimized');
-      minimizeBtn?.setAttribute('aria-expanded', 'true');
-      minimizeBtn?.setAttribute('aria-label', 'Minimize terminal');
+      setMinimized(false);
       reopenBtn.hidden = true;
       closeBtn?.focus();
     });
