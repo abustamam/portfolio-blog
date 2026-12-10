@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
+import { DATES_CONFIRMED } from './cohort-dates-flag';
+import { TRAINING_OPEN } from './training-flag';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const PAGE = '/ai-training/reserved/';
@@ -64,15 +66,22 @@ test.describe('post-deposit page', () => {
     });
   }
 
-  test('?track=everyday: confirmed wording, no 5-person launch rule, balance link by January 4', async ({ page }) => {
+  // protects: the Everyday AI steps follow COHORT.datesConfirmed; confirmed, they name the run and the balance date.
+  // fails_when: the confirmed branch loses its dates, or the 5-person launch rule leaks into Everyday AI.
+  // no_claim: the unconfirmed branch has its own guard below.
+  test(`?track=everyday: confirmed wording, no 5-person launch rule${DATES_CONFIRMED ? ', dates and balance date shown' : ', no dates while unconfirmed'}`, async ({ page }) => {
     await mockCounts(page);
     await page.goto(`${PAGE}?track=everyday`);
     const steps = page.locator('.reserved-steps > li:visible');
     await expect(steps).toHaveCount(3);
     const text = (await steps.allInnerTexts()).join(' ');
     expect(text).toContain('Everyday AI is confirmed');
-    expect(text).toContain('Mondays, January 11 – February 1, 2027');
-    expect(text).toContain('by Monday, January 4, 2027');
+    if (DATES_CONFIRMED) {
+      expect(text).toContain('Mondays, January 11 – February 1, 2027');
+      expect(text).toContain('by Monday, January 4, 2027');
+    } else {
+      expect(text).toContain('settling the dates and will message you');
+    }
     expect(text).not.toContain('launches at');
     expect(text).not.toContain('5 deposits');
     await expect(page.locator('main')).not.toContainText(/needs? 5 people/);
@@ -86,10 +95,50 @@ test.describe('post-deposit page', () => {
     await expect(first).toContainText('Sunday, January 31, 2027');
   });
 
-  test('the share text does not claim a track needs 5 people', async ({ page }) => {
+  if (TRAINING_OPEN) {
+    // protects: the open-state share section, and that its text claims no 5-person minimum.
+    // fails_when: the WhatsApp link is dropped while open, or its text says a track needs 5.
+    // no_claim: nothing about the closed state.
+    test('open: the share text does not claim a track needs 5 people', async ({ page }) => {
+      await page.goto(PAGE);
+      const href = (await page.locator('a[href^="https://wa.me/?text="]').getAttribute('href'))!;
+      expect(decodeURIComponent(href)).not.toMatch(/needs? 5|5 people/);
+    });
+  } else {
+    // protects: a closed training does not ask the reader to recruit for it.
+    // fails_when: the share heading, the WhatsApp share link or the /ai-training/ link renders in main.
+    // no_claim: nothing about the open state.
+    test('closed: no share section and no link to /ai-training/', async ({ page }) => {
+      await page.goto(PAGE);
+      await expect(page.locator('#reach')).toBeVisible(); // the page rendered
+      await expect(page.locator('#share')).toHaveCount(0);
+      await expect(page.locator('a[href^="https://wa.me/?text="]')).toHaveCount(0);
+      await expect(page.locator('main a[href="/ai-training/"]')).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText("Know someone who'd like it");
+    });
+  }
+
+  if (!DATES_CONFIRMED) {
+    // protects: while the dates are unconfirmed, no variant of the page (hidden track variants included) names a session date.
+    // fails_when: the Everyday AI run ("Mondays, January 11 – February 1") or its balance date ("January 4") renders, hidden or not.
+    // no_claim: Connect and Build launch deadlines and months are not session dates and stay.
+    test('unconfirmed dates: no session date anywhere in the page, and a message is promised', async ({ page }) => {
+      await page.goto(PAGE);
+      const text = (await page.locator('main').textContent()) ?? '';
+      expect(text.length).toBeGreaterThan(1000); // the guard reads the whole page
+      expect(text).not.toMatch(/January 11|February 1\b|January 4|Mondays,/);
+      expect(text).toContain('will message you');
+    });
+  }
+
+  // protects: no kicker repeats the heading under it.
+  // fails_when: an .ai-kicker or the "deposit received" line returns in the page.
+  // no_claim: the heading text is checked elsewhere.
+  test('no kicker above the heading', async ({ page }) => {
     await page.goto(PAGE);
-    const href = (await page.locator('a[href^="https://wa.me/?text="]').getAttribute('href'))!;
-    expect(decodeURIComponent(href)).not.toMatch(/needs? 5|5 people/);
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('main .ai-kicker')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('deposit received');
   });
 
   test('a full track links the waitlist from the count line', async ({ page }) => {
@@ -145,11 +194,16 @@ test.describe('post-deposit page', () => {
     await context.close();
   });
 
-  test('has the contact mailto and a share link', async ({ page }) => {
+  // protects: the contact mailto is on the page, and the share link is there while sign-ups are open.
+  // fails_when: the mailto is missing, or (open) the share section or its /ai-training link is.
+  // no_claim: the closed state is guarded by "closed: no share section".
+  test('has the contact mailto (and a share link while open)', async ({ page }) => {
     await page.goto(PAGE);
     await expect(page.locator('a[href="mailto:admin@bustamam.tech"]').first()).toBeVisible();
-    await expect(page.locator('#share')).toBeVisible();
-    await expect(page.locator('a[href^="https://wa.me/?text="]')).toHaveAttribute('href', /ai-training/);
+    if (TRAINING_OPEN) {
+      await expect(page.locator('#share')).toBeVisible();
+      await expect(page.locator('a[href^="https://wa.me/?text="]')).toHaveAttribute('href', /ai-training/);
+    }
   });
 
   test('every guide link points at a built page', async () => {

@@ -13,16 +13,48 @@ test.describe('cohort waitlist', () => {
     expect(html).toContain('<meta name="robots" content="noindex">');
   });
 
-  test('says the track is full, points to the other tracks only while sign-ups are open, and shows no email address or phone number', async ({ page }) => {
-    await page.goto(PATH);
-    // A full track sends people here while the other tracks may still have seats.
-    await expect(page.locator('h1')).toHaveText('This track is full');
-    await expect(page.locator('#waitlist-intro')).not.toContainText('All 8 seats are taken');
-    if (TRAINING_OPEN) await expect(page.locator('#waitlist-intro a')).toHaveAttribute('href', '/ai-training/#tracks');
-    else {
+  // protects: the sold-out wording while sign-ups are open, and the link to the other tracks.
+  // fails_when: the open-state heading, the seat claim or the other-tracks link is changed or dropped.
+  // no_claim: says nothing about the closed state; that is the next test.
+  if (TRAINING_OPEN) {
+    test('open: says the track is full and links the other tracks', async ({ page }) => {
+      await page.goto(PATH);
+      await expect(page.locator('h1')).toHaveText('This track is full');
+      await expect(page.locator('#waitlist-intro')).toContainText('All 8 seats in this track are taken');
+      await expect(page.locator('#waitlist-intro a')).toHaveAttribute('href', '/ai-training/#tracks');
+      await expect(page.locator('#waitlist-thanks')).toContainText('as soon as a seat opens');
+    });
+  } else {
+    // protects: a closed training makes no seat claim and offers no other track.
+    // fails_when: the page says "is full" or "seats", links the other tracks, or loses the reopen heading
+    //   (the intro and the thank-you are both read, hidden or not, via textContent).
+    // no_claim: says nothing about the open-state wording.
+    test('closed: hear-when-it-reopens heading, no seat claim, no other-tracks link', async ({ page }) => {
+      await page.goto(PATH);
+      await expect(page.locator('h1')).toHaveText('Hear when the training reopens');
+      const copy = (await page.locator('#waitlist-intro, #waitlist-thanks').allTextContents()).join(' ');
+      expect(copy.length).toBeGreaterThan(100); // the guard reads something
+      expect(copy).not.toMatch(/is full|seats?\b/i);
+      expect(copy).toContain('when the training reopens');
       await expect(page.locator('#waitlist-intro a')).toHaveCount(0);
       await expect(page.locator('#waitlist-intro')).not.toContainText('other tracks');
-    }
+    });
+  }
+
+  // protects: the thank-you has no kicker repeating its heading, and the page speaks in first person.
+  // fails_when: an .ai-kicker returns inside #waitlist-thanks, or "Rasheed" appears in the page copy.
+  // no_claim: does not check the wording of the heading itself.
+  test('thank-you has no kicker above its heading; the page never refers to me in the third person', async ({ page }) => {
+    await page.goto(PATH);
+    await expect(page.locator('#waitlist-thanks h2')).toHaveCount(1); // the section exists
+    await expect(page.locator('#waitlist-thanks .ai-kicker')).toHaveCount(0);
+    const html = readFileSync(`${DIST}ai-cohort/waitlist/index.html`, 'utf8');
+    expect(html).toContain('message me on WhatsApp'); // the sentences the check is about exist
+    expect(html).not.toMatch(/message Rasheed/);
+  });
+
+  test('shows no email address or phone number', async ({ page }) => {
+    await page.goto(PATH);
     const text = await page.locator('body').innerText();
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.\w+/);
     expect(text).not.toMatch(/\+?\d[\d\s().-]{7,}\d/);

@@ -27,17 +27,19 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
     <header id="waitlist-intro" class="mb-8">
       <div class="ai-kicker">Hands-on AI cohort · waitlist</div>
       <h1 class="ai-title ai-title--page">
-        This track is full
+        {TRAINING.open ? 'This track is full' : 'Hear when the training reopens'}
       </h1>
       <p class="ai-lead">
-        All 8 seats in this track are taken. Leave your name and I'll message you first if a seat opens up or when its
-        next cohort is scheduled. It takes under a minute, and joining doesn't commit you to anything.
+        {TRAINING.open
+          ? "All 8 seats in this track are taken. Leave your name and I'll message you first if a seat opens up or when its next cohort is scheduled."
+          : "Leave your name and I'll message you when the training reopens."}
+        It takes under a minute, and joining doesn't commit you to anything.
         {TRAINING.open && <>The <a href="/ai-training/#tracks" class="text-accent">other tracks</a> may still have seats.</>}
       </p>
     </header>
 
     <noscript>
-      <p class="quiz-status" data-state="warn">This form needs JavaScript. If you can't turn it on, message Rasheed on WhatsApp to join the waitlist.</p>
+      <p class="quiz-status" data-state="warn">This form needs JavaScript. If you can't turn it on, message me on WhatsApp to join the waitlist.</p>
     </noscript>
 
     <form id="cohort-waitlist" method="post" class="quiz" novalidate data-endpoint={endpoint}>
@@ -71,12 +73,14 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
 
     <section id="waitlist-thanks" class="quiz-result ai-reveal" hidden aria-live="polite">
       <Rosette draw size={72} />
-      <div class="ai-kicker">You're on the list</div>
       <h2 class="ai-title ai-title--page">
         Thank you, you're on the waitlist.
       </h2>
       <p class="font-serif text-lg leading-[1.55] text-ink m-0">
-        I'll message you as soon as a seat opens or the next cohort has dates. Nothing else to do for now.
+        {TRAINING.open
+          ? "I'll message you as soon as a seat opens or the next cohort has dates."
+          : "I'll message you when the training reopens."}
+        Nothing else to do for now.
       </p>
     </section>
   </div>
@@ -132,7 +136,7 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('cohort waitlist submit failed', err);
-      status.textContent = "That didn't send. Check your connection and try again, or message Rasheed on WhatsApp.";
+      status.textContent = "That didn't send. Check your connection and try again, or message me on WhatsApp.";
       status.dataset.state = 'error';
       submit.textContent = 'Try again';
     } finally {
