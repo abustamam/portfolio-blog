@@ -32,4 +32,4 @@ I made telemetry and observability first-class. Each step of an automated quote 
 
 I worked with product and technical program managers to reduce friction in user-facing flows. I mentored engineers and ran learning sessions on secure web automation.
 
-The team later re-formed as a new company. It was called Embedded Insurance then, and is now [Salty.ai](/work/salty-ai/), where I work full time.
+The team later re-formed as a new company. It was called Embedded Insurance then, and is now [Salty](/work/salty-ai/), where I work full time.

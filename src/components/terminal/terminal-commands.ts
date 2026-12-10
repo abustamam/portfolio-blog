@@ -44,7 +44,7 @@ const MAN_PAGES: Record<string, string[]> = {
 		'  rasheed — short bio',
 		'',
 		'DESCRIPTION',
-		'  Senior software engineer at Salty.ai, California.',
+		'  Senior software engineer at Salty (formerly Embedded Insurance), California.',
 		'  This site is an engineering journal.',
 	],
 };
@@ -54,7 +54,8 @@ const MAN_PAGES: Record<string, string[]> = {
 // enough to fit a 375px-wide phone without wrapping (~40 chars).
 export const WHOAMI_LINES = [
 	'rasheed bustamam',
-	'senior software engineer at salty.ai',
+	'senior software engineer at salty',
+	'(formerly embedded insurance)',
 ];
 
 export const RESUME_LINES = ['résumé  /rasheed-bustamam-resume.pdf'];

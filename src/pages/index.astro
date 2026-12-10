@@ -43,10 +43,10 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
           </div>
         </div>
         <h1 id="hero-heading" class="display-hero font-serif font-medium m-0 text-ink tracking-tight max-w-2xl [text-wrap:balance]">
-          I build fast, AI-powered products.
+          Product engineer for AI-native teams.
         </h1>
         <p class="mt-6.5 max-w-[560px] font-serif text-lg leading-[1.55] text-mute">
-          Senior Software Engineer at Salty.ai. Before that, Staff Software Engineer at CDK Global
+          Senior Software Engineer at Salty (formerly Embedded Insurance). Before that, Staff Software Engineer at CDK Global
           and four years as Edvo's founding engineer.
         </p>
         <div class="flex flex-wrap gap-3.5 mt-8">
@@ -125,9 +125,9 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-10">
       <div class="min-w-0">
         <h2 id="stack-heading" class="ui-label m-0 mb-5">Stack</h2>
-        <ul class="list-none m-0 p-0 font-sans text-13 text-ink grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 w-fit" aria-label="Most used skills, with the number of work entries that list each">
-          {skills.map(([skill, n]) => (
-            <li class="contents"><span>{skill}</span><span class="text-mute text-right">{n}</span></li>
+        <ul class="list-none m-0 p-0 font-sans text-13 text-ink flex flex-col gap-y-1.5" aria-label="Most used skills">
+          {skills.map(([skill]) => (
+            <li>{skill}</li>
           ))}
         </ul>
       </div>
@@ -136,6 +136,7 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
         <ul class="list-none m-0 p-0 flex flex-col gap-3 font-sans text-13">
           <li><a href="mailto:admin@bustamam.tech" class="text-accent no-underline">admin@bustamam.tech</a></li>
           <li><a href="https://github.com/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">GitHub <span class="text-faint">github.com/abustamam</span></a></li>
+          <li><a href="https://www.linkedin.com/in/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">LinkedIn <span class="text-faint">linkedin.com/in/abustamam</span></a></li>
           <li><a href="/rasheed-bustamam-resume.pdf" class="text-ink no-underline">Résumé <span class="text-faint">PDF</span></a></li>
         </ul>
       </div>

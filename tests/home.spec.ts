@@ -14,7 +14,7 @@ test('the home page has four sections in order', async ({ page }) => {
     .evaluateAll((sections) =>
       sections.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''),
     );
-  expect(labels).toEqual(['I build fast, AI-powered products.', 'Four numbers', 'Case studies', 'Stack']);
+  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Four numbers', 'Case studies', 'Stack']);
   const cases = await page.locator('[data-case-study]').evaluateAll((els) => els.map((e) => e.getAttribute('data-case-study')));
   expect(cases).toEqual(['salty-ai', 'edvo', 'salty']);
   for (const id of cases) {
@@ -101,7 +101,7 @@ test.describe('portfolio pages carry no consulting text', () => {
         await expect(page.getByRole('link', { name: 'Bustamam Technology', exact: true })).toHaveAttribute('href', 'https://ai.bustamam.tech/consulting/');
         await expect(page.locator('meta[name="description"]')).toHaveAttribute(
           'content',
-          'Rasheed Bustamam is a senior software engineer at Salty.ai, working remotely from California.',
+          'Rasheed Bustamam is a senior software engineer at Salty (formerly Embedded Insurance), working remotely from California.',
         );
       } else {
         expect(body).not.toContain('consulting');
@@ -126,4 +126,13 @@ test('the bar figures draw the same numbers as the figures list', async ({ page 
     expect(widths[1]).toBeCloseTo(Math.max(2, (numbers.after / numbers.before) * widths[0]), 0);
     expect(await svg.locator('text').evaluateAll((ts) => ts.map((t) => t.textContent))).toEqual(['before', labels[0], 'after', labels[1]]);
   }
+});
+
+// protects=the contact list links LinkedIn, and the page ships no empty code block;
+// fails_when=LinkedIn is missing or the page ships an empty <pre> (the Stack list is checked in terminal.spec.ts);
+// no_claim=does not check how a particular reader or crawler converts the page
+test('the home links LinkedIn and reads cleanly as plain text', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/abustamam');
+  expect(await page.locator('pre').evaluateAll((ps) => ps.filter((p) => !p.textContent?.trim()).length)).toBe(0);
 });

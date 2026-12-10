@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const HEADLINE = /I build fast, AI-powered products\./;
+const HEADLINE = /Product engineer for AI-native teams\./;
 
 // protects=the home page leads with the employer-facing hero and the right title;
 // fails_when=the headline, the positioning line, the two links or the title change, or the old consulting copy comes back;
@@ -11,7 +11,7 @@ test.describe('homepage hero copy', () => {
     await expect(page.locator('h1')).toHaveText(HEADLINE);
     const hero = page.locator('section[aria-labelledby="hero-heading"]');
     await expect(hero).toContainText(
-      "Senior Software Engineer at Salty.ai. Before that, Staff Software Engineer at CDK Global and four years as Edvo's founding engineer.",
+      "Senior Software Engineer at Salty (formerly Embedded Insurance). Before that, Staff Software Engineer at CDK Global and four years as Edvo's founding engineer.",
     );
     await expect(hero.getByRole('link', { name: 'See my work' })).toHaveAttribute('href', '/work');
     await expect(hero.getByRole('link', { name: 'Résumé (PDF)' })).toHaveAttribute('href', '/rasheed-bustamam-resume.pdf');
@@ -41,7 +41,7 @@ test.describe('hero terminal', () => {
     await expect(widget).not.toHaveAttribute('data-intro', /.*/);
 
     const output = page.locator('#widget-output');
-    await expect(output).toContainText('senior software engineer at salty.ai');
+    await expect(output).toContainText('senior software engineer at salty');
     // The employer script ends on `resume`.
     await expect(output).toContainText('résumé  /rasheed-bustamam-resume.pdf');
     await expect(output).not.toContainText('a few clients at a time');
@@ -128,7 +128,7 @@ test.describe('hero without JavaScript', () => {
     await expect(page.getByRole('link', { name: 'See my work' })).toBeVisible();
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
-    await expect(output.getByText('senior software engineer at salty.ai')).toBeVisible();
+    await expect(output.getByText('senior software engineer at salty')).toBeVisible();
     for (const cmd of ['~ $ whoami', '~ $ work', '~ $ stack', '~ $ resume']) {
       await expect(output.getByText(cmd, { exact: true })).toBeVisible();
     }
