@@ -15,9 +15,12 @@ if (!list) {
 }
 // Every string literal in the array must be a single-segment prefix like '/ai-guides'.
 // An entry in any other shape is an error, never skipped.
-const body = list[1].replace(/\/\/.*$/gm, '');
+const body = list[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 const literals = [...body.matchAll(/(['"`])(.*?)\1/g)].map((m) => m[2]);
 const malformed = literals.filter((s) => !/^\/[a-z0-9-]+$/.test(s));
+// Whatever is left once the literals are removed must be commas and whitespace: a spread, an identifier or a call is a non-literal element.
+const leftover = body.replace(/(['"`])(.*?)\1/g, '').split(',').map((s) => s.trim()).filter(Boolean);
+malformed.push(...leftover);
 if (literals.length === 0 || malformed.length > 0) {
   console.error(`check-hosts: AI_PREFIXES in ${sourcePath} must be a list of single-segment paths like '/ai-guides'; cannot use: ${malformed.join(', ') || '(empty list)'}`);
   process.exit(2);
