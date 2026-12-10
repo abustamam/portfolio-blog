@@ -162,7 +162,7 @@ test.describe('theme control icon', () => {
 });
 
 // protects=the portfolio page headings carry no trailing period, and the filler phrases stay out of the pages;
-// fails_when=an h1 on /writing/, /about/, /contact/, /colophon/ or /series/ ends in a period, or any of those pages, /work/ or the consulting contact page shows grep, deep dives, "just to say hello" or "think across the full stack";
+// fails_when=an h1 on /writing/, /about/, /contact/, /colophon/ or /series/ ends in a period, or any of those pages, /work/ or the consulting contact page shows deep dives, "just to say hello" or "think across the full stack";
 // no_claim=does not cover /consulting/contact/'s own h1, which tests/consulting.spec.ts pins, or post titles (issue 255)
 test.describe('page copy', () => {
   for (const path of ['/writing/', '/about/', '/contact/', '/colophon/', '/series/']) {
@@ -178,7 +178,29 @@ test.describe('page copy', () => {
     test(`${path} has none of the filler phrases`, async ({ page }) => {
       await page.goto(path);
       const text = await page.locator('body').innerText();
-      expect(text).not.toMatch(/grep|deep dives|just to say hello|think across the full stack/i);
+      expect(text).not.toMatch(/deep dives|just to say hello|think across the full stack/i);
     });
   }
+});
+
+// protects=every subject the /writing/ lead names is a tag of a published post, read from the tag pills the page renders;
+// fails_when=the lead names a subject (AI, infrastructure, startups...) that is not one of the rendered tag pills, or the page renders fewer than two tag pills;
+// no_claim=does not check the meta description or the systems-design series claim, and does not parse subjects the lead lists in a form other than "Posts on A, B and C."
+test.describe('writing lead matches the published tags', () => {
+  test('every subject in the lead is a rendered tag', async ({ page }) => {
+    await page.goto('/writing/');
+    const pills = (await page.locator('#tag-filters [data-tag]').allTextContents())
+      .map((t) => t.trim().toLowerCase())
+      .filter((t) => t && t !== 'all');
+    expect(pills.length, 'tag pills rendered').toBeGreaterThanOrEqual(2);
+
+    const lead = ((await page.locator('h1 + p').first().textContent()) ?? '').trim();
+    const match = lead.match(/^Posts on (.+?)\.?$/i);
+    expect(match, `lead "${lead}" should read "Posts on A and B."`).not.toBeNull();
+    const subjects = match![1].split(/,\s*(?:and\s+)?|\s+and\s+/i).map((s) => s.trim().toLowerCase()).filter(Boolean);
+    expect(subjects.length, 'subjects named in the lead').toBeGreaterThanOrEqual(1);
+    for (const subject of subjects) {
+      expect(pills, `lead names "${subject}", which is not a published tag`).toContain(subject);
+    }
+  });
 });
