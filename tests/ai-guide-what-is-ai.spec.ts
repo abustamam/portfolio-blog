@@ -63,7 +63,8 @@ test.describe('what-is-ai: page', () => {
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
     const card = page.locator('[data-guide-card="what-is-ai"]');
     await expect(card).toContainText('What an AI chat app is');
-    await expect(card).toContainText('Next-word stepper');
+    // protects=the hub card shows no component name; fails_when=the `tool` label returns; no_claim=the rest of the card text
+    await expect(card).not.toContainText('Next-word stepper');
     await expect(page.locator('[data-hub-list="guides"] [data-guide-id="what-is-ai"]')).toHaveCount(0);
   });
 

@@ -246,3 +246,15 @@ test.describe('which-tool: before you connect anything', () => {
     await expect(page.locator('article')).toContainText('December 2, 2026');
   });
 });
+
+// protects=the picker section is headed "Find your app" and every in-page link on the guide (table of contents included) lands on a real id;
+// fails_when=the heading is renamed without the anchor following, or a #fragment link points at an id that is gone;
+// no_claim=does not check the picker's questions, answers or scroll position.
+test('which-tool: the picker heading says what you get, and in-page links resolve', async ({ page }) => {
+  await page.goto(PATH);
+  await expect(page.locator('h2#find-your-app')).toHaveText('Find your app');
+  await expect(page.locator('[data-tool-picker]')).toHaveAttribute('aria-label', /.+/);
+  const hrefs = await page.$$eval('a[href^="#"]', (as) => as.map((a) => a.getAttribute('href')!).filter((h) => h.length > 1));
+  expect(hrefs).toContain('#find-your-app');
+  for (const h of new Set(hrefs)) expect(await page.locator(`[id="${h.slice(1)}"]`).count(), h).toBeGreaterThan(0);
+});

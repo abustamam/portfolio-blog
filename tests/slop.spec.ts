@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -287,5 +287,45 @@ test.describe('no unmotivated motion or boxes', () => {
   test('the training hero has a flat background', async ({ page }) => {
     await page.goto('/ai-training/');
     await expect(page.locator('.training-hero')).toHaveCSS('background-image', 'none');
+  });
+  // protects=the guide hub lists guides as ruled rows (no card box or fill) and never prints a guide's `tool` component name;
+  // fails_when=a hub row regains a border, fill or radius, a row contains any guide's `tool` frontmatter value, or one of the eight removed strings returns to a built guide page;
+  // no_claim=does not check the row layout beyond the box styles, the guide bodies, or that the `tool` field exists in the frontmatter.
+  test('the guide hub is ruled rows with no component names', async ({ page }) => {
+    const GUIDES = fileURLToPath(new URL('../src/content/guides/', import.meta.url));
+    const tools = readdirSync(GUIDES)
+      .filter((f) => f.endsWith('.mdx'))
+      .map((f) => readFileSync(join(GUIDES, f), 'utf8').match(/^tool:\s*(.+?)\s*$/m)?.[1]?.replace(/^['"]|['"]$/g, ''))
+      .filter((t): t is string => !!t);
+    expect(tools.length).toBeGreaterThan(5);
+    for (const vp of [{ width: 375, height: 812 }, { width: 1280, height: 900 }]) {
+      await page.setViewportSize(vp);
+      await page.goto('/ai-guides/');
+      const rows = page.locator('.hub-list > li');
+      expect(await rows.count()).toBeGreaterThanOrEqual(10);
+      for (const row of await rows.all()) {
+        const text = await row.innerText();
+        for (const t of tools) expect(text, `${t} in a hub row`).not.toContain(t);
+        const card = row.locator('.hub-card');
+        for (const side of ['left', 'right', 'bottom'])
+          await expect(card).toHaveCSS(`border-${side}-width`, '0px');
+        await expect(card).toHaveCSS('border-top-width', '0px');
+        await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(card).toHaveCSS('border-top-left-radius', '0px');
+        await expect(row).toHaveCSS('border-top-width', '1px');
+      }
+    }
+    const read = (path: string) => readFileSync(join(DIST, path, 'index.html'), 'utf8');
+    const hub = read('ai-guides');
+    for (const gone of ['Track finder', 'See what it covers', 'Tool picker', 'Four questions']) expect(hub, gone).not.toContain(gone);
+    expect(hub).toContain('Closed while I rework it. Leave your contact to hear when it reopens.');
+    for (const [path, gone] of [
+      ['ai-guides/which-tool', 'Tool picker'],
+      ['ai-guides/which-tool', 'Four questions'],
+      ['ai-guides/what-is-ai', 'Press the button to add the next word.'],
+      ['ai-guides/examples', "haven't put a number"],
+    ]) {
+      if (existsSync(join(DIST, path, 'index.html'))) expect(read(path), `${path}: ${gone}`).not.toContain(gone);
+    }
   });
 });
