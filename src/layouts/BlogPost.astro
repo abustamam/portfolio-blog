@@ -46,7 +46,7 @@ function excerpt(text: string, max = 110): string {
   if (t.length <= max) return t;
   const cut = t.slice(0, max);
   const at = cut.lastIndexOf(' ');
-  return `${(at > 0 ? cut.slice(0, at) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
+  return `${(at > 0 ? cut.slice(0, at) : cut).replace(/[\s.,;:!?—–-]+$/, '')}…`;
 }
 
 ---
