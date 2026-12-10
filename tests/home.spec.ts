@@ -5,17 +5,17 @@ import { test, expect } from '@playwright/test';
 // Words that sell consulting. None may appear on a portfolio page.
 const CONSULTING_WORDS = ['limited capacity', 'fractional', 'hire me', 'engagement', 'a few clients at a time', 'start a conversation'];
 
-// protects=the home page has its four sections, in order, with the case studies in the order the issue gives;
+// protects=the home page has its five sections, in order, with the case studies in the order the issue gives;
 // fails_when=a section is missing, reordered or renamed, or a case study is missing or out of order;
 // no_claim=does not check what is inside a section beyond its heading and links, nor how it looks
-test('the home page has four sections in order', async ({ page }) => {
+test('the home page has five sections in order', async ({ page }) => {
   await page.goto('/');
   const labels = await page
     .locator('#terminal-inert-siblings > section')
     .evaluateAll((sections) =>
       sections.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''),
     );
-  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Results', 'Case studies', 'Stack']);
+  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Results', 'Career', 'Case studies', 'Stack']);
   const cases = await page.locator('[data-case-study]').evaluateAll((els) => els.map((e) => e.getAttribute('data-case-study')));
   expect(cases).toEqual(['salty-ai', 'edvo', 'salty']);
   for (const id of cases) {
@@ -93,15 +93,92 @@ test('the four numbers link to their case studies', async ({ page }) => {
   expect(rows[3].text).toContain('49');
 });
 
-// protects=the career timeline is hidden from the home page, in the rendered page, until issue 248 restores it;
-// fails_when=the career section or its heading renders, or its markup or legend text appears in the rendered page;
-// no_claim=does not check the other sections or that the component still builds
-test('the career timeline is not on the home page', async ({ page }) => {
+// protects=the career chart at 1280px names six bars and the LayerOne marker, each one link to its work page, with acquisitions marked twice and nothing but names on the chart;
+// fails_when=a bar or its link is missing or misdirected, a name or "acquired" is missing or doubled, an accessible name does not start with the shown name, the legend or a <title> returns, a link is under 24px, or the phone list shows;
+// no_claim=does not check bar lengths or positions, hover styling, or that the takeaway reads in five seconds
+test('the career chart at 1280px shows its bars, names and acquisitions', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await expect(page.locator('#career-heading')).toHaveCount(0);
+  const chart = page.locator('[data-career-chart]');
+  await expect(chart).toBeVisible();
+  await expect(page.locator('[data-career-list]')).toBeHidden();
+  await expect(chart.locator('[data-career-bar]')).toHaveCount(6);
+  const barLinks = chart.locator('[data-career-link]:has([data-career-bar])');
+  expect(await barLinks.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual([
+    '/work/conarrative/', '/work/xy-findables/', '/work/fullstack-labs/', '/work/salty/', '/work/salty-ai/', '/work/edvo/',
+  ]);
+  await expect(chart.locator('[data-career-link="layerone"]')).toHaveAttribute('href', '/work/layerone/');
+  await expect(chart.locator('[data-career-link]')).toHaveCount(7);
+  const labels = await chart.locator('[data-career-label]').allInnerTexts();
+  expect(labels.filter((l) => l !== 'acquired').sort()).toEqual(['CoNarrative', 'Edvo', 'FullStack Labs', 'LayerOne, acquired', 'Salty', 'XY']);
+  expect(labels.filter((l) => /acquired/.test(l))).toHaveLength(2);
+  const shown: Record<string, string> = { conarrative: 'CoNarrative', 'xy-findables': 'XY', 'fullstack-labs': 'FullStack Labs', salty: 'Salty', 'salty-ai': 'Salty', edvo: 'Edvo', layerone: 'LayerOne' };
+  for (const link of await chart.locator('[data-career-link]').all()) {
+    const id = (await link.getAttribute('data-career-link')) ?? '';
+    const name = (await link.getAttribute('aria-label')) ?? '';
+    expect(name.startsWith(shown[id]), id).toBe(true);
+    expect((await link.boundingBox())?.height ?? 0, id).toBeGreaterThanOrEqual(24);
+  }
   expect(await page.content()).not.toContain('Dark bars are jobs');
-  expect(await page.content()).not.toContain('career-heading');
+  await expect(chart.locator('title')).toHaveCount(0);
 });
+
+// protects=no chart label overlaps another label or a painted bar, and every label stays inside the chart, at 640px and 1280px;
+// fails_when=two labels or a label and a bar intersect, or a label runs past the chart's left or right edge;
+// no_claim=does not check the 375px layout (a list replaces the chart), label wording, or the diamonds
+for (const width of [640, 1280]) {
+  test(`career chart labels do not collide at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const boxes = await page.evaluate(() => {
+      const rect = (el: Element) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, name: el.textContent ?? el.getAttribute('data-career-bar') ?? '' }; };
+      const chart = document.querySelector('[data-career-chart]')!;
+      return {
+        chart: rect(chart),
+        labels: [...chart.querySelectorAll('[data-career-label]')].map(rect),
+        bars: [...chart.querySelectorAll('[data-career-bar]')].map(rect),
+      };
+    });
+    const hit = (a: { l: number; r: number; t: number; b: number }, c: { l: number; r: number; t: number; b: number }) => a.l < c.r && c.l < a.r && a.t < c.b && c.t < a.b;
+    expect(boxes.labels.length).toBe(7);
+    for (const l of boxes.labels) {
+      expect(l.l, l.name).toBeGreaterThanOrEqual(boxes.chart.l);
+      expect(l.r, l.name).toBeLessThanOrEqual(boxes.chart.r);
+      for (const b of boxes.bars) expect(hit(l, b), `${l.name} vs bar ${b.name}`).toBe(false);
+    }
+    for (let i = 0; i < boxes.labels.length; i++)
+      for (let j = i + 1; j < boxes.labels.length; j++)
+        expect(hit(boxes.labels[i], boxes.labels[j]), `${boxes.labels[i].name} vs ${boxes.labels[j].name}`).toBe(false);
+  });
+}
+
+// protects=at 375px the chart is replaced by a list of seven links, newest first, with two acquisitions;
+// fails_when=the chart shows on a phone, the list is hidden, a link is missing or out of order, or "acquired" is not on exactly two lines;
+// no_claim=does not check the list's styling or the page's horizontal overflow (the phone test below)
+test('the career list replaces the chart at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await expect(page.locator('[data-career-chart]')).toBeHidden();
+  const list = page.locator('[data-career-list]');
+  await expect(list).toBeVisible();
+  expect(await list.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual([
+    '/work/salty-ai/', '/work/salty/', '/work/edvo/', '/work/fullstack-labs/', '/work/xy-findables/', '/work/layerone/', '/work/conarrative/',
+  ]);
+  await expect(list.locator('li', { hasText: 'acquired' })).toHaveCount(2);
+});
+
+// protects=a visible "Full work history →" link to /work/ sits under the career chart at 1280px and under the list at 375px;
+// fails_when=the link is missing, hidden at either width, or points elsewhere;
+// no_claim=does not check its styling or that /work/ renders
+for (const width of [375, 1280]) {
+  test(`the career section links to the full work history at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const link = page.locator('section[aria-labelledby="career-heading"]').getByRole('link', { name: 'Full work history →' });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', '/work/');
+  });
+}
 
 // protects=a visitor reaches the résumé, GitHub and the email from the last section, and the home carries no consulting pitch;
 // fails_when=the PDF or GitHub link is missing, a mailto call to action appears outside contact, or a consulting word comes back;

@@ -1,66 +1,119 @@
 ---
-// The home page's career line: one band per employment or consulting entry, from startDate to
-// endDate (or now), 2015 to this year. Overlapping entries get their own rows. Entries with the
-// `acquired` badge carry a diamond at the end of the band. The <ol> below is the text alternative.
+// The home page's career line: eleven years, one line, ending today, with the acquisitions marked.
+// Bars are drawn for employment entries and for flagship entries that are not projects. Employment
+// bars sit on the main line, the others on a second row. An entry with the `acquired` badge gets a
+// green diamond (at the end of its bar, or alone on the second row when it has no bar). Phones get a
+// list instead of the chart. Everything is HTML positioned by percentage so labels keep one font size.
 import { getCollection } from 'astro:content';
 import { isPublished } from '../../utils/content';
 
 const START_YEAR = 2015;
+const STEP = 3;
 const now = new Date();
-const endYear = now.getFullYear() + 1; // axis ends at the close of this year
-const W = 720;
-const ROW_H = 18;
-const BAR_H = 12;
-const x = (d: Date) => {
-	const t = d.getFullYear() + d.getMonth() / 12;
-	return ((Math.min(Math.max(t, START_YEAR), endYear) - START_YEAR) / (endYear - START_YEAR)) * W;
-};
+const nowT = now.getFullYear() + now.getMonth() / 12;
+let endYear = START_YEAR;
+while (endYear <= now.getFullYear()) endYear += STEP;
+const span = endYear - START_YEAR;
+const MIN_W = (4 / 720) * 100; // minimum bar width, as a percentage of the axis
 
-const entries = (await getCollection('work', ({ data }) => isPublished(data) && (data.type === 'employment' || data.type === 'consulting')))
-	.sort((a, b) => a.data.startDate.getTime() - b.data.startDate.getTime() || a.data.company.localeCompare(b.data.company));
+const t = (d: Date) => d.getFullYear() + d.getMonth() / 12;
+const pos = (v: number) => ((Math.min(Math.max(v, START_YEAR), endYear) - START_YEAR) / span) * 100;
 
-// First row whose last band ended before this one starts.
-const rowEnds: number[] = [];
-const bands = entries.map((entry) => {
-	const x1 = x(entry.data.startDate);
-	const x2 = Math.max(x(entry.data.endDate ?? now), x1 + 4);
-	let row = rowEnds.findIndex((end) => end + 2 <= x1);
-	if (row === -1) row = rowEnds.length;
-	rowEnds[row] = x2;
-	return { entry, x1, x2, row, acquired: entry.data.badges.includes('acquired') };
+const all = await getCollection('work', ({ data }) => isPublished(data));
+const isBar = (e: (typeof all)[number]) => e.data.type === 'employment' || (e.data.flagship && e.data.type !== 'project');
+const isAcquired = (e: (typeof all)[number]) => e.data.badges.includes('acquired');
+const byStart = (a: (typeof all)[number], b: (typeof all)[number]) =>
+	a.data.startDate.getTime() - b.data.startDate.getTime() || a.data.company.localeCompare(b.data.company);
+const nameOf = (e: (typeof all)[number]) => e.data.shortName ?? e.data.company;
+const periodOf = (e: (typeof all)[number]) => e.data.period.split(' · ')[0];
+const labelOf = (e: (typeof all)[number]) =>
+	`${nameOf(e)}, ${e.data.role}, ${periodOf(e)}${isAcquired(e) ? ', acquired' : ''}`;
+
+const bars = all.filter(isBar).sort(byStart).map((entry) => {
+	const s = t(entry.data.startDate);
+	const en = entry.data.endDate ? t(entry.data.endDate) : nowT;
+	const left = pos(s);
+	const width = Math.max(pos(en) - left, MIN_W);
+	return { entry, s, en, left, width, main: entry.data.type === 'employment' };
 });
-const height = rowEnds.length * ROW_H + 2;
-const years = [2015, 2018, 2021, 2024, now.getFullYear()].filter((y, i, a) => a.indexOf(y) === i);
-const pct = (year: number) => ((year - START_YEAR) / (endYear - START_YEAR)) * 100;
-const describe = (e: (typeof entries)[number]) => `${e.data.company}, ${e.data.role}, ${e.data.period}`;
+const markers = all.filter((e) => !isBar(e) && e.data.type !== 'project' && isAcquired(e)).sort(byStart).map((entry) => {
+	const s = t(entry.data.startDate);
+	const en = entry.data.endDate ? t(entry.data.endDate) : nowT;
+	return { entry, mid: pos((s + en) / 2) };
+});
+
+// Two bars on one line must not overlap in time: the build fails rather than draw one over another.
+for (const main of [true, false]) {
+	const line = bars.filter((b) => b.main === main);
+	for (let i = 0; i < line.length; i++)
+		for (let j = i + 1; j < line.length; j++)
+			if (line[i].s < line[j].en && line[j].s < line[i].en)
+				throw new Error(`CareerLine: ${line[i].entry.id} and ${line[j].entry.id} overlap on the ${main ? 'main' : 'second'} line`);
+}
+
+// The name shows on the first of consecutive main-line bars with the same name.
+let prevMainName = '';
+const drawn = [...bars.filter((b) => b.main), ...bars.filter((b) => !b.main)].map((b) => {
+	const name = nameOf(b.entry);
+	let showName = true;
+	if (b.main) {
+		showName = name !== prevMainName;
+		prevMainName = name;
+	}
+	return { ...b, name, showName };
+});
+
+const years: number[] = [];
+for (let y = START_YEAR; y <= endYear; y += STEP) years.push(y);
+const phoneList = [...bars.map((b) => b.entry), ...markers.map((m) => m.entry)].sort((a, b) => byStart(b, a));
+
+const NAME_H = 20;
+const BAR_H = 12;
+const SECOND_TOP = NAME_H + BAR_H + 6; // second row: a text line (names, "acquired") then the bar
 ---
 
 <div>
-	<svg viewBox={`0 0 ${W} ${height}`} class="w-full h-auto block" role="group" aria-label={`Career timeline, ${START_YEAR} to ${now.getFullYear()}`}>
-		{bands.map((b) => (
-			<a href={`/work/${b.entry.id}/`} aria-label={describe(b.entry)}>
-				<title>{describe(b.entry)}</title>
-				<rect x={b.x1} y={b.row * ROW_H + 1} width={b.x2 - b.x1} height={BAR_H} rx="2" class={b.entry.data.type === 'employment' ? 'fill-ink' : 'fill-mute'} />
-				{b.acquired && (
-					<polygon
-						points={`${b.x2},${b.row * ROW_H - 1} ${b.x2 + 7},${b.row * ROW_H + 1 + BAR_H / 2} ${b.x2},${b.row * ROW_H + 3 + BAR_H} ${b.x2 - 7},${b.row * ROW_H + 1 + BAR_H / 2}`}
-						class="fill-accent stroke-bg"
-						stroke-width="1.5"
-					/>
-				)}
-			</a>
-		))}
-	</svg>
-	<div class="relative h-5 mt-1 ui-meta" aria-hidden="true">
-		{years.map((y) => <span class="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={`left:${pct(y)}%`}>{y}</span>)}
+	<div class="hidden sm:block">
+		<div class="relative w-full" style="height:98px" data-career-chart role="group" aria-label={`Career timeline, ${START_YEAR} to ${now.getFullYear()}`}>
+			<ol class="list-none m-0 p-0">
+				{drawn.map((b) => (
+					<li class={`absolute ${b.main ? 'z-10' : ''}`} style={`left:${b.left}%;width:${b.width}%;top:${b.main ? 0 : SECOND_TOP}px;height:${NAME_H + BAR_H}px`}>
+						<a href={`/work/${b.entry.id}/`} aria-label={labelOf(b.entry)} data-career-link={b.entry.id} class="group relative block h-full no-underline">
+							{b.showName && <span data-career-label class="absolute left-0 top-0 whitespace-nowrap ui-meta !text-ink group-hover:!text-accent group-focus-visible:!text-accent">{b.name}</span>}
+							<span data-career-bar={b.entry.id} class="absolute inset-x-0 bottom-0 rounded-[2px] bg-ink group-hover:bg-accent group-focus-visible:bg-accent" style={`height:${BAR_H}px`}></span>
+							{isAcquired(b.entry) && (
+								<>
+									<span data-career-marker={b.entry.id} class="absolute right-0 block size-3.5 translate-x-1/2 rotate-45 bg-accent border-2 border-bg" style={`bottom:${BAR_H / 2 - 7}px`} aria-hidden="true"></span>
+									<span data-career-label class="absolute right-0 translate-x-1/2 whitespace-nowrap ui-meta !text-ink" style={`top:${NAME_H + BAR_H + 4}px`} aria-hidden="true">acquired</span>
+								</>
+							)}
+						</a>
+					</li>
+				))}
+				{markers.map((m) => (
+					<li class="absolute" style={`right:calc(${100 - m.mid}% - 7px);top:${SECOND_TOP + NAME_H - 6}px;height:24px`}>
+						<a href={`/work/${m.entry.id}/`} aria-label={labelOf(m.entry)} data-career-link={m.entry.id} class="group flex h-full items-center gap-1.5 no-underline">
+							<span data-career-label class="whitespace-nowrap ui-meta !text-ink group-hover:!text-accent group-focus-visible:!text-accent">{nameOf(m.entry)}, acquired</span>
+							<span data-career-marker={m.entry.id} class="block size-3.5 shrink-0 rotate-45 bg-accent border-2 border-bg" aria-hidden="true"></span>
+						</a>
+					</li>
+				))}
+			</ol>
+			<div class="absolute inset-x-0 bottom-0 h-5 ui-meta" aria-hidden="true">
+				{years.map((y) => <span class="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={`left:${((y - START_YEAR) / span) * 100}%`}>{y}</span>)}
+			</div>
+		</div>
+		<a href="/work/" class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Full work history →</a>
 	</div>
-	<p class="ui-meta mt-3 m-0">Dark bars are jobs, gray bars are consulting. A green diamond marks a company that was acquired.</p>
-	<ol class="list-none m-0 mt-5 p-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 font-serif text-base text-ink">
-		{[...entries].reverse().map((e) => (
-			<li class="min-w-0">
-				<a href={`/work/${e.id}/`} class="text-ink underline decoration-line underline-offset-3 hover:decoration-accent">{e.data.company}</a>
-				<span class="text-mute">, {e.data.role}, {e.data.period.split(' · ')[0]}{e.data.badges.includes('acquired') ? ', acquired' : ''}</span>
-			</li>
-		))}
-	</ol>
+
+	<div class="sm:hidden">
+		<ul class="list-none m-0 p-0 grid gap-1.5 font-serif text-base text-ink" data-career-list>
+			{phoneList.map((e) => (
+				<li class="min-w-0">
+					<a href={`/work/${e.id}/`} class="text-ink underline decoration-line underline-offset-3 hover:decoration-accent">{nameOf(e)}</a><span class="text-mute">, {periodOf(e)}{isAcquired(e) ? ', acquired' : ''}</span>
+				</li>
+			))}
+		</ul>
+		<a href="/work/" class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Full work history →</a>
+	</div>
 </div>
