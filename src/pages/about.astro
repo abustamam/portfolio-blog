@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import profilePic from '../assets/profile-pic.jpeg';
 import { AI_ORIGIN } from '../consts/hosts';
+import { DUPLICATE_PAIRS, LATENCY_MS, formatMs } from '../consts/homeFigures';
 ---
 
 <BaseLayout
@@ -9,7 +10,7 @@ import { AI_ORIGIN } from '../consts/hosts';
   description="Rasheed Bustamam is a senior software engineer at Salty (formerly Embedded Insurance), working remotely from California."
   chromePath="/about"
 >
-  <div class="page-shell pt-12 pb-20 max-w-2xl">
+  <div class="page-shell pt-12 pb-20">
     <div class="mb-7 ui-meta text-mute">
       <a href="/" class="text-mute no-underline">← Home</a>
     </div>
@@ -18,35 +19,66 @@ import { AI_ORIGIN } from '../consts/hosts';
       About
     </h1>
 
-    <div class="flex flex-col">
+    <div class="flex flex-col max-w-2xl">
       <!-- Author strip -->
       <div class="flex items-center gap-3.5 pb-7 border-b border-line-soft mb-8 col-[1/-1]">
         <img src={profilePic.src} alt="Rasheed Bustamam" class="w-10 h-10 rounded-full object-cover shrink-0" />
         <div>
           <div class="font-sans text-13 text-ink font-medium">Rasheed Bustamam</div>
+          <div class="mt-1 ui-meta text-mute">Senior Software Engineer at Salty · California, remote</div>
         </div>
       </div>
 
       <!-- Prose -->
       <div class="about-prose font-serif text-lg leading-relaxed text-ink">
         <p>
-          I'm <strong>Rasheed Bustamam</strong>, a software engineer in California.
-          I also run a small AI training and consulting practice,
+          I'm <strong>Rasheed Bustamam</strong>, a product engineer in California. I'm a Senior
+          Software Engineer at Salty (formerly Embedded Insurance), and I've been building for the
+          web since 2015.
+        </p>
+
+        <p>
+          At <a href="/work/salty-ai/">Salty</a> I built the CRM that fulfillment specialists work
+          from. It replaced the company's third-party CRM within a few months. About 3% of leads
+          were failing to submit to carrier sites because of duplicate drivers, so I added
+          guardrails to the AI step that removes them. In a replay of a week of production calls,
+          duplicate pairs fell from {DUPLICATE_PAIRS.before} to {DUPLICATE_PAIRS.after === 0 ? 'zero' : DUPLICATE_PAIRS.after}. I also led the delivery workflow for an
+          internal sales outreach tool, built spec-first with AI agents.
+        </p>
+
+        <p>
+          I first joined Salty in September 2021. <a href="/work/salty/">CDK Global bought it</a>
+          for about $150M soon after. I stayed, was promoted to Staff Software Engineer, and led
+          three automation engineers. We built a platform that quotes insurance by filling out forms
+          with Puppeteer and takes payment through Stripe, so it had to be PCI compliant. Each step
+          of an automated quote ran in its own trace span, so the team could see where a run failed.
+        </p>
+
+        <p>
+          I spent four years as the founding engineer at <a href="/work/edvo/">Edvo</a>. There was
+          no product when I joined. I built the web app, the browser extension and the desktop app
+          on one real-time data model, and brought interaction latency on large workspaces from over
+          {formatMs(LATENCY_MS.before)} to under {formatMs(LATENCY_MS.after)} at 120 fps.
+        </p>
+
+        <p>
+          Before that I led client projects at FullStack Labs, was one of four people at LayerOne
+          when XYO bought it in 2018, and started on the front end at CoNarrative.
+          <a href="/work/">The rest is on the work page</a>.
+        </p>
+
+        <p>
+          I <a href="/writing/">write</a> about systems design, and about checking whether AI tools
+          do what they claim. If I got something wrong, tell me.
+        </p>
+
+        <p>
+          My <a href="/rasheed-bustamam-resume.pdf">résumé is a PDF</a>. You can reach me at
+          <a href="mailto:admin@bustamam.tech">admin@bustamam.tech</a>, or on
+          <a href="https://github.com/abustamam" target="_blank" rel="noreferrer">GitHub</a> and
+          <a href="https://www.linkedin.com/in/abustamam" target="_blank" rel="noreferrer">LinkedIn</a>. I also run a small AI
+          training and consulting practice,
           <a href={`${AI_ORIGIN}/consulting/`}>Bustamam Technology</a>.
-        </p>
-
-        <p>
-          I've been building for the web since 2015, when I started on the front end at
-          CoNarrative. In 2018 I was one of four people at LayerOne when XYO bought it. I led
-          projects at FullStack Labs, then spent four years as the founding engineer at Edvo,
-          where I built the web app, the browser extension and the desktop app. In 2021 I joined
-          Salty right before CDK Global acquired it. I stayed, got promoted to Staff Engineer, and
-          ran a team of three automation engineers. I'm back with that team now at Salty (formerly Embedded Insurance).
-        </p>
-
-        <p>
-          I write here about systems design, and about checking whether AI tools do what they
-          claim. If I got something wrong, tell me.
         </p>
       </div>
     </div>
