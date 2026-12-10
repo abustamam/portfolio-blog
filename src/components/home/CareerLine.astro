@@ -1,5 +1,5 @@
 ---
-// The home page's career line: eleven years, one line, ending today, with the acquisitions marked.
+// The home page's career line: one line from START_YEAR to today (the axis rounds up to a whole STEP), with the acquisitions marked.
 // Bars are drawn for employment entries and for flagship entries that are not projects. Employment
 // bars sit on the main line, the others on a second row. An entry with the `acquired` badge gets a
 // green diamond (at the end of its bar, or alone on the second row when it has no bar). Phones get a
@@ -16,30 +16,31 @@ while (endYear <= now.getFullYear()) endYear += STEP;
 const span = endYear - START_YEAR;
 const MIN_W = (4 / 720) * 100; // minimum bar width, as a percentage of the axis
 
-const t = (d: Date) => d.getFullYear() + d.getMonth() / 12;
+const yearOf = (d: Date) => d.getFullYear() + d.getMonth() / 12;
 const pos = (v: number) => ((Math.min(Math.max(v, START_YEAR), endYear) - START_YEAR) / span) * 100;
 
 const all = await getCollection('work', ({ data }) => isPublished(data));
-const isBar = (e: (typeof all)[number]) => e.data.type === 'employment' || (e.data.flagship && e.data.type !== 'project');
-const isAcquired = (e: (typeof all)[number]) => e.data.badges.includes('acquired');
-const byStart = (a: (typeof all)[number], b: (typeof all)[number]) =>
+type WorkEntry = (typeof all)[number];
+// An entry's start and end on the axis; an open-ended entry runs to today.
+const spanOf = (e: WorkEntry) => ({ start: yearOf(e.data.startDate), end: e.data.endDate ? yearOf(e.data.endDate) : nowT });
+const isBar = (e: WorkEntry) => e.data.type === 'employment' || (e.data.flagship && e.data.type !== 'project');
+const isAcquired = (e: WorkEntry) => e.data.badges.includes('acquired');
+const byStart = (a: WorkEntry, b: WorkEntry) =>
 	a.data.startDate.getTime() - b.data.startDate.getTime() || a.data.company.localeCompare(b.data.company);
-const nameOf = (e: (typeof all)[number]) => e.data.shortName ?? e.data.company;
-const periodOf = (e: (typeof all)[number]) => e.data.period.split(' · ')[0];
-const labelOf = (e: (typeof all)[number]) =>
+const nameOf = (e: WorkEntry) => e.data.shortName ?? e.data.company;
+const periodOf = (e: WorkEntry) => e.data.period.split(' · ')[0];
+const labelOf = (e: WorkEntry) =>
 	`${nameOf(e)}, ${e.data.role}, ${periodOf(e)}${isAcquired(e) ? ', acquired' : ''}`;
 
 const bars = all.filter(isBar).sort(byStart).map((entry) => {
-	const s = t(entry.data.startDate);
-	const en = entry.data.endDate ? t(entry.data.endDate) : nowT;
-	const left = pos(s);
-	const width = Math.max(pos(en) - left, MIN_W);
-	return { entry, s, en, left, width, main: entry.data.type === 'employment' };
+	const { start, end } = spanOf(entry);
+	const left = pos(start);
+	const width = Math.max(pos(end) - left, MIN_W);
+	return { entry, start, end, left, width, main: entry.data.type === 'employment' };
 });
 const markers = all.filter((e) => !isBar(e) && e.data.type !== 'project' && isAcquired(e)).sort(byStart).map((entry) => {
-	const s = t(entry.data.startDate);
-	const en = entry.data.endDate ? t(entry.data.endDate) : nowT;
-	return { entry, mid: pos((s + en) / 2) };
+	const { start, end } = spanOf(entry);
+	return { entry, mid: pos((start + end) / 2) };
 });
 
 // Two bars on one line must not overlap in time: the build fails rather than draw one over another.
@@ -47,7 +48,7 @@ for (const main of [true, false]) {
 	const line = bars.filter((b) => b.main === main);
 	for (let i = 0; i < line.length; i++)
 		for (let j = i + 1; j < line.length; j++)
-			if (line[i].s < line[j].en && line[j].s < line[i].en)
+			if (line[i].start < line[j].end && line[j].start < line[i].end)
 				throw new Error(`CareerLine: ${line[i].entry.id} and ${line[j].entry.id} overlap on the ${main ? 'main' : 'second'} line`);
 }
 
@@ -103,7 +104,6 @@ const SECOND_TOP = NAME_H + BAR_H + 6; // second row: a text line (names, "acqui
 				{years.map((y) => <span class="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={`left:${((y - START_YEAR) / span) * 100}%`}>{y}</span>)}
 			</div>
 		</div>
-		<a href="/work/" class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Full work history →</a>
 	</div>
 
 	<div class="sm:hidden">
@@ -114,6 +114,6 @@ const SECOND_TOP = NAME_H + BAR_H + 6; // second row: a text line (names, "acqui
 				</li>
 			))}
 		</ul>
-		<a href="/work/" class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Full work history →</a>
 	</div>
+	<a href="/work/" class="inline-block mt-5 font-sans text-13 text-accent no-underline hover:underline">Full work history →</a>
 </div>

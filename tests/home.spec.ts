@@ -109,6 +109,7 @@ test('the career chart at 1280px shows its bars, names and acquisitions', async 
   ]);
   await expect(chart.locator('[data-career-link="layerone"]')).toHaveAttribute('href', '/work/layerone/');
   await expect(chart.locator('[data-career-link]')).toHaveCount(7);
+  await expect(chart.locator('[data-career-link="layerone"] [data-career-marker]')).toHaveCount(1);
   const labels = await chart.locator('[data-career-label]').allInnerTexts();
   expect(labels.filter((l) => l !== 'acquired').sort()).toEqual(['CoNarrative', 'Edvo', 'FullStack Labs', 'LayerOne, acquired', 'Salty', 'XY']);
   expect(labels.filter((l) => /acquired/.test(l))).toHaveLength(2);
