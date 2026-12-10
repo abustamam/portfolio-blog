@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TerminalWidget from '../components/TerminalWidget.astro';
-import CareerLine from '../components/home/CareerLine.astro';
+// import CareerLine from '../components/home/CareerLine.astro';
 import DuplicatePairsFigure from '../components/home/DuplicatePairsFigure.astro';
 import LatencyFigure from '../components/home/LatencyFigure.astro';
 import profilePic from '../assets/profile-pic.jpeg';
@@ -95,10 +95,13 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
   </section>
 
   <!-- 3. Career line -->
+  {/* Hidden until the timeline is polished: issue 248. Restore the import above with it. */}
+  {/*
   <section class="px-gutter py-12 border-b border-line" aria-labelledby="career-heading">
     <h2 id="career-heading" class="ui-label m-0 mb-6">Career</h2>
     <CareerLine />
   </section>
+  */}
 
   <!-- 4. Case studies -->
   <section class="px-gutter py-12 border-b border-line" aria-labelledby="cases-heading">
