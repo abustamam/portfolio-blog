@@ -52,7 +52,6 @@ const stages = STATIC_STEPS.map((n) => ({
 
     <div class="nw__live" data-nw-live hidden>
       <p class="nw__sentence" data-nw-sentence aria-live="polite">{START}</p>
-      <p class="nw__hint" data-nw-hint>Press the button to add the next word.</p>
       {STEPS.map((step, i) => (
         <div class="nw__step" data-nw-step={i + 1} hidden>
           <p class="nw__label">Word {i + 1} of {STEPS.length}: the choices</p>
@@ -112,7 +111,6 @@ const stages = STATIC_STEPS.map((n) => ({
     const staticEl = root.querySelector<HTMLElement>('[data-nw-static]')!;
     const live = root.querySelector<HTMLElement>('[data-nw-live]')!;
     const sentence = root.querySelector<HTMLElement>('[data-nw-sentence]')!;
-    const hint = root.querySelector<HTMLElement>('[data-nw-hint]')!;
     const next = root.querySelector<HTMLButtonElement>('[data-nw-next]')!;
     const reset = root.querySelector<HTMLButtonElement>('[data-nw-reset]')!;
     let n = 0;
@@ -132,7 +130,6 @@ const stages = STATIC_STEPS.map((n) => ({
         el.hidden = Number(el.dataset.nwStep) !== n;
       });
       const done = n === STEPS.length;
-      hint.hidden = n > 0;
       next.hidden = done;
       reset.hidden = n === 0;
       if (done) reset.focus();
@@ -164,7 +161,6 @@ const stages = STATIC_STEPS.map((n) => ({
   .nw__done { font-weight: 600; }
   .nw__stage { margin: 0 0 1.5rem; padding: 0 0 1.25rem; border-bottom: 1px solid var(--color-line-soft); }
   .nw__stage:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
-  .nw__hint { margin: 0 0 1rem; color: var(--color-mute); font-size: 16px; }
   .nw__bars { list-style: none !important; margin: 0 0 .5rem !important; padding: 0 !important; }
   .nw__row {
     display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'word pct tag' 'track track track';

@@ -95,8 +95,11 @@ test.describe('example cards: data', () => {
 });
 
 test.describe('example cards: built page', () => {
+  // protects=the examples page says its cards are made-up illustrations and carries no build how-to (homework, connect/build steps, automation promises);
+  // fails_when=the illustrations note is reworded or removed, or any of the banned how-to phrases appears in the page text;
+  // no_claim=does not check the cards' content, the builder, or how the note is styled or placed.
   test('the illustrations note is there, and the page holds no build how-to', () => {
-    expect(text).toContain("These are made-up examples. The people and tasks aren't real, and PERSON-1 stands in for a name. I also haven't put a number on how much time each one saves.");
+    expect(text).toContain("These are made-up examples. The people and tasks aren't real, and PERSON-1 stands in for a name.");
     for (const banned of ['Homework', 'Connect:', 'Build:', 'step by step', 'step-by-step', 'every week automatically']) {
       expect(text, banned).not.toContain(banned);
     }

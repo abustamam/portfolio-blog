@@ -5,9 +5,7 @@
 // the answers live in this page's memory and are gone on reload.
 ---
 
-<section class="ai-card tool-picker" data-tool-picker aria-labelledby="tool-picker-title">
-  <p class="ai-label" id="tool-picker-title">Tool picker · four questions at most</p>
-
+<section class="ai-card tool-picker" data-tool-picker aria-label="Find your app: up to four questions">
   <div data-tp-ask hidden>
     <p class="tool-picker__count" data-tp-count aria-live="polite"></p>
     <h3 class="tool-picker__q" data-tp-question></h3>
@@ -109,7 +107,6 @@
 
 <style>
   .tool-picker { padding: clamp(1.25rem, 4vw, 1.75rem); margin: 1.5rem 0 2.5rem; }
-  .tool-picker > .ai-label { margin: 0 0 1rem; }
   .tool-picker__count { font-family: var(--font-sans); font-size: 13px; color: var(--color-faint); margin: 0 0 .35rem; }
   .tool-picker__q { margin: 0 0 1rem; }
   .tool-picker :global(.tool-picker__option) { width: 100%; text-align: left; }
