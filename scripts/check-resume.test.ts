@@ -82,18 +82,24 @@ describe("findPhoneNumbers", () => {
 // A minimal one-page PDF with an uncompressed text stream. Optional `info`
 // fields go in the document information dictionary, `links` become link
 // annotations on the page.
-function pdfWith(lines: string[], opts: { info?: Record<string, string>; links?: string[] } = {}): Buffer {
+function pdfWith(lines: string[], opts: { info?: Record<string, string>; links?: string[]; xmp?: string; notes?: string[] } = {}): Buffer {
 	const content = `BT /F1 10 Tf 12 TL 40 750 Td ${lines.map((l) => `(${l}) '`).join(" ")} ET`;
 	const links = opts.links ?? [];
-	const annots = links.map((_, i) => `${6 + i} 0 R`).join(" ");
+	const notes = opts.notes ?? [];
+	const annots = [...links, ...notes].map((_, i) => `${6 + i} 0 R`).join(" ");
+	const xmpRef = opts.xmp !== undefined ? ` /Metadata ${6 + links.length + notes.length} 0 R` : "";
 	const objs = [
-		"<< /Type /Catalog /Pages 2 0 R >>",
+		`<< /Type /Catalog /Pages 2 0 R${xmpRef} >>`,
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
 		`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> /Annots [${annots}] >>`,
 		`<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
 		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
 		...links.map((u) => `<< /Type /Annot /Subtype /Link /Rect [40 740 200 752] /Border [0 0 0] /A << /S /URI /URI (${u}) >> >>`),
+		...notes.map((n) => `<< /Type /Annot /Subtype /Text /Rect [40 700 60 720] /Contents (${n}) /T (Reviewer) >>`),
 	];
+	if (opts.xmp !== undefined) {
+		objs.push(`<< /Type /Metadata /Subtype /XML /Length ${opts.xmp.length} >>\nstream\n${opts.xmp}\nendstream`);
+	}
 	let infoRef = "";
 	if (opts.info) {
 		const fields = Object.entries(opts.info).map(([k, v]) => `/${k} (${v})`).join(" ");
@@ -182,6 +188,31 @@ describe("check-resume CLI", () => {
 		expect(r.status).toBe(1);
 		expect(r.stderr).toContain("document info");
 		expect(r.stdout + r.stderr).not.toContain("555");
+	});
+	it("fails when the only number is in the XMP metadata", () => {
+		const p = join(tmp, "xmp.pdf");
+		const xmp = `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">Call 555-010-0199</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+		writeFileSync(p, pdfWith(FILLER, { xmp }));
+		const r = run(p);
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("XMP metadata");
+		expect(r.stdout + r.stderr).not.toContain("555");
+	});
+	it("fails when the only number is in an annotation's contents", () => {
+		const p = join(tmp, "note.pdf");
+		writeFileSync(p, pdfWith(FILLER, { notes: ["Call 555-010-0199"] }));
+		const r = run(p);
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("annotation text");
+		expect(r.stdout + r.stderr).not.toContain("555");
+	});
+	it("passes with clean XMP metadata and a clean annotation", () => {
+		const p = join(tmp, "xmp-ok.pdf");
+		const xmp = `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:CreateDate="2026-12-09T10:00:00Z"/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+		writeFileSync(p, pdfWith(FILLER, { xmp, notes: ["Looks good"] }));
+		const r = run(p);
+		expect(r.stderr).toBe("");
+		expect(r.status).toBe(0);
 	});
 	it("fails on a tel: link annotation, without printing the number", () => {
 		const p = join(tmp, "tel.pdf");

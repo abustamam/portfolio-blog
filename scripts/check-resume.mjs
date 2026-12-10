@@ -43,16 +43,23 @@ function strings(value, out = []) {
 async function extract(bytes) {
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
   const { text } = await extractText(pdf, { mergePages: true });
-  const { info } = await pdf.getMetadata();
+  const { info, metadata } = await pdf.getMetadata();
+  const xmp = typeof metadata?.getRaw === 'function' ? metadata.getRaw() : '';
   const urls = [];
+  const notes = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n);
     for (const a of await page.getAnnotations()) {
       const url = a.url ?? a.unsafeUrl;
       if (typeof url === 'string') urls.push(url);
+      // Visible and hidden text an annotation can carry: a sticky note's or FreeText box's
+      // contents, its author, its alternative text and its rich text.
+      for (const v of [a.contentsObj?.str, a.contents, a.titleObj?.str, a.title, a.alternativeText, a.richText?.str]) {
+        if (typeof v === 'string' && v) notes.push(v);
+      }
     }
   }
-  return { text, infoStrings: strings(info), urls };
+  return { text, infoStrings: strings(info), xmp: typeof xmp === 'string' ? xmp : '', urls, notes };
 }
 
 function fail(code, message) {
@@ -88,6 +95,8 @@ async function main() {
   const hits = [];
   for (const m of findPhoneNumbers(doc.text)) hits.push(['text', maskNumber(m)]);
   for (const s of doc.infoStrings) for (const m of findPhoneNumbers(s)) hits.push(['document info', maskNumber(m)]);
+  for (const m of findPhoneNumbers(doc.xmp)) hits.push(['XMP metadata', maskNumber(m)]);
+  for (const n of doc.notes) for (const m of findPhoneNumbers(n)) hits.push(['annotation text', maskNumber(m)]);
   for (const u of doc.urls) {
     if (/^\s*tel:/i.test(u)) hits.push(['link annotation', 'tel: link']);
     else for (const m of findPhoneNumbers(u)) hits.push(['link annotation', maskNumber(m)]);
