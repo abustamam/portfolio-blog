@@ -428,8 +428,11 @@ function fenceTracker(): { step: (line: string) => boolean } {
  * a shell comment is not a heading, and treating one as a section boundary
  * would silently truncate the change set.
  */
+/** CRLF and lone CR are line endings too; a trailing `\r` breaks heading and fence matching. */
+const LINE_BREAK = /\r\n|\r|\n/;
+
 function filesSection(body: string): string | null {
-	const lines = body.split("\n");
+	const lines = body.split(LINE_BREAK);
 	const fence = fenceTracker();
 	let start = -1;
 	let level = 0;
@@ -676,7 +679,7 @@ export function splitQuotedText(body: string): {
 	const quoted: { text: string; quotedIn: QuotedIn }[] = [];
 	let inAlert = false;
 
-	for (const line of body.split("\n")) {
+	for (const line of body.split(LINE_BREAK)) {
 		if (fence.step(line)) {
 			inAlert = false;
 			quoted.push({ text: line, quotedIn: "a fenced block" });
