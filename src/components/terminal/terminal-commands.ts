@@ -64,7 +64,6 @@ export const START_HERE_LINES = [
 	'work      /work',
 	'writing   /writing',
 	'contact   admin@bustamam.tech',
-	'your turn: type help',
 ];
 
 const STACK_LIMIT = 12;

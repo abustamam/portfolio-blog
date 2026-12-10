@@ -82,38 +82,45 @@ const hasScript = rows.length > 0;
 >
   <!-- Chrome bar (matches TerminalModeShell) -->
   <div class="h-9 border-b border-line bg-surface flex items-center justify-between px-3.5 text-13 text-mute shrink-0">
-    <div class="group flex items-center gap-1.5">
+    <!-- Each control is a 24px pointer target around an 8px dot. -->
+    <div class="group flex items-center -ml-1.5">
       <button
         id="widget-dot-1-btn"
         type="button"
-        disabled
-        aria-label="Close (unavailable)"
-        class="w-2 h-2 rounded-full border border-line bg-faint flex items-center justify-center opacity-60 cursor-not-allowed"
+        aria-label="Close terminal"
+        class="widget-dot-btn w-6 h-6 rounded-full flex items-center justify-center"
       >
-        <span class="traffic-light-glyph font-mono leading-none select-none pointer-events-none" style="font-size:6px; opacity:0">×</span>
+        <span class="widget-dot w-2 h-2 rounded-full border border-line bg-faint flex items-center justify-center pointer-events-none">
+          <span class="traffic-light-glyph font-mono leading-none select-none" style="font-size:6px; opacity:0">×</span>
+        </span>
       </button>
       <button
         id="widget-dot-2-btn"
         type="button"
-        disabled
-        aria-label="Minimize (unavailable)"
-        class="w-2 h-2 rounded-full border border-line bg-faint flex items-center justify-center opacity-60 cursor-not-allowed"
+        aria-label="Minimize terminal"
+        aria-expanded="true"
+        aria-controls="widget-output widget-form"
+        class="widget-dot-btn w-6 h-6 rounded-full flex items-center justify-center"
       >
-        <span class="traffic-light-glyph font-mono leading-none select-none pointer-events-none" style="font-size:6px; opacity:0">─</span>
+        <span class="widget-dot w-2 h-2 rounded-full border border-line bg-faint flex items-center justify-center pointer-events-none">
+          <span class="traffic-light-glyph font-mono leading-none select-none" style="font-size:6px; opacity:0">─</span>
+        </span>
       </button>
       <button
         id="widget-expand-btn"
         type="button"
         aria-label="Open terminal in full-screen mode"
-        class="w-2 h-2 rounded-full border border-line bg-faint flex items-center justify-center"
+        class="widget-dot-btn w-6 h-6 rounded-full flex items-center justify-center"
       >
-        <span class="traffic-light-glyph font-mono leading-none select-none pointer-events-none" style="font-size:6px; opacity:0">+</span>
+        <span class="widget-dot w-2 h-2 rounded-full border border-line bg-faint flex items-center justify-center pointer-events-none">
+          <span class="traffic-light-glyph font-mono leading-none select-none" style="font-size:6px; opacity:0">+</span>
+        </span>
       </button>
     </div>
     <div class="font-mono tracking-tight text-ink min-w-0 px-3 overflow-hidden text-ellipsis whitespace-nowrap">
       terminal <span class="text-faint">·</span> <span id="widget-top-path">~</span>
     </div>
-    <div class="font-mono text-12 uppercase tracking-snug text-faint">simulated</div>
+    <div class="w-16 shrink-0 max-sm:hidden" aria-hidden="true"></div>
   </div>
 
   <!-- Scrollable output area. A scripted session is server-rendered here. -->
@@ -164,6 +171,14 @@ const hasScript = rows.length > 0;
     </div>
   </form>
 </div>
+
+<!-- Shown in place of the widget after Close. Page-view state only. -->
+<button
+  id="terminal-widget-reopen"
+  type="button"
+  hidden
+  class="font-mono text-xs text-ink border border-line rounded bg-code px-3 h-9 hover:border-accent"
+>Open terminal</button>
 
 <!-- Embedded site data -->
 <script
@@ -364,16 +379,19 @@ const hasScript = rows.length > 0;
     });
 
     // Focus indicator: border + traffic lights
-    const dot1 = document.getElementById('widget-dot-1-btn') as HTMLElement | null;
-    const dot2 = document.getElementById('widget-dot-2-btn') as HTMLElement | null;
-    const dot3 = document.getElementById('widget-expand-btn') as HTMLElement | null;
+    const closeBtn = document.getElementById('widget-dot-1-btn') as HTMLButtonElement | null;
+    const minimizeBtn = document.getElementById('widget-dot-2-btn') as HTMLButtonElement | null;
+    const reopenBtn = document.getElementById('terminal-widget-reopen') as HTMLButtonElement | null;
+    const closeDot = closeBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
+    const minimizeDot = minimizeBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
+    const expandDot = expandBtn?.querySelector<HTMLElement>('.widget-dot') ?? null;
     function setFocused(on: boolean) {
       widget.style.transition = 'border-color 0.2s ease';
       widget.style.borderColor = on ? 'var(--color-accent)' : '';
       const colors = on
         ? ['var(--color-danger)', 'var(--color-mute)', 'var(--color-accent)']
         : ['', '', ''];
-      [dot1, dot2, dot3].forEach((d, i) => {
+      [closeDot, minimizeDot, expandDot].forEach((d, i) => {
         if (d) d.style.backgroundColor = colors[i];
       });
     }
@@ -436,6 +454,33 @@ const hasScript = rows.length > 0;
       historyBuffer,
       input,
     };
+
+    // Minimize / close: page-view state only, kept as attributes on the widget
+    // (CSS does the hiding). Nothing is written to storage, so a reload shows
+    // the widget open. The session lives in the DOM and the closure, so
+    // reopening shows the same output, cwd and theme.
+    function setMinimized(on: boolean) {
+      widget.toggleAttribute('data-minimized', on);
+      minimizeBtn?.setAttribute('aria-expanded', String(!on));
+      minimizeBtn?.setAttribute('aria-label', on ? 'Restore terminal' : 'Minimize terminal');
+    }
+    minimizeBtn?.addEventListener('click', () => {
+      setMinimized(!widget.hasAttribute('data-minimized'));
+      // The intro's pointerdown handler may have moved focus to the prompt.
+      minimizeBtn.focus();
+    });
+    closeBtn?.addEventListener('click', () => {
+      if (!reopenBtn) return;
+      widget.setAttribute('data-closed', '');
+      reopenBtn.hidden = false;
+      reopenBtn.focus();
+    });
+    reopenBtn?.addEventListener('click', () => {
+      widget.removeAttribute('data-closed');
+      setMinimized(false);
+      reopenBtn.hidden = true;
+      closeBtn?.focus();
+    });
 
     // Expand: open full-screen shell (session transferred via __terminal bridge, not localStorage)
     expandBtn?.addEventListener('click', () => {
@@ -582,6 +627,12 @@ const hasScript = rows.length > 0;
 <style is:global>
   #terminal-widget[data-intro] [data-script-row] { visibility: hidden; }
   #terminal-widget .group:hover .traffic-light-glyph { opacity: 1 !important; }
+  #terminal-widget .widget-dot-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }
+  #terminal-widget .widget-dot-btn:focus-visible .traffic-light-glyph { opacity: 1 !important; }
+  /* Minimized: title bar only. Closed: gone, and the reopen button stands in. */
+  #terminal-widget[data-minimized] > :not(:first-child) { display: none; }
+  #terminal-widget[data-closed] { display: none; }
+  #terminal-widget-reopen[hidden] { display: none; }
   /* Terminal widget — immersive palette. Text tokens (ink/mute/faint) all clear
      WCAG AA 4.5:1 on bg, surface and code; line/line-soft stay dim for borders. */
   #terminal-widget[data-theme="green"] {

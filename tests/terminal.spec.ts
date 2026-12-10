@@ -182,3 +182,224 @@ test.describe('terminal commands', () => {
     expect(help).not.toMatch(/offers|capacity/);
   });
 });
+
+test.describe('terminal widget buttons', () => {
+  // Skip the scripted intro with a click on the output, then run commands so
+  // the session has a cwd, a theme and output worth keeping.
+  async function startSession(page: Page) {
+    await page.goto('/');
+    const widget = page.locator('#terminal-widget');
+    await page.locator('#widget-output').click();
+    await expect(widget).toHaveAttribute('data-intro-done', '');
+    const input = page.locator('#widget-input');
+    await input.fill('cd work');
+    await input.press('Enter');
+    await input.fill('theme green');
+    await input.press('Enter');
+    await expect(page.locator('#widget-cwd')).toContainText('~/work');
+    return widget;
+  }
+
+  // protects=the three title-bar dots are real controls with names that say what they do, and a 24px pointer target;
+  // fails_when=a dot is disabled, a name says unavailable, a dot's box is under 24px, or its drawn dot is not 8px;
+  // no_claim=does not check what the dots do, which the tests below cover
+  test('the three dots are enabled, named, and 24px targets around an 8px dot', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#terminal-widget button:disabled')).toHaveCount(0);
+    for (const name of ['Close terminal', 'Minimize terminal', 'Open terminal in full-screen mode']) {
+      const btn = page.locator('#terminal-widget').getByRole('button', { name });
+      await expect(btn).toBeEnabled();
+      const box = await btn.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(24);
+      expect(box!.height).toBeGreaterThanOrEqual(24);
+      const dot = await btn.locator('.widget-dot').boundingBox();
+      expect([dot!.width, dot!.height]).toEqual([8, 8]);
+    }
+    await expect(page.getByRole('button', { name: /unavailable/i })).toHaveCount(0);
+  });
+
+  // protects=minimize collapses the widget to its bar and restore brings it back, by pointer and by keyboard, with state exposed and focus kept on the button;
+  // fails_when=the body stays visible, the name or aria-expanded does not flip, focus leaves the button, or Enter/Space does not activate it;
+  // no_claim=does not check the intro playback while minimized, which the PR body describes
+  test('minimize and restore work with the pointer and the keyboard', async ({ page }) => {
+    const widget = await startSession(page);
+    const output = page.locator('#widget-output');
+    const heightOpen = (await widget.boundingBox())!.height;
+
+    await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+    const restore = widget.getByRole('button', { name: 'Restore terminal' });
+    await expect(restore).toHaveAttribute('aria-expanded', 'false');
+    await expect(restore).toBeFocused();
+    await expect(output).toBeHidden();
+    await expect(page.locator('#widget-input')).toBeHidden();
+    expect((await widget.boundingBox())!.height).toBeLessThan(heightOpen / 2);
+
+    await restore.click();
+    const minimize = widget.getByRole('button', { name: 'Minimize terminal' });
+    await expect(minimize).toHaveAttribute('aria-expanded', 'true');
+    await expect(minimize).toBeFocused();
+    await expect(output).toBeVisible();
+    // 1px of sub-pixel difference is allowed.
+    expect(Math.abs((await widget.boundingBox())!.height - heightOpen)).toBeLessThanOrEqual(1);
+
+    // Keyboard: Enter minimizes, Space restores.
+    await minimize.focus();
+    await page.keyboard.press('Enter');
+    await expect(widget.getByRole('button', { name: 'Restore terminal' })).toBeFocused();
+    await expect(output).toBeHidden();
+    await page.keyboard.press('Space');
+    await expect(widget.getByRole('button', { name: 'Minimize terminal' })).toBeFocused();
+    await expect(output).toBeVisible();
+  });
+
+  // protects=close hides the widget behind an Open terminal button, focus never rests on a hidden control, and reopening keeps output, cwd and theme;
+  // fails_when=the widget stays visible, focus is not on Open terminal after close or inside the widget after reopen, or the session's output, cwd or theme is lost;
+  // no_claim=does not check storage across a reload, which the next test covers
+  test('close leaves Open terminal, and reopen keeps the session; keyboard works', async ({ page }) => {
+    const widget = await startSession(page);
+    const output = page.locator('#widget-output');
+    await expect(widget).toHaveAttribute('data-theme', 'green');
+    const before = await output.innerText();
+    expect(before).toContain('theme green');
+    const heightOpen = (await widget.boundingBox())!.height;
+
+    // Pointer close, then keyboard reopen.
+    await widget.getByRole('button', { name: 'Close terminal' }).click();
+    const reopen = page.getByRole('button', { name: 'Open terminal', exact: true });
+    await expect(widget).toBeHidden();
+    await expect(reopen).toBeVisible();
+    await expect(reopen).toBeFocused();
+    expect((await reopen.boundingBox())!.height).toBeLessThan(heightOpen / 2);
+    await page.keyboard.press('Enter');
+
+    await expect(widget).toBeVisible();
+    await expect(reopen).toBeHidden();
+    await expect(widget.getByRole('button', { name: 'Close terminal' })).toBeFocused();
+    expect(await output.innerText()).toBe(before);
+    await expect(page.locator('#widget-cwd')).toContainText('~/work');
+    await expect(widget).toHaveAttribute('data-theme', 'green');
+
+    // Keyboard close, from a minimized widget; reopening shows it expanded.
+    await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+    await widget.getByRole('button', { name: 'Close terminal' }).focus();
+    await page.keyboard.press('Space');
+    await expect(reopen).toBeFocused();
+    await reopen.click();
+    await expect(output).toBeVisible();
+    await expect(widget.getByRole('button', { name: 'Minimize terminal' })).toHaveAttribute('aria-expanded', 'true');
+    // The prompt still takes commands.
+    const input = page.locator('#widget-input');
+    await input.fill('help');
+    await input.press('Enter');
+    await expect(output).toContainText('whoami, work, stack, resume, start-here');
+  });
+
+  // protects=minimized and closed are page-view state: a reload shows the widget open and nothing is stored for it;
+  // fails_when=a reload leaves the widget minimized or closed, or the dots write to localStorage or sessionStorage;
+  // no_claim=says nothing about the cwd and theme storage the shell already uses
+  test('a reload shows the widget open and nothing is stored', async ({ page }) => {
+    await page.goto('/');
+    const widget = page.locator('#terminal-widget');
+    await expect(widget).toHaveAttribute('data-intro-done', '', { timeout: 15_000 });
+    const snapshot = () =>
+      page.evaluate(() => [localStorage, sessionStorage].map((s) =>
+        Object.fromEntries(Object.keys(s).sort().map((k) => [k, s.getItem(k)]))));
+    const before = await snapshot();
+    await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+    await widget.getByRole('button', { name: 'Close terminal' }).click();
+    await expect(widget).toBeHidden();
+    expect(await snapshot()).toEqual(before);
+    await page.reload();
+    await expect(widget).toBeVisible();
+    await expect(page.locator('#widget-output')).toBeVisible();
+    await expect(widget.getByRole('button', { name: 'Minimize terminal' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: 'Open terminal', exact: true })).toBeHidden();
+  });
+
+  // protects=full-screen terminal mode still opens from the widget with the session, after a minimize+restore and after a close+reopen;
+  // fails_when=the full-screen button stops working after either round trip, or the hand-off loses the session's output;
+  // no_claim=does not check terminal mode's own title bar
+  test('full-screen still works after restore and after reopen', async ({ page }) => {
+    const widget = await startSession(page);
+    const shell = page.locator('#terminal-mode-shell');
+    const expand = widget.getByRole('button', { name: 'Open terminal in full-screen mode' });
+
+    await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+    await widget.getByRole('button', { name: 'Restore terminal' }).click();
+    await expand.click();
+    await expect(shell).not.toHaveClass(/hidden/);
+    await expect(page.locator('#terminal-output')).toContainText('theme green');
+    await page.keyboard.press('Control+Shift+T');
+    await expect(shell).toHaveClass(/hidden/);
+
+    await widget.getByRole('button', { name: 'Close terminal' }).click();
+    await page.getByRole('button', { name: 'Open terminal', exact: true }).click();
+    await expand.click();
+    await expect(shell).not.toHaveClass(/hidden/);
+    await expect(page.locator('#terminal-output')).toContainText('theme green');
+  });
+
+  // protects=full-screen opened from a MINIMIZED widget shows the session's output, and leaving it leaves the widget still minimized (the code does not restore it) with aria-expanded="false", the "Restore terminal" name, and focus on a visible control;
+  // fails_when=the full-screen shell opens without the session's output, the widget is half-restored (attribute and aria-expanded disagree), or focus is left on a hidden control or the body;
+  // no_claim=does not say which visible control must hold focus, only that it is visible and in the widget's title bar or the page
+  test('full-screen from a minimized widget keeps a consistent state on exit', async ({ page }) => {
+    const widget = await startSession(page);
+    const shell = page.locator('#terminal-mode-shell');
+    await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+    await widget.getByRole('button', { name: 'Open terminal in full-screen mode' }).click();
+    await expect(shell).not.toHaveClass(/hidden/);
+    await expect(page.locator('#terminal-output')).toContainText('theme green');
+    await page.keyboard.press('Control+Shift+T');
+    await expect(shell).toHaveClass(/hidden/);
+
+    await expect(widget).toHaveAttribute('data-minimized', '');
+    const restore = widget.getByRole('button', { name: 'Restore terminal' });
+    await expect(restore).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#widget-output')).toBeHidden();
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return { tag: el?.tagName, id: el?.id, visible: !!el && el !== document.body && el.getClientRects().length > 0 };
+    });
+    expect(focus, JSON.stringify(focus)).toMatchObject({ visible: true });
+    // Restoring afterwards still works.
+    await restore.click();
+    await expect(page.locator('#widget-output')).toBeVisible();
+  });
+
+  // protects=the widget's labels are not repeated: one "simulated" and at most two "type help" on / and /consulting/, and help still runs;
+  // fails_when=the title-bar SIMULATED label or the script's "your turn: type help" line comes back, or help stops printing;
+  // no_claim=does not check the caption wording beyond those two phrases
+  for (const path of ['/', '/consulting/']) {
+    test(`${path} says simulated once and type help at most twice`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('#terminal-widget')).toHaveAttribute('data-intro-done', '', { timeout: 15_000 });
+      const text = await page.locator('body').innerText();
+      expect(text.match(/simulated/gi)).toHaveLength(1);
+      const placeholder = await page.locator('#widget-input').getAttribute('placeholder');
+      const mentions = (text.match(/type help/gi) ?? []).length + (placeholder?.includes('type help') ? 1 : 0);
+      expect(mentions).toBeLessThanOrEqual(2);
+      const input = page.locator('#widget-input');
+      await input.fill('help');
+      await input.press('Enter');
+      await expect(page.locator('#widget-output')).toContainText('whoami, work, stack, resume, start-here');
+    });
+  }
+
+  // protects=minimized and closed states fit a 375px screen;
+  // fails_when=the page scrolls sideways in the open, minimized or closed state at 375px;
+  // no_claim=says nothing about the layout at other widths
+  for (const path of ['/', '/consulting/']) {
+    test(`${path} has no horizontal overflow at 375px open, minimized or closed`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(path);
+      const widget = page.locator('#terminal-widget');
+      const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(await overflow()).toBe(false);
+      await widget.getByRole('button', { name: 'Minimize terminal' }).click();
+      expect(await overflow()).toBe(false);
+      await widget.getByRole('button', { name: 'Close terminal' }).click();
+      await expect(page.getByRole('button', { name: 'Open terminal', exact: true })).toBeVisible();
+      expect(await overflow()).toBe(false);
+    });
+  }
+});
