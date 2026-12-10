@@ -157,10 +157,8 @@ Files this issue cites:
 5. Green gates before you open the PR: everything CI's `build-and-test` job runs
    (`.github/workflows/ci.yml`). Report passed and skipped counts; a suite that skipped is
    not green. Never submit a form against production.
-6. `gh pr create` with `Closes #<N>` in the body. Agents in a wave share the session scratchpad:
-   the body goes in a per-issue file (`pr-body-<N>.md`) or inline via `--body`, never a shared
-   `body.md`. After creating, `gh pr view --json body -q .body` must show `Closes #<N>` for the
-   agent's own issue.
+6. `gh pr create` with `Closes #<N>` in the body; files and the post-create check follow
+   `.claude/agents/implementer.md` (nothing outside your worktree has a shared name).
 7. STOP THERE. Do not merge, do not review your own PR, do not pick up another issue.
    Anything you noticed on the way follows CLAUDE.md's "What earns an issue": in the diff,
    fix it; a user-visible bug outside it, one `needs-triage` issue; anything else, one
