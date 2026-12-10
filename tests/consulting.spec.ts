@@ -48,3 +48,14 @@ test('/ is still indexable', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 });
+
+// protects=the letterhead bar on /consulting/ and /consulting/contact/ is styled (a flex row), not an unstyled block;
+// fails_when=Letterhead.astro stops loading src/styles/ai.css itself, so a page that does not import it renders the bar as display:block;
+// no_claim=does not check the bar's height, colours or the rest of the AI stylesheet
+for (const [consulting] of PAIRS) {
+  test(`${consulting} letterhead is styled`, async ({ page }) => {
+    await page.goto(consulting);
+    const display = await page.locator('.ai-letterhead').first().evaluate((el) => getComputedStyle(el).display);
+    expect(display).toBe('flex');
+  });
+}
