@@ -1,6 +1,6 @@
 // The four numbers on the home page. Each one is stated in its work entry;
-// the numbers live once, in the constants below: the text here, the labels and the bars the
-// figure components draw are all built from them. The bars and the text cannot drift apart;
+// the numbers live once, in the constants below: the text and labels on the home page are
+// built from them, so they cannot drift apart;
 // scripts/home-figures.test.ts reads src/content/work/<entry>.md and fails when any
 // `evidence` string is missing from it, so a number cannot drift from its source.
 export interface HomeFigure {

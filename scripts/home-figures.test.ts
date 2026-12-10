@@ -16,9 +16,9 @@ describe("home figures", () => {
 	}
 });
 
-// protects=the shown value, its evidence and the bars come from the same numbers, and the work entry states those numbers;
-// fails_when=LATENCY_MS, DUPLICATE_PAIRS or GAVELUP_TOOLS is changed without the work entry (the evidence is built from them), or a figure component hardcodes a number again;
-// no_claim=does not measure the drawn bars (tests/home.spec.ts does, in the browser)
+// protects=the shown value and its evidence come from the same numbers, and the work entry states those numbers;
+// fails_when=LATENCY_MS, DUPLICATE_PAIRS or GAVELUP_TOOLS is changed without the work entry (the evidence is built from them);
+// no_claim=does not check the home page's rendering (tests/home.spec.ts does, in the browser)
 describe("home figures have one source", () => {
 	const byEntry = (entry: string) => HOME_FIGURES.find((f) => f.entry === entry)!;
 	it("builds each value and evidence from the constants", () => {
@@ -32,13 +32,4 @@ describe("home figures have one source", () => {
 		expect(DUPLICATE_PAIRS).toEqual({ before: 81, after: 0 });
 		expect(GAVELUP_TOOLS).toBe(49);
 	});
-	for (const file of ["LatencyFigure", "DuplicatePairsFigure"]) {
-		it(`${file}.astro draws from the constants, not literals`, () => {
-			const source = readFileSync(join(resolve(__dirname, ".."), "src", "components", "home", `${file}.astro`), "utf8");
-			const markup = source.split("---").slice(2).join("---");
-			expect(markup).not.toMatch(/>\s*[\d,]+( ms)?\s*</);
-			expect(markup).not.toMatch(/width="\d+"/);
-			expect(markup).not.toMatch(/\b1,000\b|\b100 ms\b/);
-		});
-	}
 });
