@@ -16,11 +16,11 @@ const CONF = `server {
 }
 `;
 
-function run(array: string) {
+function run(array: string, tail = "") {
 	const conf = join(dir, "nginx.conf");
 	const src = join(dir, "hosts.ts");
 	writeFileSync(conf, CONF);
-	writeFileSync(src, `export const AI_PREFIXES = [${array}];\n`);
+	writeFileSync(src, `export const AI_PREFIXES = [${array}]${tail};\n`);
 	return spawnSync("node", [SCRIPT, conf, src], { encoding: "utf8" });
 }
 
@@ -41,6 +41,14 @@ describe("check-hosts AI_PREFIXES parsing", () => {
 	});
 	it("exits 2 on a call element", () => {
 		expect(run("'/ai-guides', '/new-ai', prefix('x')").status).toBe(2);
+	});
+	it("exits 2 on code after the closing bracket", () => {
+		const r = run("'/ai-guides', '/new-ai'", ".concat(EXTRA)");
+		expect(r.status).toBe(2);
+		expect(r.stderr).toContain(".concat(EXTRA)");
+	});
+	it("accepts as const after the bracket", () => {
+		expect(run("'/ai-guides', '/new-ai'", " as const").status).toBe(0);
 	});
 	it("ignores comments", () => {
 		expect(run("'/ai-guides', // a\n /* b */ '/new-ai'").status).toBe(0);
