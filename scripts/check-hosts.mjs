@@ -8,16 +8,25 @@ const sourcePath = process.argv[3] ?? 'src/consts/hosts.ts';
 const conf = readFileSync(confPath, 'utf8');
 const source = readFileSync(sourcePath, 'utf8');
 
-const list = source.match(/export const AI_PREFIXES = \[([^\]]*)\]/);
+const list = source.match(/export const AI_PREFIXES = \[([^\]]*)\]([^;\n]*)/);
 if (!list) {
   console.error(`check-hosts: could not read AI_PREFIXES from ${sourcePath}`);
   process.exit(2);
 }
 // Every string literal in the array must be a single-segment prefix like '/ai-guides'.
 // An entry in any other shape is an error, never skipped.
-const body = list[1].replace(/\/\/.*$/gm, '');
-const literals = [...body.matchAll(/(['"`])(.*?)\1/g)].map((m) => m[2]);
-const malformed = literals.filter((s) => !/^\/[a-z0-9-]+$/.test(s));
+const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+const STRING_LITERAL = /(['"`])(.*?)\1/g;
+const body = stripComments(list[1]);
+const literals = [...body.matchAll(STRING_LITERAL)].map((m) => m[2]);
+// Whatever is left once the literals are removed must be commas and whitespace: a spread, an identifier or a call is a non-literal element.
+// Anything after the closing bracket other than `as const` is code that can change the array.
+const afterBracket = stripComments(list[2]).replace(/^\s*as const\s*$/, '').trim();
+const nonLiterals = [
+  ...body.replace(STRING_LITERAL, '').split(',').map((s) => s.trim()).filter(Boolean),
+  ...(afterBracket ? [afterBracket] : []),
+];
+const malformed = [...literals.filter((s) => !/^\/[a-z0-9-]+$/.test(s)), ...nonLiterals];
 if (literals.length === 0 || malformed.length > 0) {
   console.error(`check-hosts: AI_PREFIXES in ${sourcePath} must be a list of single-segment paths like '/ai-guides'; cannot use: ${malformed.join(', ') || '(empty list)'}`);
   process.exit(2);
