@@ -25,6 +25,9 @@ export interface WorkPayload {
 	company: string;
 	role: string;
 	period: string;
+	flagship: boolean;
+	order?: number;
+	skills: string[];
 }
 
 export interface SiteTerminalData {

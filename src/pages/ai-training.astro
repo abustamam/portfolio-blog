@@ -16,6 +16,7 @@ import profilePic from '../assets/profile-pic.jpeg';
 import { COHORT, COHORT_LINKS, CONTACT_EMAIL, INCLUDED, TRACKS, TRACKS_ENDPOINT, TRAINING } from '../consts/aiCohort';
 import { WHATSAPP_HREF } from '../consts/aiQuiz';
 import '../styles/ai.css';
+import { hrefFrom } from '../consts/hosts';
 
 // The contact links open WhatsApp through the intake service's redirect (number in the
 // server's env, not here). Dev builds have no backend, so it falls back to email.
@@ -109,8 +110,8 @@ const description = open
           </p>
           <p class="training-note__sign">
             <span>Rasheed Bustamam</span>
-            <a class="ai-link" href="/writing/hands-on-ai-cohort/">Why I'm running this →</a>
-            <a class="ai-link" href="/about">More about me →</a>
+            <a class="ai-link" href={hrefFrom(Astro.url.pathname, '/writing/hands-on-ai-cohort/')}>Why I'm running this →</a>
+            <a class="ai-link" href={hrefFrom(Astro.url.pathname, '/about')}>More about me →</a>
           </p>
         </div>
       </div>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bustamam.tech/sitemap-index.xml

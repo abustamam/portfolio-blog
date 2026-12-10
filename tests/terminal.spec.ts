@@ -94,3 +94,69 @@ test.describe('TerminalModeShell', () => {
     }
   });
 });
+// Runs each command in terminal mode and returns the output text after the prompt echo.
+async function runInShell(page: Page, command: string): Promise<string> {
+  await page.goto('/');
+  await clearTerminalState(page);
+  await page.reload();
+  await page.keyboard.press('Control+Shift+T');
+  const input = page.locator('#terminal-input');
+  await input.fill(command);
+  await input.press('Enter');
+  const output = page.locator('#terminal-output');
+  await expect(output).toContainText(command);
+  return (await output.innerText()).replace(/ /g, ' ');
+}
+
+test.describe('terminal commands', () => {
+  // protects=a visitor who types a retired consulting command is told it does not exist;
+  // fails_when=offers or capacity still print anything but "command not found";
+  // no_claim=says nothing about the homepage hero script, which home-hero.spec.ts covers
+  for (const gone of ['offers', 'capacity']) {
+    test(`${gone} is not a command`, async ({ page }) => {
+      const text = await runInShell(page, gone);
+      expect(text).toContain(`command not found: ${gone}`);
+    });
+  }
+
+  // protects=work lists the flagship entries in `order`, each as company, role and its /work/<slug>/ path;
+  // fails_when=a non-flagship entry appears, the order changes, or the slug path is missing;
+  // no_claim=does not check the padding width or every field of the work collection
+  test('work lists the flagship entries in order with their paths', async ({ page }) => {
+    const text = await runInShell(page, 'work');
+    const lines = text.split('\n').filter((l) => l.includes('/work/'));
+    expect(lines.map((l) => l.trim().split(/\s{2,}/))).toEqual([
+      ['Salty.ai', 'Senior Software Engineer', '/work/salty-ai/'],
+      ['Edvo', 'Founding Engineer', '/work/edvo/'],
+      ['Salty', 'Staff Software Engineer', '/work/salty/'],
+    ]);
+  });
+
+  // protects=stack prints the 12 most common skills as "<skill>  <count>", highest count first, ties alphabetical;
+  // fails_when=there are not 12 rows, a count rises down the list, or a tie is out of alphabetical order;
+  // no_claim=does not recompute the counts from the content files
+  test('stack prints 12 skills by count, ties alphabetical', async ({ page }) => {
+    const text = await runInShell(page, 'stack');
+    const rows = text
+      .split('\n')
+      .map((l) => l.trim().match(/^(.+?)\s{2,}(\d+)$/))
+      .filter((m): m is RegExpMatchArray => m !== null)
+      .map((m) => ({ skill: m[1], count: Number(m[2]) }));
+    expect(rows).toHaveLength(12);
+    for (let i = 1; i < rows.length; i++) {
+      const [a, b] = [rows[i - 1], rows[i]];
+      expect(a.count).toBeGreaterThanOrEqual(b.count);
+      if (a.count === b.count) expect(a.skill < b.skill).toBe(true);
+    }
+  });
+
+  // protects=resume points at the PDF, and help lists exactly the new command set;
+  // fails_when=resume prints another path, or help still names offers/capacity or omits work, stack or resume;
+  // no_claim=does not check that the PDF exists, which check-resume and the build do
+  test('resume prints the PDF path and help lists the new commands', async ({ page }) => {
+    expect(await runInShell(page, 'resume')).toContain('résumé  /rasheed-bustamam-resume.pdf');
+    const help = await runInShell(page, 'help');
+    expect(help).toContain('whoami, work, stack, resume, start-here');
+    expect(help).not.toMatch(/offers|capacity/);
+  });
+});

@@ -3,6 +3,7 @@
 import BrandLogo from './BrandLogo.astro';
 import { TRAINING } from '../consts/aiCohort';
 import ThemePicker from './ThemePicker.astro';
+import { hrefFrom, isAiPath } from '../consts/hosts';
 
 interface Props {
   /** Terminal toggle and theme picker. Off on AI pages, whose letterhead has its own theme picker. */
@@ -15,15 +16,33 @@ const { tools = true } = Astro.props;
 // cohort pages belong to AI training. The home page and the colophon belong
 // to no section, so nothing is marked there. While sign-ups are closed
 // (TRAINING.open is false) the nav doesn't link the training at all.
-const NAV = [
+//
+// The AI host serves only the AI pages, so its nav links back to the main host
+// with absolute URLs (hrefFrom). `href` stays the path; `link` is what renders.
+const pathname = Astro.url.pathname;
+const PORTFOLIO_NAV = [
   { href: '/writing', label: 'writing', match: ['/writing', '/series'] },
   { href: '/work', label: 'work', match: ['/work'] },
   { href: '/about', label: 'about', match: ['/about'] },
   { href: '/ai-guides/', label: 'ai guides', match: ['/ai-guides'] },
   { href: '/ai-training/', label: 'ai training', match: ['/ai-training', '/ai-quiz', '/ai-cohort'] },
   { href: '/contact', label: 'contact', match: ['/contact'] },
-].filter((item) => TRAINING.open || item.href !== '/ai-training/');
-const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+];
+const AI_NAV = [
+  { href: '/ai-guides/', label: 'ai guides', match: ['/ai-guides'] },
+  { href: '/ai-training/', label: 'ai training', match: ['/ai-training', '/ai-quiz', '/ai-cohort'] },
+  { href: '/consulting/', label: 'consulting', match: ['/consulting'] },
+  { href: '/writing', label: 'writing', match: ['/writing', '/series'] },
+  { href: '/work', label: 'work', match: ['/work'] },
+  { href: '/about', label: 'about', match: ['/about'] },
+];
+// The portfolio nav keeps root-relative links, including to the AI pages.
+const onAiHost = isAiPath(pathname);
+const NAV = (onAiHost ? AI_NAV : PORTFOLIO_NAV)
+  .filter((item) => TRAINING.open || item.href !== '/ai-training/')
+  .map((item) => ({ ...item, link: onAiHost ? hrefFrom(pathname, item.href) : item.href }));
+const searchHref = hrefFrom(pathname, '/writing');
+const path = pathname.replace(/\/+$/, '') || '/';
 const isCurrent = (match: string[]) => match.some((m) => path === m || path.startsWith(`${m}/`));
 // aria-current="page" is for the link to this very page; a link to the section
 // a deeper page sits in gets "true".
@@ -46,10 +65,10 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
       <nav class="hidden lg:flex items-center gap-7 font-sans text-13" aria-label="Primary">
         {NAV.map((item) => {
           const current = isCurrent(item.match);
-          return <a href={item.href} class:list={[current ? 'text-ink' : 'text-mute', 'no-underline']} aria-current={ariaCurrent(item)}>{item.label}</a>;
+          return <a href={item.link} class:list={[current ? 'text-ink' : 'text-mute', 'no-underline']} aria-current={ariaCurrent(item)}>{item.label}</a>;
         })}
         <a
-          href="/writing"
+          href={searchHref}
           id="site-search-link"
           class="flex items-center gap-1.5 py-1.25 px-2.5 border border-line rounded-sm text-faint text-13 no-underline transition-colors hover:border-ink"
         >
@@ -112,13 +131,14 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
   </div>
   <nav class="flex flex-col gap-1 font-sans text-sm" aria-label="Mobile primary">
     {NAV.map((item) => (
-      <a href={item.href} class:list={['text-ink no-underline py-3 border-b border-line-soft', isCurrent(item.match) && 'font-semibold']} aria-current={ariaCurrent(item)}>{item.label}</a>
+      <a href={item.link} class:list={['text-ink no-underline py-3 border-b border-line-soft', isCurrent(item.match) && 'font-semibold']} aria-current={ariaCurrent(item)}>{item.label}</a>
     ))}
   </nav>
   <div class="mt-5">
     <label for="nav-search-input" class="ui-label block mb-2">Search posts</label>
     <input
       id="nav-search-input"
+      data-search-href={searchHref}
       type="search"
       enterkeyhint="search"
       placeholder="grep titles, tags…"
@@ -225,7 +245,7 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
       } catch {
         /* ignore */
       }
-      window.location.href = '/writing';
+      window.location.href = navInput.dataset.searchHref || '/writing';
     });
     // The desktop search link. On the writing index it focuses the search box
     // in place; elsewhere it navigates and asks the writing index to focus it.

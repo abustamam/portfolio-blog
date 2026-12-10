@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "node scripts/build-log-kit.mjs && astro dev",
-    "build": "node scripts/build-log-kit.mjs && astro build",
+    "build": "node scripts/build-log-kit.mjs && astro build && node scripts/build-ai-sitemap.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",

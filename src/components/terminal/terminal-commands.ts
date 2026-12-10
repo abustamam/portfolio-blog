@@ -53,21 +53,10 @@ const MAN_PAGES: Record<string, string[]> = {
 // enough to fit a 375px-wide phone without wrapping (~40 chars).
 export const WHOAMI_LINES = [
 	'rasheed bustamam',
-	'part-time founding engineer + advisor',
+	'senior software engineer at salty.ai',
 ];
 
-export const OFFERS_LINES = [
-	'01  fractional founding engineer',
-	'02  technical advisory',
-	'    architecture · hiring · roadmap',
-	'03  scoped zero-to-one builds',
-	'04  ai coding tools, checked',
-];
-
-export const CAPACITY_LINES = [
-	'a few clients at a time',
-	'a few hours a week each. i have a day job',
-];
+export const RESUME_LINES = ['résumé  /rasheed-bustamam-resume.pdf'];
 
 export const START_HERE_LINES = [
 	'work      /work',
@@ -75,6 +64,35 @@ export const START_HERE_LINES = [
 	'contact   admin@bustamam.tech',
 	'your turn: type help',
 ];
+
+const STACK_LIMIT = 12;
+
+/** `rows` as `<left padded to the widest>  <right>` lines. */
+function padRows(rows: [left: string, right: string][]): string[] {
+	const width = Math.max(0, ...rows.map(([left]) => left.length));
+	return rows.map(([left, right]) => `${left.padEnd(width)}  ${right}`);
+}
+
+/** One line per flagship work entry, by `order` (entries without one last, then by company): `<company>  <role>  /work/<slug>/`. */
+function workLines(data: SiteTerminalData): string[] {
+	const flagships = data.work
+		.filter((w) => w.flagship)
+		.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.company.localeCompare(b.company));
+	const width = Math.max(0, ...flagships.map((w) => w.company.length));
+	return flagships.map((w) => `${w.company.padEnd(width)}  ${w.role}  /work/${w.id}/`);
+}
+
+/** The most common skills across the published work entries: `<skill>  <count>`, ties alphabetical. */
+function stackLines(data: SiteTerminalData): string[] {
+	const counts = new Map<string, number>();
+	for (const w of data.work) {
+		for (const skill of new Set(w.skills)) counts.set(skill, (counts.get(skill) ?? 0) + 1);
+	}
+	const top = [...counts.entries()]
+		.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+		.slice(0, STACK_LIMIT);
+	return padRows(top.map(([skill, n]) => [skill, String(n)]));
+}
 
 function tokenize(line: string): string[] {
 	const trimmed = line.trim();
@@ -162,12 +180,16 @@ export function runCommandLine(
 		return { next: state, lines: WHOAMI_LINES };
 	}
 
-	if (alias === 'offers') {
-		return { next: state, lines: OFFERS_LINES };
+	if (alias === 'work') {
+		return { next: state, lines: workLines(data) };
 	}
 
-	if (alias === 'capacity') {
-		return { next: state, lines: CAPACITY_LINES };
+	if (alias === 'stack') {
+		return { next: state, lines: stackLines(data) };
+	}
+
+	if (alias === 'resume') {
+		return { next: state, lines: RESUME_LINES };
 	}
 
 	if (alias === 'start-here') {
@@ -220,7 +242,7 @@ export function runCommandLine(
 			next: state,
 			lines: [
 				'commands:',
-				'  whoami, offers, capacity, start-here',
+				'  whoami, work, stack, resume, start-here',
 				'  help, ?, ls, ll, cd, pwd, cat, open, man, clear, exit, hint',
 				'  hotkey: Ctrl/Cmd + Shift + T toggles terminal mode',
 			],

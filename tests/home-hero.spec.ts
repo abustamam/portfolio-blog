@@ -45,8 +45,9 @@ test.describe('hero terminal', () => {
     await expect(widget).not.toHaveAttribute('data-intro', /.*/);
 
     const output = page.locator('#widget-output');
-    await expect(output).toContainText('part-time founding engineer + advisor');
-    await expect(output).toContainText('a few clients at a time');
+    await expect(output).toContainText('senior software engineer at salty.ai');
+    await expect(output).toContainText('your turn: type help');
+    await expect(output).not.toContainText('a few clients at a time');
     await expect(page.locator('#widget-input')).toBeVisible();
 
     const focusedId = await page.evaluate(() => document.activeElement?.id ?? '');
@@ -81,9 +82,10 @@ test.describe('hero terminal', () => {
     await expect(output).toContainText('~ $ ls work');
     await expect(output).toContainText('edvo/');
 
-    await input.fill('capacity');
+    await input.fill('resume');
     await input.press('Enter');
-    await expect(output.getByText('a few clients at a time')).toHaveCount(2);
+    await expect(output).toContainText('~ $ resume');
+    await expect(output).toContainText('/rasheed-bustamam-resume.pdf');
   });
 
   test('clicking mid-intro skips to the end and focuses the prompt', async ({ page }) => {
@@ -132,7 +134,8 @@ test.describe('hero without JavaScript', () => {
     await expect(page.getByRole('link', { name: 'See my work' })).toBeVisible();
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
-    await expect(output.getByText('04  ai coding tools, checked')).toBeVisible();
+    await expect(output.getByText('senior software engineer at salty.ai')).toBeVisible();
+    await expect(output.getByText('your turn: type help')).toBeVisible();
     await expect(output.getByRole('link', { name: /\/work/ })).toHaveAttribute('href', '/work/');
   });
 });
