@@ -30,7 +30,6 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 >
   <main class="ai-shell reserved" id="reserved" data-endpoint={TRACKS_ENDPOINT} data-confirmed={TRACKS.find((t) => t.confirmed)?.id} data-launch-at={TRAINING.launchAt} data-max={TRAINING.maxSeats} data-waitlist={COHORT_LINKS.waitlist}>
     <header class="mb-8">
-      <div class="ai-kicker">Hands-on AI cohort · deposit received</div>
       <h1 class="ai-title ai-title--page">
         <span data-only="generic">Your seat is reserved</span>
         {TRACKS.map((t) => <span data-only={t.id} hidden>Your seat in {t.name} is reserved</span>)}
@@ -49,13 +48,18 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
         <li data-only="generic">
           <strong>When your track starts.</strong>
           <span>
-            Everyday AI is confirmed for {everyday.when}. Connect and Build launch at {TRAINING.launchAt} deposits, and the
+            {COHORT.datesConfirmed ? `Everyday AI is confirmed for ${everyday.when}.` : 'Everyday AI is confirmed. I am settling its dates and will message you.'} Connect and Build launch at {TRAINING.launchAt} deposits, and the
             first to get there by {TRAINING.launchBy} takes the slot after Ramadan. Up to {TRAINING.maxSeats} can join each.
           </span>
         </li>
         <li data-only="everyday" hidden>
           <strong>Everyday AI is confirmed.</strong>
-          <span>It runs {everyday.when}, {COHORT.time}, however many people join. Up to {TRAINING.maxSeats} can join.</span>
+          <span>
+            {COHORT.datesConfirmed
+              ? `It runs ${everyday.when}, ${COHORT.time}, however many people join.`
+              : 'I am settling the dates and will message you. It runs however many people join.'}
+            Up to {TRAINING.maxSeats} can join.
+          </span>
         </li>
         {TRACKS.filter((t) => !t.confirmed).map((t) => (
           <li data-only={t.id} hidden>
@@ -68,11 +72,15 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
         ))}
         <li data-only="generic">
           <strong>I message you on WhatsApp.</strong>
-          <span>I send you the dates and a link to pay the rest of the price. For Everyday AI that is by {everyday.balanceBy}.</span>
+          <span>I send you the dates and a link to pay the rest of the price.{COHORT.datesConfirmed && ` For Everyday AI that is by ${everyday.balanceBy}.`}</span>
         </li>
         <li data-only="everyday" hidden>
           <strong>I message you on WhatsApp.</strong>
-          <span>I send you a link to pay the rest of the price by {everyday.balanceBy}, with the intake form.</span>
+          <span>
+            {COHORT.datesConfirmed
+              ? `I send you a link to pay the rest of the price by ${everyday.balanceBy}, with the intake form.`
+              : 'I send you the dates and a link to pay the rest of the price, with the intake form.'}
+          </span>
         </li>
         {TRACKS.filter((t) => !t.confirmed).map((t) => (
           <li data-only={t.id} hidden>
@@ -121,6 +129,7 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
       ))}
     </section>
 
+    {TRAINING.open && (
     <section aria-labelledby="share" class="reserved-section">
       <h2 class="ai-h2" id="share">Know someone who'd like it?</h2>
       <p class="ai-sub">
@@ -129,6 +138,7 @@ const shareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
       </p>
       <p class="mt-5"><a class="cohort-cta" href={shareHref} target="_blank" rel="noopener">Share on WhatsApp</a></p>
     </section>
+    )}
 
     <section aria-labelledby="reach" class="reserved-section">
       <h2 class="ai-h2" id="reach">Reach me</h2>

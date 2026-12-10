@@ -35,7 +35,7 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
     </header>
 
     <noscript>
-      <p class="quiz-status" data-state="warn">This form needs JavaScript. If you can't turn it on, message Rasheed on WhatsApp and he'll send you the questions.</p>
+      <p class="quiz-status" data-state="warn">This form needs JavaScript. If you can't turn it on, message me on WhatsApp and I'll send you the questions.</p>
     </noscript>
 
     <form id="cohort-intake" method="post" class="quiz" novalidate data-endpoint={endpoint} data-required-extras={requiredExtras}>
@@ -213,12 +213,11 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
 
     <section id="intake-thanks" class="quiz-result ai-reveal" hidden aria-live="polite">
       <Rosette draw size={72} />
-      <div class="ai-kicker">Got it</div>
       <h2 class="ai-title ai-title--page">
         Thank you. I'll be in touch with the dates.
       </h2>
       <p class="font-serif text-lg leading-[1.55] text-ink m-0 mb-4">
-        One more step: send Rasheed one sample file for this task on WhatsApp, in the participants' group or directly.
+        One more step: send me one sample file for this task on WhatsApp, in the participants' group or directly.
       </p>
       <p class="font-serif text-lg leading-[1.55] text-ink m-0">
         Remove private details first: swap real names, phone numbers, addresses and amounts for made-up ones. A few
@@ -327,7 +326,7 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('cohort intake submit failed', err);
-      status.textContent = "Your answers didn't send. Check your connection and press Send again, or message Rasheed on WhatsApp.";
+      status.textContent = "Your answers didn't send. Check your connection and press Send again, or message me on WhatsApp.";
       status.dataset.state = 'error';
       submit.textContent = 'Send again';
     } finally {

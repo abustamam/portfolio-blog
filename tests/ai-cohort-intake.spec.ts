@@ -94,6 +94,12 @@ test.describe('cohort intake', () => {
     await expect(thanks).toBeVisible();
     await expect(thanks).toContainText('sample file');
     await expect(thanks).toContainText('WhatsApp');
+    // protects: the thank-you speaks in first person and has no kicker repeating its heading.
+    // fails_when: "Rasheed" returns in it, "send me one sample file" changes, or an .ai-kicker returns.
+    // no_claim: not about what happens after the send beyond the sample-file ask.
+    await expect(thanks).toContainText('send me one sample file');
+    await expect(thanks).not.toContainText('Rasheed');
+    await expect(thanks.locator('.ai-kicker')).toHaveCount(0);
     await expect(page.locator('#cohort-intake')).toBeHidden();
     expect(body).toEqual({
       ...answers,
