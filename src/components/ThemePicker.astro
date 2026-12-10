@@ -10,7 +10,7 @@
     aria-expanded="false"
     class="bg-transparent border border-line text-ink cursor-pointer ui-label py-0.75 px-2 rounded-sm"
   >
-    <span id="theme-picker-label">☾ Dark</span>
+    <span id="theme-picker-label" class="inline-flex items-center gap-1.5"><svg data-theme-icon aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z"/></svg><span class="hidden sm:inline">Dark</span></span>
   </button>
 
   <div
@@ -23,11 +23,15 @@
     <div class="px-2.5 pt-1.5 pb-1 ui-label">Brightness</div>
     <button type="button" role="menuitemradio" data-brightness="light"
       class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
-      <span class="theme-picker-check opacity-0">✓</span> ☀ Light
+      <span class="theme-picker-check opacity-0">✓</span>
+      <svg data-theme-icon aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="shrink-0"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+      Light
     </button>
     <button type="button" role="menuitemradio" data-brightness="dark"
       class="theme-picker-opt w-full text-left px-3 py-1.5 font-sans text-13 text-ink hover:bg-accent-bg flex items-center gap-2">
-      <span class="theme-picker-check opacity-0">✓</span> ☾ Dark
+      <span class="theme-picker-check opacity-0">✓</span>
+      <svg data-theme-icon aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" class="shrink-0"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z"/></svg>
+      Dark
     </button>
 
     <div class="my-1 border-t border-line"></div>
@@ -88,11 +92,12 @@
     function syncUI() {
       const brightness = localStorage.getItem('theme') || 'light';
       const color      = localStorage.getItem('terminal:theme') || 'inherit';
-      const icon = brightness === 'dark' ? '☾' : '☀';
+      // The icons live in the menu rows; clone the one for the current mode.
+      const icon = root!.querySelector(`[data-brightness="${brightness === 'dark' ? 'dark' : 'light'}"] svg`)!.cloneNode(true);
       // Below `sm` the label is the icon alone, so the header fits a 320px phone.
       const word = document.createElement('span');
       word.className = 'hidden sm:inline';
-      word.textContent = ` ${brightness === 'dark' ? 'Dark' : 'Light'}`;
+      word.textContent = brightness === 'dark' ? 'Dark' : 'Light';
       label!.replaceChildren(icon, word);
       btn!.setAttribute('aria-label', `Theme: ${brightness}`);
 
