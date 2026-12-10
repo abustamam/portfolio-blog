@@ -2179,3 +2179,27 @@ describe("a /spec file table", () => {
 		expect(extractPaths(other)).toEqual(["src/b.ts"]);
 	});
 });
+
+describe("CRLF issue bodies (#231)", () => {
+	test("## Files section ends at the next heading in a CRLF body", () => {
+		const body = "## Files\r\n- src/a.ts\r\n## Out of Scope\r\n- src/b.ts";
+		expect(extractPaths(body)).toEqual(["src/a.ts"]);
+		expect(extractPaths(body)).toEqual(
+			extractPaths(body.replaceAll("\r\n", "\n")),
+		);
+	});
+
+	test("a CRLF fenced block is quoted, so its dependency phrase is ignored", () => {
+		const body = "```\r\nBlocked by #939\r\n```\r\nplain";
+		expect(extractDependencies(body).blockedBy).toEqual([]);
+		expect(splitQuotedText(body).stated).toBe("plain");
+	});
+
+	test("a lone-CR body splits like LF: the section ends and a fence is quoted", () => {
+		const body = "## Files\r- src/a.ts\r## Out of Scope\r- src/b.ts";
+		expect(extractPaths(body)).toEqual(["src/a.ts"]);
+		const fenced = "```\rBlocked by #939\r```\rplain";
+		expect(extractDependencies(fenced).blockedBy).toEqual([]);
+		expect(splitQuotedText(fenced).stated).toBe("plain");
+	});
+});

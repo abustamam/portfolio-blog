@@ -377,6 +377,9 @@ const CITED_WHOLE = new RegExp(`^${CITED_PATH}$`);
  * read with nothing printed to say so.
  */
 const FILES_HEADING = /^[ \t]*(#{1,6})[ \t]+Files(?:[ \t]+Reference)?[ \t]*$/;
+/** CRLF and lone CR are line endings too; a trailing `\r` breaks heading and fence matching. */
+const LINE_BREAK = /\r\n|\r|\n/;
+
 /** Any ATX heading, captured so its level can be compared. */
 const ANY_HEADING = /^[ \t]*(#{1,6})[ \t]+\S/;
 /**
@@ -429,7 +432,7 @@ function fenceTracker(): { step: (line: string) => boolean } {
  * would silently truncate the change set.
  */
 function filesSection(body: string): string | null {
-	const lines = body.split("\n");
+	const lines = body.split(LINE_BREAK);
 	const fence = fenceTracker();
 	let start = -1;
 	let level = 0;
@@ -676,7 +679,7 @@ export function splitQuotedText(body: string): {
 	const quoted: { text: string; quotedIn: QuotedIn }[] = [];
 	let inAlert = false;
 
-	for (const line of body.split("\n")) {
+	for (const line of body.split(LINE_BREAK)) {
 		if (fence.step(line)) {
 			inAlert = false;
 			quoted.push({ text: line, quotedIn: "a fenced block" });
