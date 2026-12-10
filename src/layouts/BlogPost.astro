@@ -28,7 +28,7 @@ type Props = Omit<CollectionEntry<'writing'>['data'], 'series'> & {
 
 const {
   title, description, pubDate, updatedDate,
-  dek, tag, kind, readMin, heroImage,
+  dek, tag, readMin, heroImage,
   slug, series, prevPost, nextPost,
   headings = [],
 } = Astro.props;
@@ -40,6 +40,15 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
   .slice(0, 3)
   .map((p) => ({ ...p, data: { ...p.data, ...readingStats(p) } }));
 
+// Cut at a word boundary; add the ellipsis only when text was actually cut.
+function excerpt(text: string, max = 110): string {
+  const t = text.trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const at = cut.lastIndexOf(' ');
+  return `${(at > 0 ? cut.slice(0, at) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
+}
+
 ---
 
 <BaseLayout title={title} description={dek ?? description} chromePath={`/writing/${slug}`} image={heroImage}>
@@ -50,18 +59,18 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
       <div style="padding-top: clamp(2.5rem, 6vw, 4.5rem); padding-bottom: clamp(2rem, 4vw, 2.75rem);">
         <!-- Breadcrumb row -->
         <div class="flex gap-3.5 ui-meta text-mute mb-7 items-center flex-wrap">
-          <a href="/writing" class="text-mute no-underline">← /writing</a>
+          <a href="/writing" class="text-mute no-underline">← Writing</a>
           {tag && (
             <>
-              <span class="text-faint">/</span>
+              <span class="text-faint">·</span>
               <span class="text-accent-ink bg-accent-bg py-0.5 px-2 rounded-sm">{tag.toLowerCase()}</span>
             </>
           )}
-          <span class="text-faint">/</span>
+          <span class="text-faint">·</span>
           <span>{fmtDate(pubDate)}</span>
           {readMin && (
             <>
-              <span class="text-faint">/</span>
+              <span class="text-faint">·</span>
               <span>{readMin} min read</span>
             </>
           )}
@@ -69,7 +78,7 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
 
         <!-- Display title -->
         <h1 class="display-post-title font-serif font-medium m-0 tracking-tight text-ink max-w-4xl">
-          {title}.
+          {title}
         </h1>
 
         <!-- Dek -->
@@ -82,10 +91,10 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
           <img src={profilePic.src} alt="Rasheed Bustamam" class="w-10 h-10 rounded-full object-cover shrink-0" />
           <div class="flex-1 min-w-0">
             <div class="font-sans text-13 text-ink font-medium">Rasheed Bustamam</div>
-            <div class="ui-meta mt-0.5">senior software engineer</div>
+            <div class="ui-meta mt-0.5">Senior software engineer</div>
           </div>
           <div class="flex gap-2.5 font-sans text-13 shrink-0">
-            <button type="button" id="share-btn" data-title={title} class="bg-transparent border border-line text-ink py-1.5 px-3 rounded-sm cursor-pointer font-sans text-13">↗ share</button>
+            <button type="button" id="share-btn" data-title={title} class="bg-transparent border border-line text-ink py-1.5 px-3 rounded-sm cursor-pointer font-sans text-13">Share</button>
           </div>
         </div>
       </div>
@@ -126,15 +135,11 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
 
       <!-- Right sidebar: margin notes -->
       <aside class="post-aside-right" style="font-family:var(--font-sans); font-size:13px; color:var(--color-mute);">
-        <div style="margin-bottom:20px;">
-          <div style="font-size:12px; color:var(--color-faint); margin-bottom:10px;">About this post</div>
-          {kind && <div style="margin-bottom:4px; color:var(--color-ink);">{kind}</div>}
-          {updatedDate && (
-            <div style="margin-top:8px; font-size:12px; color:var(--color-faint);">
-              updated {fmtDate(updatedDate)}
-            </div>
-          )}
-        </div>
+        {updatedDate && (
+          <div style="margin-bottom:20px; font-size:12px; color:var(--color-faint);">
+            Updated {fmtDate(updatedDate)}
+          </div>
+        )}
         {series && (
           <div>
             <div style="font-size:12px; color:var(--color-faint); margin-bottom:10px;">Series</div>
@@ -149,12 +154,12 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
   {allPosts.length > 0 && (
     <div class="py-12 border-t border-line bg-surface">
       <div class="page-shell">
-        <div class="ui-label mb-5">
-          ↳ Related writing
+        <div class="ui-label mb-2" data-recent-writing>
+          Recent writing
         </div>
-        <div class="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <div class="border-t border-line-soft">
           {allPosts.map(p => (
-            <a href={`/writing/${p.id}/`} class="block p-5 pb-5.5 border border-line rounded bg-bg no-underline text-inherit">
+            <a href={`/writing/${p.id}/`} data-recent-row class="block py-5 border-b border-line-soft no-underline text-inherit">
               <div class="flex justify-between ui-label mb-3.5">
                 <span>{p.data.tag ?? ''}</span>
                 {p.data.readMin && <span>{p.data.readMin} min</span>}
@@ -163,7 +168,7 @@ const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
                 {p.data.title}
               </div>
               <div class="font-serif text-sm text-mute leading-normal">
-                {(p.data.dek ?? p.data.description ?? '').slice(0, 110)}…
+                {excerpt(p.data.dek ?? p.data.description ?? '')}
               </div>
             </a>
           ))}
