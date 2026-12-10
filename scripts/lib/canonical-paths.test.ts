@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { canonicalPath, canonicalPaths } from "./canonical-paths";
+import { canonicalPath, canonicalPaths, conflictSurface } from "./canonical-paths";
 import { planBatches } from "./issue-batching";
 
 let root: string;
@@ -63,5 +63,30 @@ describe("conflict detection through a symlink", () => {
 	});
 	test("resolved spellings never share a wave", () => {
 		expect(plan(true).batches.every((w) => w.length < 2)).toBe(true);
+	});
+});
+
+describe("conflictSurface, the mapping batch-issues.ts calls", () => {
+	const exists = (p: string) => p !== "nope/x.md";
+	const surface = (cited: string[]) => conflictSurface(cited, exists, root);
+	test("two issues citing one file by two spellings never share a wave", () => {
+		const issues = [
+			[".claude/skills/triage/SKILL.md"],
+			[".agents/skills/triage/SKILL.md"],
+		].map((cited, n) => ({
+			number: n + 1,
+			paths: surface(cited).paths,
+			blockedBy: [],
+			migration: false,
+			priority: false,
+		}));
+		const { batches } = planBatches(issues, new Map());
+		expect(batches.every((w) => w.length < 2)).toBe(true);
+	});
+	test("a missing path is reported as cited and kept off the surface", () => {
+		expect(surface(["nope/x.md", "AGENTS.md"])).toEqual({
+			paths: ["CLAUDE.md"],
+			missing: ["nope/x.md"],
+		});
 	});
 });
