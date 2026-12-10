@@ -16,8 +16,9 @@ test.describe('AI training page', () => {
   test('is indexed and in the sitemap; participant pages are not', () => {
     const html = readFileSync(`${DIST}ai-training/index.html`, 'utf8');
     expect(html).not.toContain('name="robots"');
-    const sitemap = readFileSync(`${DIST}sitemap-0.xml`, 'utf8');
-    expect(sitemap).toContain('bustamam.tech/ai-training/');
+    // The AI paths are in dist/ai-sitemap.xml, served from the AI host.
+    const sitemap = readFileSync(`${DIST}ai-sitemap.xml`, 'utf8');
+    expect(sitemap).toContain('<loc>https://ai.bustamam.tech/ai-training/</loc>');
     expect(sitemap).not.toContain('/ai-cohort/');
   });
 

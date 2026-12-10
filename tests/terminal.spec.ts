@@ -96,8 +96,8 @@ test.describe('TerminalModeShell', () => {
 });
 
 // Runs one command in terminal mode and returns the output text after the prompt echo.
-async function runInShell(page: Page, command: string): Promise<string> {
-  await page.goto('/');
+async function runInShell(page: Page, command: string, path = '/'): Promise<string> {
+  await page.goto(path);
   await clearTerminalState(page);
   await page.reload();
   await page.keyboard.press('Control+Shift+T');
@@ -124,7 +124,7 @@ test.describe('terminal commands', () => {
   // fails_when=a non-flagship entry appears, the order changes, or the slug path is missing;
   // no_claim=does not check the padding width or every field of the work collection
   test('work lists the flagship entries in order with their paths', async ({ page }) => {
-    const text = await runInShell(page, 'work');
+    const text = await runInShell(page, 'work', '/consulting/');
     const lines = text.split('\n').filter((l) => l.includes('/work/'));
     expect(lines.map((l) => l.trim().split(/\s{2,}/))).toEqual([
       ['Salty.ai', 'Senior Software Engineer', '/work/salty-ai/'],
@@ -137,7 +137,7 @@ test.describe('terminal commands', () => {
   // fails_when=there are not 12 rows, a count rises down the list, or a tie is out of case-insensitive alphabetical order (tRPC before Web3);
   // no_claim=does not recompute the counts from the content files
   test('stack prints 12 skills by count, ties alphabetical', async ({ page }) => {
-    const text = await runInShell(page, 'stack');
+    const text = await runInShell(page, 'stack', '/consulting/');
     const rows = text
       .split('\n')
       .map((l) => l.trim().match(/^(.+?)\s{2,}(\d+)$/))

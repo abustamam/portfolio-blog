@@ -4,6 +4,7 @@
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { badgeWords } from '../lib/work-badges';
+import { MAIN_ORIGIN } from '../consts/hosts';
 
 interface Props {
   entry: CollectionEntry<'work'>;
@@ -18,7 +19,7 @@ const blurb = outcome ?? summary;
 ---
 
 <a
-  href={`/work/${entry.id}/`}
+  href={`${MAIN_ORIGIN}/work/${entry.id}/`}
   class="group grid grid-cols-[2.5rem_1fr] gap-x-4 py-5 border-b border-line-soft no-underline text-inherit"
   data-work-card={entry.id}
 >

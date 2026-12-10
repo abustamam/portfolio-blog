@@ -411,7 +411,8 @@ test.describe('AI quiz', () => {
 
   test('launch post links to the quiz', async ({ page }) => {
     await page.goto('/writing/hands-on-ai-cohort');
-    await expect(page.locator('a[href="/ai-quiz"]').first()).toBeVisible();
+    // The post is on the portfolio host, so its link to the quiz is absolute to the AI host.
+    await expect(page.locator('a[href="https://ai.bustamam.tech/ai-quiz"]').first()).toBeVisible();
   });
 
   test('every result names tracks that exist on /ai-training/', async ({ page }) => {

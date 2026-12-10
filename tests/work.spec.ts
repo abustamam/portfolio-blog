@@ -184,8 +184,9 @@ test.describe('renamed and merged entries', () => {
   }
 });
 
-test('homepage selected work shows exactly the three flagships', async ({ page }) => {
-  await page.goto('/');
+// The selected-work cards moved from the portfolio homepage to /consulting/.
+test('/consulting/ selected work shows exactly the three flagships', async ({ page }) => {
+  await page.goto('/consulting/');
   const ids = await page.locator('[data-work-card]').evaluateAll((els) =>
     els.map((el) => el.getAttribute('data-work-card')),
   );

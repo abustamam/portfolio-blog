@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-// protects=/consulting/ and /consulting/contact/ build, stay out of search, and read the same as today's / and /contact;
-// fails_when=either page is missing, lacks the robots noindex meta, or its visible text differs from the page it copies;
-// no_claim=does not check links (cross-host links are the switch issue's), nothing links to these pages yet, and the sitemap script is tested in scripts/
+// protects=/consulting/ and /consulting/contact/ build, are indexable with a canonical on the AI host, and are no longer copies of / and /contact/;
+// fails_when=either page is missing, carries a robots meta, has a canonical off the AI host, or its visible text equals the portfolio page's;
+// no_claim=does not check links (scripts/check-links.mjs does), and the sitemap is tested in scripts/ and the AI specs
 const PAIRS: [consulting: string, original: string][] = [
   ['/consulting/', '/'],
   ['/consulting/contact/', '/contact/'],
@@ -25,18 +25,19 @@ async function mainText(page: import('@playwright/test').Page, path: string) {
 
 for (const [consulting, original] of PAIRS) {
   test.describe(consulting, () => {
-    test('renders and is noindex', async ({ page }) => {
+    test('renders and is indexable', async ({ page }) => {
       const response = await page.goto(consulting);
       expect(response?.status()).toBe(200);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://ai.bustamam.tech${consulting}`);
       await expect(page.locator('h1').first()).toBeVisible();
     });
 
-    test(`matches ${original} in visible text`, async ({ page }) => {
+    test(`is not a copy of ${original}`, async ({ page }) => {
       const a = await mainText(page, consulting);
       const b = await mainText(page, original);
       expect(a.length).toBeGreaterThan(200);
-      expect(a).toBe(b);
+      expect(a).not.toBe(b);
     });
   });
 }

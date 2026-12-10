@@ -34,10 +34,11 @@ test.describe('cohort intake', () => {
     const html = readFileSync(`${DIST}ai-cohort/intake/index.html`, 'utf8');
     expect(html).toContain('<meta name="robots" content="noindex">');
 
-    const sitemaps = readdirSync(DIST).filter((f) => /^sitemap-.*\.xml$/.test(f));
-    expect(sitemaps.length).toBeGreaterThan(1); // the index plus at least one page list
+    // The AI paths are listed in dist/ai-sitemap.xml, served from the AI host.
+    const sitemaps = [...readdirSync(DIST).filter((f) => /^sitemap-.*\.xml$/.test(f)), 'ai-sitemap.xml'];
+    expect(sitemaps.length).toBeGreaterThan(2); // the index, a page list and the AI list
     const all = sitemaps.map((f) => readFileSync(`${DIST}${f}`, 'utf8')).join('\n');
-    expect(all).toContain('<loc>https://bustamam.tech/ai-quiz/</loc>'); // the check reads real sitemaps
+    expect(all).toContain('<loc>https://ai.bustamam.tech/ai-quiz/</loc>'); // the check reads real sitemaps
     expect(all).not.toContain('/ai-cohort/');
   });
 

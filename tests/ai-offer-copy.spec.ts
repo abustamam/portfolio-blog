@@ -8,19 +8,20 @@ import { TRAINING_OPEN } from './training-flag';
 test.describe('AI training: copy that points at the offer', () => {
   if (TRAINING_OPEN) {
     test('the homepage line does not say every cohort is for people who do not code', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/consulting/');
       const line = page.locator('p', { has: page.locator('a[href="/ai-training/"]') }).last();
       await expect(line).toContainText('hands-on AI cohorts');
       await expect(line).not.toContainText("for people who don't code");
       await expect(line).toContainText('build');
     });
   } else {
-    test('the homepage line points to the free guides and does not pitch the training', async ({ page }) => {
-      await page.goto('/');
+    // The line moved with the AI copy: the portfolio homepage no longer mentions the guides.
+    test('the /consulting/ line points to the free guides and does not pitch the training', async ({ page }) => {
+      await page.goto('/consulting/');
       const line = page.locator('p', { has: page.locator('a[href="/ai-guides/"]') }).last();
       await expect(line).toContainText('free, plain-English guides');
       await expect(line).not.toContainText('cohort');
-      await expect(page.locator('a[href="/ai-training/"]')).toHaveCount(0);
+      await expect(line.locator('a[href="/ai-training/"]')).toHaveCount(0);
     });
   }
 
@@ -33,8 +34,9 @@ test.describe('AI training: copy that points at the offer', () => {
     {
       await expect(article).toContainText('Update, November 30, 2026');
       await expect(article).toContainText('Sign-ups are closed while I rework the training');
-      await expect(article.locator('a[href="/ai-guides/"]').first()).toBeVisible();
-      await expect(article.locator('a[href="/ai-quiz"]').first()).toBeVisible();
+      // The post lives on the portfolio host; its links to the AI pages are absolute.
+      await expect(article.locator('a[href="https://ai.bustamam.tech/ai-guides/"]').first()).toBeVisible();
+      await expect(article.locator('a[href="https://ai.bustamam.tech/ai-quiz"]').first()).toBeVisible();
       await expect(article).not.toContainText('Reserve a seat');
       await expect(article).not.toContainText('Reserving is open now');
       await expect(article).not.toContainText('December 21');
