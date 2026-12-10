@@ -625,6 +625,10 @@ const BLOCKS_PATTERNS = [
 
 /** A blockquote line (0-3 spaces, then `>`): usually someone else's text. */
 const BLOCKQUOTE = /^ {0,3}>/;
+/** The `>` marker and the one space after it. */
+const BLOCKQUOTE_MARK = /^ {0,3}>[ \t]?/;
+/** A code span's content that is just `#N`, optionally with a note. */
+const BARE_REF_SPAN = /^\s*#\d+(?:\s*\([^)\n]*\))?\s*$/;
 /**
  * The first line of a GitHub alert block. An alert is the AUTHOR's own
  * emphasis — `> [!IMPORTANT]` then `> Blocked by #940` is the most emphatic way
@@ -685,8 +689,15 @@ export function splitQuotedText(body: string): {
 			quoted.push({ text: line, quotedIn: "a blockquote" });
 			continue;
 		}
+		// An alert's `>` marker is formatting, not text: left in, it ends a
+		// wrapped list (`> Blocked by #5,` / `> #6`) at the line break.
+		const text = inAlert ? line.replace(BLOCKQUOTE_MARK, "") : line;
 		stated.push(
-			line.replace(CODE_SPAN, (span) => {
+			text.replace(CODE_SPAN, (span, _ticks, inner: string) => {
+				// A span holding only an issue number is the AUTHOR's own markup
+				// (``Blocked by `#5` ``), not a quoted phrase: keep the number in
+				// the stated text so the phrase still reaches it.
+				if (BARE_REF_SPAN.test(inner)) return ` ${inner.trim()} `;
 				quoted.push({ text: span, quotedIn: "a code span" });
 				return " ";
 			}),

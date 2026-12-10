@@ -1687,6 +1687,34 @@ describe("extractDependencies — quoted text", () => {
 		return d.blockedBy.includes(n) || d.ignored.some((i) => i.issue === n);
 	};
 
+	describe("backticked and alert-wrapped blockers (#232)", () => {
+		test("a backticked number still belongs to its phrase", () => {
+			const r = extractDependencies("Blocked by `#5`");
+			expect(r.blockedBy).toEqual([5]);
+			expect(r.ignored).toEqual([]);
+		});
+		test("backticked numbers in a list", () => {
+			expect(extractDependencies("Blocked by `#5` and `#6`").blockedBy).toEqual(
+				[5, 6],
+			);
+		});
+		test("a list wrapped inside an alert reads both numbers", () => {
+			const r = extractDependencies("> [!IMPORTANT]\n> Blocked by #5,\n> #6");
+			expect(r.blockedBy).toEqual([5, 6]);
+			expect(r.ignored).toEqual([]);
+		});
+		test("a whole phrase in a code span is still quoted", () => {
+			const r = extractDependencies("see `Blocked by #5`");
+			expect(r.blockedBy).toEqual([]);
+			expect(r.ignored.map((d) => d.issue)).toEqual([5]);
+		});
+		test("a plain blockquote still does not state a dependency", () => {
+			expect(extractDependencies("> Blocked by #5,\n> #6").blockedBy).toEqual(
+				[],
+			);
+		});
+	});
+
 	describe("probes that must still PARSE", () => {
 		test.each([
 			[
