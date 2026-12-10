@@ -153,6 +153,31 @@ test.describe('portfolio pages carry no consulting text', () => {
   }
 });
 
+// protects=/about leads with the work (case-study links, a PDF résumé, an email link), stays at reading width, and /contact offers the résumé;
+// fails_when=an about link goes missing, .about-prose is wider than 672px at 1280x900, the page says open to / available for / hire me, or the contact page loses the résumé link or says collaborations;
+// no_claim=does not check the wording of the prose beyond those phrases, or the pages at other viewport widths
+test.describe('about and contact read for an employer', () => {
+  test('/about/ links the work and stays at reading width', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/about/');
+    const prose = page.locator('.about-prose');
+    for (const href of ['/work/salty-ai/', '/work/salty/', '/work/edvo/', '/rasheed-bustamam-resume.pdf', 'mailto:admin@bustamam.tech']) {
+      await expect(prose.locator(`a[href="${href}"]`), href).not.toHaveCount(0);
+    }
+    const box = await prose.boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(672);
+    const body = (await page.locator('#terminal-inert-siblings').innerText()).toLowerCase();
+    for (const w of ['open to', 'available for', 'hire me']) expect(body, w).not.toContain(w);
+  });
+
+  test('/contact/ links the résumé and drops collaborations', async ({ page }) => {
+    await page.goto('/contact/');
+    await expect(page.locator('a[href="/rasheed-bustamam-resume.pdf"]')).not.toHaveCount(0);
+    const body = (await page.locator('#terminal-inert-siblings').innerText()).toLowerCase();
+    expect(body).not.toContain('collaborations');
+  });
+});
+
 // protects=the contact list links LinkedIn, and the page ships no empty code block;
 // fails_when=LinkedIn is missing or the page ships an empty <pre> (the Stack list is checked in terminal.spec.ts);
 // no_claim=does not check how a particular reader or crawler converts the page
