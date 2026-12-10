@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
+import { conflictSurface } from "./lib/canonical-paths";
 import {
 	blockerTags,
 	CITED_ROOT_FILES,
@@ -47,7 +48,6 @@ import {
 	planBatches,
 	PRIORITY_LABEL,
 	PULL_REQUEST_CLAIMS_QUERY,
-	splitCitations,
 	unrecognisedFilesEntries,
 	waveBlockers,
 } from "./lib/issue-batching";
@@ -456,9 +456,12 @@ const missingByIssue = new Map<number, string[]>();
 const unrecognisedByIssue = new Map<number, string[]>();
 
 const issues = raw.map((i) => {
-	const { present: paths, missing } = splitCitations(
+	// Existence filter, then symlinks resolved, so the conflict surface names
+	// each real file once: `.claude/skills/x` and `.agents/skills/x` are one.
+	const { paths, missing } = conflictSurface(
 		extractPaths(i.body ?? ""),
 		(p) => known.has(p),
+		process.cwd(),
 	);
 	if (missing.length > 0) missingByIssue.set(i.number, missing);
 	const unread = unrecognisedFilesEntries(i.body ?? "");
