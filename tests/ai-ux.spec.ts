@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { TRAINING_OPEN } from './training-flag';
 
@@ -15,6 +17,41 @@ test.describe('AI pages: letterhead and layout', () => {
     await page.goto('/about');
     await expect(page.locator('#terminal-expand-btn')).toBeVisible();
     await expect(page.locator('.ai-letterhead')).toHaveCount(0);
+  });
+
+  // protects=every built AI-host page (each page in dist/ with the letterhead) matches the training flag: closed pages promise no cohort, no curriculum and no placeholder that repeats the label; open pages keep the letterhead note;
+  // fails_when=a closed page contains "taught live", "What the training covers" or "covers →", or a notify input has a placeholder; or, flag open, a page has the letterhead without its "taught live" note;
+  // no_claim=reads built HTML, not the rendered page (the quiz's script-written link is covered in ai-quiz.spec.ts); says nothing about layout.
+  test('every AI-host page follows the training flag: no "taught live" or curriculum links while closed', () => {
+    const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+    const pages: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) walk(dir + e.name + '/');
+        else if (e.name === 'index.html') pages.push(dir + e.name);
+      }
+    };
+    walk(dist);
+    const aiPages = pages.filter((p) => readFileSync(p, 'utf8').includes('class="ai-letterhead"'));
+    // Letterhead pages include /ai-training/, /ai-quiz/, /consulting/ and the guides: far more than 20.
+    expect(aiPages.length, 'AI-host pages found in dist/').toBeGreaterThan(20);
+    let notifyForms = 0;
+    for (const p of aiPages) {
+      const html = readFileSync(p, 'utf8');
+      const rel = p.slice(dist.length);
+      if (TRAINING_OPEN) {
+        expect(html, `${rel} letterhead note`).toContain('taught live by Rasheed Bustamam');
+      } else {
+        expect(html, `${rel} says taught live`).not.toMatch(/taught live/i);
+        expect(html, `${rel} promises a curriculum`).not.toMatch(/What the training covers|covers →/);
+      }
+      // NotifyForm only (the quiz's own contact fields are outside #250).
+      for (const f of html.match(/<form class="notify"[\s\S]*?<\/form>/g) ?? []) {
+        notifyForms += 1;
+        expect(f, `${rel} notify form has a placeholder`).not.toContain('placeholder=');
+      }
+    }
+    expect(notifyForms, 'notify forms read').toBeGreaterThan(10);
   });
 
   test('reading columns stay narrow on a wide screen', async ({ page }) => {

@@ -112,9 +112,13 @@ test.describe('AI training page', () => {
 
     test('says sign-ups are closed and points to the free guides and the quiz', async ({ page }) => {
       await page.goto(PAGE);
-      await expect(page.locator('.ai-kicker').first()).toHaveText('Hands-on AI training · sign-ups closed for now');
+      // protects=the closed /ai-training/ hero has no kicker repeating its h1, its lead does not say "reopen", and the form's promise line carries the reopen notice;
+      // fails_when=a kicker returns above the h1, the hero lead says "reopen", or the form's promise line stops carrying the notice;
+      // no_claim=how many times "reopen" appears elsewhere on the page, the open-state kicker (not built while closed), and the form's markup, which ai-guides-notify.spec.ts covers.
+      await expect(page.locator('.training-hero .ai-kicker')).toHaveCount(0);
       await expect(page.locator('h1')).toHaveText('The training is closed for now');
-      await expect(page.locator('.training-hero .ai-lead')).toContainText('one message when it reopens');
+      await expect(page.locator('.training-hero .ai-lead')).not.toContainText(/reopen/i);
+      await expect(page.locator('[data-notify-promise]')).toContainText('one message when it reopens');
       await expect(page.locator('.training-hero a.cohort-cta')).toHaveAttribute('href', '/ai-guides/');
       await expect(page.locator('.training-hero a[href="/ai-quiz/"]')).toBeVisible();
     });

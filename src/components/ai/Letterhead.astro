@@ -3,6 +3,7 @@
 // chrome the rest of the site uses.
 import ThemePicker from '../ThemePicker.astro';
 import Rosette from './Rosette.astro';
+import { TRAINING } from '../../consts/aiCohort';
 import '../../styles/ai.css';
 ---
 <div class="ai-letterhead">
@@ -11,7 +12,7 @@ import '../../styles/ai.css';
     <span>Hands-on AI training</span>
   </a>
   <div class="ai-letterhead__right">
-    <span class="ai-letterhead__note">Small cohorts · taught live by Rasheed Bustamam</span>
+    {TRAINING.open && <span class="ai-letterhead__note">Small cohorts · taught live by Rasheed Bustamam</span>}
     <ThemePicker />
   </div>
 </div>

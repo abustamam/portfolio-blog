@@ -199,7 +199,8 @@ test.describe('AI quiz', () => {
     await expect(result).toHaveAttribute('data-offer', 'connect');
     await expect(page.locator('#result-track')).toHaveText('Connect');
     await expect(page.locator('#result-reserve')).toHaveAttribute('href', '/ai-training/#connect');
-    await expect(page.locator('#result-reserve')).toContainText('Connect');
+    // The label names the track only while sales are open; the closed label is asserted in the else branch below.
+    if (TRAINING_OPEN) await expect(page.locator('#result-reserve')).toContainText('Connect');
     await expect(page.locator('.track-glyph[data-glyph="connect"]')).toBeVisible();
     await expect(page.locator('.track-glyph[data-glyph="everyday"]')).toBeHidden();
     await expect(page.locator('.track-glyph[data-glyph="build"]')).toBeHidden();
@@ -214,9 +215,12 @@ test.describe('AI quiz', () => {
       await expect(offer).toContainText('Sunday, January 31');
       await expect(offer).not.toContainText('December 21');
     } else {
-      // Sign-ups closed: no price block, and the link only says what the track covers.
+      // protects=the closed-state quiz result link, rewritten by the page script, promises no curriculum (/ai-training/ shows only the closed notice);
+      // fails_when=the script writes "See what {track} covers →" again, or the closed link stops reading "Hear when the training reopens →";
+      // no_claim=says nothing about where the link points or about the open-state label (the open branch above).
+      // Sign-ups closed: no price block, and the link offers to say when the training reopens.
       await expect(page.locator('[data-result-offer]')).toHaveCount(0);
-      await expect(page.locator('#result-reserve')).toHaveText('See what Connect covers →');
+      await expect(page.locator('#result-reserve')).toHaveText('Hear when the training reopens →');
       const text = await result.innerText();
       expect(text).not.toMatch(/reserve your seat|price and dates|\$25|\$99|December 21|January 31|Ramadan/i);
     }
