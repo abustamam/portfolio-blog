@@ -83,7 +83,7 @@ test.describe('/consulting/ is the consulting home', () => {
     const widget = page.locator('#terminal-widget');
     await expect(widget).toHaveAttribute('data-intro-done', '', { timeout: 15_000 });
     const output = page.locator('#widget-output');
-    await expect(output).toContainText('senior software engineer at salty.ai');
+    await expect(output).toContainText('senior software engineer at salty');
     await expect(output).toContainText('your turn: type help');
     await expect(output).not.toContainText('a few clients at a time');
     await expect(page.locator('#widget-input')).toBeVisible();
@@ -96,7 +96,7 @@ test.describe('/consulting/ hero without JavaScript', () => {
     await page.goto('/consulting/');
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
-    await expect(output.getByText('senior software engineer at salty.ai')).toBeVisible();
+    await expect(output.getByText('senior software engineer at salty')).toBeVisible();
     await expect(output.getByText('your turn: type help')).toBeVisible();
     await expect(output.getByRole('link', { name: /\/work/ })).toHaveAttribute('href', 'https://bustamam.tech/work/'); // /work/ is on the other host, so the link is absolute
   });

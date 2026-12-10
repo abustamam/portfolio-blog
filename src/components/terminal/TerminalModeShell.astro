@@ -91,10 +91,10 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
     role="document"
     aria-label="Output pager"
   >
-    <pre
+    <div
       id="terminal-pager-body"
       class="flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed text-ink whitespace-pre-wrap"
-    ></pre>
+    ></div>
     <div
       id="terminal-pager-meta"
       class="border-t border-line px-4 font-mono text-12 text-mute flex items-center justify-between gap-2"

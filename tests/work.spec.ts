@@ -169,7 +169,7 @@ test.describe('titles match the résumé', () => {
 test.describe('renamed and merged entries', () => {
   test('Salty.ai replaces Embedded Insurance', async ({ page }) => {
     await page.goto('/work/salty-ai/');
-    await expect(page.locator('h1')).toContainText('Salty.ai');
+    await expect(page.locator('h1')).toContainText('Salty (formerly Embedded Insurance)');
     await expect(page.locator('main')).not.toContainText('Embedded Insurance, Inc.');
   });
 

@@ -129,7 +129,7 @@ test.describe('terminal commands', () => {
     const text = await runInShell(page, 'work');
     const lines = text.split('\n').filter((l) => l.includes('/work/'));
     expect(lines.map((l) => l.trim().split(/\s{2,}/))).toEqual([
-      ['Salty.ai', 'Senior Software Engineer', '/work/salty-ai/'],
+      ['Salty (formerly Embedded Insurance)', 'Senior Software Engineer', '/work/salty-ai/'],
       ['Edvo', 'Founding Engineer', '/work/edvo/'],
       ['Salty', 'Staff Software Engineer', '/work/salty/'],
     ]);
@@ -153,7 +153,7 @@ test.describe('terminal commands', () => {
     }
   });
 
-  // protects=the home page's Stack list and the terminal's `stack` command show the same twelve skills and counts;
+  // protects=the home page's Stack list and the terminal's `stack` command show the same twelve skills (the home page without counts);
   // fails_when=either surface stops reading src/lib/skill-counts.ts, or one of them changes a skill, a count or the order;
   // no_claim=does not recompute the counts from the content files (scripts/skill-counts.test.ts does)
   test('the home Stack list matches the terminal stack output', async ({ page }) => {
@@ -167,9 +167,9 @@ test.describe('terminal commands', () => {
     const home = await page
       .getByRole('list', { name: /Most used skills/ })
       .locator('li')
-      .evaluateAll((lis) => lis.map((li) => [li.children[0].textContent, Number(li.children[1].textContent)]));
+      .evaluateAll((lis) => lis.map((li) => li.textContent?.trim()));
     expect(home).toHaveLength(12);
-    expect(home).toEqual(terminal);
+    expect(home).toEqual(terminal.map(([skill]) => skill));
   });
 
   // protects=resume points at the PDF, and help lists exactly the new command set;

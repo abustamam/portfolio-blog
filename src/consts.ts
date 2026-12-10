@@ -3,7 +3,7 @@
 
 export const SITE_TITLE = 'Rasheed Bustamam — Senior Software Engineer';
 export const SITE_DESCRIPTION =
-	"Rasheed Bustamam is a senior software engineer at Salty.ai. Before that, Staff Software Engineer at CDK Global and four years as Edvo's founding engineer.";
+	"Rasheed Bustamam is a senior software engineer at Salty (formerly Embedded Insurance). Before that, Staff Software Engineer at CDK Global and four years as Edvo's founding engineer.";
 
 // The consulting home on the AI host (src/pages/consulting/index.astro).
 export const CONSULTING_TITLE = 'Rasheed Bustamam — Fractional Founding Engineer & Technical Advisor';

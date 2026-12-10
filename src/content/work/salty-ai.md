@@ -1,5 +1,5 @@
 ---
-company: Salty.ai
+company: Salty (formerly Embedded Insurance)
 role: Senior Software Engineer
 type: employment
 startDate: 2023-08-01
