@@ -43,6 +43,7 @@ const work = defineCollection({
 		z.object({
 			// Core identity
 			company:     z.string(),
+			shortName:   z.string().optional(), // label for compact displays (the home career chart)
 			projectName: z.string().optional(),
 			role:        z.string(),
 			type:        z.enum(['consulting', 'employment', 'project']),

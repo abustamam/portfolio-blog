@@ -1,5 +1,6 @@
 ---
 company: "XY | The Findables Company"
+shortName: XY
 role: Senior Front-End Engineer
 type: employment
 startDate: 2018-07-01
