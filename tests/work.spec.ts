@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { badgeWords } from '../src/lib/work-badges';
 
 const FLAGSHIPS = ['salty-ai', 'edvo', 'salty'];
 const RECENT = ['nuema', 'breezy', 'milken-cic'];
@@ -231,26 +232,54 @@ test.describe('projects', () => {
 
 test.describe('work entry sidebar', () => {
   const WORK_DIR = join(process.cwd(), 'src/content/work');
-  const ENTRY_IDS = readdirSync(WORK_DIR)
-    .filter((f) => /\.mdx?$/.test(f))
-    .map((f) => f.replace(/\.mdx?$/, ''));
+  const unquote = (s: string) => s.trim().replace(/^["']|["']$/g, '');
 
-  // Every entry writes `skills: [a, b, c]` on one line; anything else throws rather than reading as empty.
-  const skillsOf = (id: string): string[] => {
-    const file = readdirSync(WORK_DIR).find((f) => f.replace(/\.mdx?$/, '') === id)!;
-    const m = readFileSync(join(WORK_DIR, file), 'utf8').match(/^skills:\s*\[(.*)\]\s*$/m);
-    if (!m) throw new Error(`no inline skills list in ${file}`);
-    return m[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  // The frontmatter block of one entry. A line-based reader, not a YAML parser: it reads the
+  // single-line forms every entry uses and throws on a block-style list rather than reading it as empty.
+  const frontmatter = (text: string) => text.split(/^---\s*$/m)[1] ?? '';
+  const scalar = (fm: string, key: string): string | undefined => {
+    const m = fm.match(new RegExp(`^${key}:[ \\t]*(.+?)[ \\t]*$`, 'm'));
+    return m ? unquote(m[1]) : undefined;
+  };
+  // A missing key is an empty list (the content schema defaults skills and badges to []).
+  const listOf = (fm: string, key: string): string[] => {
+    const m = fm.match(new RegExp(`^${key}:[ \\t]*(.*?)[ \\t]*$`, 'm'));
+    if (!m) return [];
+    const inline = m[1].match(/^\[(.*)\]$/);
+    if (!inline) throw new Error(`${key}: is not an inline list: "${m[1]}"`);
+    return inline[1].split(',').map(unquote).filter(Boolean);
   };
 
+  // Listed once. Drafts are not built (getStaticPaths drops `draft: true`), so they are not visited.
+  const ENTRIES = readdirSync(WORK_DIR)
+    .filter((f) => /\.mdx?$/.test(f))
+    .map((f) => {
+      const fm = frontmatter(readFileSync(join(WORK_DIR, f), 'utf8'));
+      return {
+        id: f.replace(/\.mdx?$/, ''),
+        draft: /^draft:\s*true\s*$/m.test(fm),
+        flagship: /^flagship:\s*true\s*$/m.test(fm),
+        period: scalar(fm, 'period')!,
+        type: scalar(fm, 'type')!,
+        badges: listOf(fm, 'badges'),
+        skills: listOf(fm, 'skills'),
+      };
+    })
+    .filter((e) => !e.draft);
+
   test('the entry list is read from disk and is not empty', () => {
-    // protects: the per-entry loop below reads every entry, not nothing.
-    // fails_when: the content directory moves or empties and the loop would pass on zero entries.
+    // protects: the per-entry loops below read every entry, not nothing.
+    // fails_when: the content directory moves or empties and a loop would pass on zero entries,
+    //   or an entry loses its period or type so the summary check would compare against undefined.
     // no_claim: which entries exist.
-    expect(ENTRY_IDS.length).toBeGreaterThanOrEqual(10);
+    expect(ENTRIES.length).toBeGreaterThanOrEqual(10);
+    for (const e of ENTRIES) {
+      expect(e.period, e.id).toBeTruthy();
+      expect(e.type, e.id).toBeTruthy();
+    }
   });
 
-  for (const id of ENTRY_IDS) {
+  for (const { id, skills: expected } of ENTRIES) {
     test(`${id}: sidebar has no field names, no box and no skill pills`, async ({ page }) => {
       // protects: the meta block reads as plain text rows: no "Badges" or "Type" label, no
       //   border or fill on the dl, skills as one comma-separated line.
@@ -264,16 +293,17 @@ test.describe('work entry sidebar', () => {
       const text = await meta.innerText();
       expect(text).not.toMatch(/\bBadges\b/i);
       expect(text).not.toMatch(/\bType\b/i);
-      const box = await meta.locator('dl').evaluate((el) => {
+      // An entry with no location, link or skills renders no dl at all.
+      for (const box of await meta.locator('dl').evaluateAll((els) => els.map((el) => {
         const cs = getComputedStyle(el);
         return {
           border: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].join(' '),
           bg: cs.backgroundColor,
         };
-      });
-      expect(box.border).toBe('0px 0px 0px 0px');
-      expect(box.bg).toBe('rgba(0, 0, 0, 0)');
-      const expected = skillsOf(id);
+      }))) {
+        expect(box.border).toBe('0px 0px 0px 0px');
+        expect(box.bg).toBe('rgba(0, 0, 0, 0)');
+      }
       const skills = meta.locator('dt', { hasText: /^Skills$/ });
       if (expected.length === 0) {
         await expect(skills).toHaveCount(0);
@@ -286,12 +316,31 @@ test.describe('work entry sidebar', () => {
     });
   }
 
-  test('one line carries the period, the type and the badge words', async ({ page }) => {
-    // protects: "<period> · <type> · <badge>" in the sidebar, as the issue words it.
-    // fails_when: the type or badge words leave that line or the separators change.
-    // no_claim: capitalisation, which CSS controls.
-    await page.goto('/work/salty/');
-    const line = (await page.locator('[data-work-summary]').innerText()).replace(/\s+/g, ' ').trim();
-    expect(line.toLowerCase()).toBe('sep 2021 – jul 2023 · employment · acquired');
-  });
+  for (const e of ENTRIES) {
+    test(`${e.id}: one line carries the period, the type and the badge words`, async ({ page }) => {
+      // protects: "<period> · <type> · <badge words>" on the one summary line of every entry, the
+      //   values read from the entry's frontmatter and the words from lib/work-badges.ts.
+      // fails_when: an entry's period, type or any badge word leaves that line, or a ` · `
+      //   separator changes (the text is compared exactly, trimmed at the ends only).
+      // no_claim: capitalization (CSS controls it; textContent is read), or the other rows.
+      await page.goto(`/work/${e.id}/`);
+      const line = ((await page.locator('[data-work-summary]').textContent()) ?? '').trim();
+      const expected = [e.period, e.type, ...e.badges.map((b) => badgeWords[b] ?? b)].join(' · ');
+      expect(line).toBe(expected);
+    });
+  }
+
+  for (const e of ENTRIES.filter((x) => !x.flagship)) {
+    test(`${e.id} at 375px keeps the metadata above the article`, async ({ page }) => {
+      // protects: an ordinary entry puts [data-work-meta] above the article and its h1 on a phone,
+      //   as on main (order-[-1] below 700px). Case studies are covered above.
+      // fails_when: the meta block drops below the article's title for a non-flagship entry.
+      // no_claim: the 1280px layout, or the distance between the two.
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(`/work/${e.id}/`);
+      const top = (sel: string) =>
+        page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+      expect(await top('[data-work-meta]')).toBeLessThan(await top('h1'));
+    });
+  }
 });
