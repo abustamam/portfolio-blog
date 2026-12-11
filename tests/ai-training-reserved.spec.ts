@@ -223,7 +223,7 @@ test.describe('post-deposit page', () => {
     await expect(page.locator('.reserved-steps > li:visible')).toHaveCount(3);
     expect(await visibleGuides(page)).toHaveLength(3);
     await expect(page.locator('#reserved-count')).toBeHidden();
-    await expect(page.locator('a[href="mailto:admin@bustamam.tech"]').first()).toBeVisible();
+    await expect(page.locator('a[href="mailto:info@bustamam.tech"]').first()).toBeVisible();
     await context.close();
   });
 
@@ -232,7 +232,7 @@ test.describe('post-deposit page', () => {
   // no_claim: the closed state is guarded by "closed: no share section".
   test('has the contact mailto (and a share link while open)', async ({ page }) => {
     await page.goto(PAGE);
-    await expect(page.locator('a[href="mailto:admin@bustamam.tech"]').first()).toBeVisible();
+    await expect(page.locator('a[href="mailto:info@bustamam.tech"]').first()).toBeVisible();
     if (TRAINING_OPEN) {
       await expect(page.locator('#share')).toBeVisible();
       await expect(page.locator('a[href^="https://wa.me/?text="]')).toHaveAttribute('href', /ai-training/);

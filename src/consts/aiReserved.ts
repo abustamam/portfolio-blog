@@ -4,8 +4,8 @@ import type { Track } from './aiCohort';
 import { AI_ORIGIN } from './hosts';
 
 export const RESERVED_CONTACT = {
-  email: 'admin@bustamam.tech',
-  mailto: 'mailto:admin@bustamam.tech',
+  email: 'info@bustamam.tech',
+  mailto: 'mailto:info@bustamam.tech',
 } as const;
 
 export const SHARE_URL = `${AI_ORIGIN}/ai-training/`;
