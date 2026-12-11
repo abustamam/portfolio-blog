@@ -73,7 +73,6 @@
   font-family: var(--font-serif); font-weight: 500; letter-spacing: -0.03em; line-height: 1.04;
   font-size: clamp(2.25rem, 6.2vw, 4.25rem); color: var(--color-ink); margin: 0 0 1.25rem; text-wrap: balance;
 }
-.ai-title em { font-style: italic; color: var(--color-accent); font-weight: 500; }
 .ai-title--page { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; }
 .ai-lead {
   font-family: var(--font-serif); font-size: clamp(1.125rem, 2.2vw, 1.3125rem); line-height: 1.55;

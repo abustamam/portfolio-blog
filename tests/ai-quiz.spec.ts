@@ -193,10 +193,16 @@ test.describe('AI quiz', () => {
     await page.evaluate(() => {
       document.getElementById('ai-quiz')!.dataset.endpoint = '';
     });
+    // protects=the result button is a plain label before and after a result, never ending in an arrow;
+    // fails_when=the markup or the page script appends "→" to #result-reserve, or the closed/open label changes;
+    // no_claim=says nothing about arrows on text links such as #result-guides.
+    await expect(page.locator('#result-reserve')).toHaveText(TRAINING_OPEN ? 'See the tracks and reserve your seat' : 'Hear when the training reopens');
     await complete(page, { ...beginner, goal: 'inbox' });
     const result = page.locator('#quiz-result');
     await expect(result).toHaveAttribute('data-track', 'foundations');
     await expect(result).toHaveAttribute('data-offer', 'connect');
+    expect(((await page.locator('#result-reserve').textContent()) ?? '').trim()).not.toMatch(/→$/);
+    if (TRAINING_OPEN) await expect(page.locator('#result-reserve')).toHaveText('See Connect and reserve your seat');
     await expect(page.locator('#result-track')).toHaveText('Connect');
     await expect(page.locator('#result-reserve')).toHaveAttribute('href', '/ai-training/#connect');
     // The label names the track only while sales are open; the closed label is asserted in the else branch below.
@@ -216,11 +222,11 @@ test.describe('AI quiz', () => {
       await expect(offer).not.toContainText('December 21');
     } else {
       // protects=the closed-state quiz result link, rewritten by the page script, promises no curriculum (/ai-training/ shows only the closed notice);
-      // fails_when=the script writes "See what {track} covers →" again, or the closed link stops reading "Hear when the training reopens →";
+      // fails_when=the script writes "See what {track} covers →" again, or the closed link stops reading "Hear when the training reopens";
       // no_claim=says nothing about where the link points or about the open-state label (the open branch above).
       // Sign-ups closed: no price block, and the link offers to say when the training reopens.
       await expect(page.locator('[data-result-offer]')).toHaveCount(0);
-      await expect(page.locator('#result-reserve')).toHaveText('Hear when the training reopens →');
+      await expect(page.locator('#result-reserve')).toHaveText('Hear when the training reopens');
       const text = await result.innerText();
       expect(text).not.toMatch(/reserve your seat|price and dates|\$25|\$99|December 21|January 31|Ramadan/i);
     }

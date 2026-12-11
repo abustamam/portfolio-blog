@@ -358,3 +358,26 @@ test('the colophon has no em dash and credits the output, not the tools', async 
   const body = await page.locator('body').innerText();
   for (const name of ['Superpowers', 'gstack', 'Claude Design']) expect(body).not.toContain(name);
 });
+
+// protects=AI-host and consulting headlines are one run of plain text, with no accented phrase;
+// fails_when=an em appears in an h1 or h2 on /consulting/, /automation/ or /ai-training/, or an h1 child computes to italic;
+// no_claim=says nothing about headline wording, or about em used as ordinary emphasis in body text.
+test('headlines carry no accented phrase', async ({ page }) => {
+  for (const path of ['/consulting/', '/automation/', '/ai-training/']) {
+    await page.goto(path);
+    await expect(page.locator('h1 em, h2 em'), path).toHaveCount(0);
+    const italic = await page.evaluate(() =>
+      [...document.querySelectorAll('h1 *')].filter((e) => getComputedStyle(e).fontStyle === 'italic').length);
+    expect(italic, path).toBe(0);
+  }
+});
+
+// protects=the availability card's sentence is plain text;
+// fails_when=an em returns inside the card's first paragraph;
+// no_claim=says nothing about the card's wording.
+test('the availability card has no accented phrase', async ({ page }) => {
+  await page.goto('/consulting/');
+  const card = page.locator('p', { hasText: 'a few clients at a time' }).first();
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('em')).toHaveCount(0);
+});

@@ -364,7 +364,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       ))}
 
       <p class="m-0 mb-8">
-        <a id="result-reserve" href="/ai-training/#tracks" class="cohort-cta" data-sales={TRAINING.open ? 'true' : 'false'}>{TRAINING.open ? 'See the tracks and reserve your seat →' : 'Hear when the training reopens →'}</a>
+        <a id="result-reserve" href="/ai-training/#tracks" class="cohort-cta" data-sales={TRAINING.open ? 'true' : 'false'}>{TRAINING.open ? 'See the tracks and reserve your seat' : 'Hear when the training reopens'}</a>
       </p>
 
       <!-- Shown instead of the form below when the last quiz step already has their contact. -->
@@ -612,7 +612,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     const reserve = document.getElementById('result-reserve') as HTMLAnchorElement;
     reserve.href = `/ai-training/#${result.recommend}`;
     reserve.textContent =
-      reserve.dataset.sales === 'true' ? `See ${t.name} and reserve your seat →` : 'Hear when the training reopens →';
+      reserve.dataset.sales === 'true' ? `See ${t.name} and reserve your seat` : 'Hear when the training reopens';
     for (const el of document.querySelectorAll<HTMLElement>('[data-result-offer]')) {
       el.hidden = el.dataset.resultOffer !== result.recommend;
     }
