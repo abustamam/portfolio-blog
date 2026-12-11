@@ -1,7 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { badgeWords } from '../src/lib/work-badges';
+import { LOGO_SQUARE, WIDE_RATIO, slotWidth } from '../src/lib/work-logo';
 
 const FLAGSHIPS = ['salty-ai', 'edvo', 'salty'];
 const RECENT = ['nuema', 'breezy', 'milken-cic'];
@@ -346,20 +347,18 @@ test.describe('work entry sidebar', () => {
 });
 
 test.describe('work logos', () => {
-  // Square per list, from the markup: the cap on a logo's width is round(2.4 x square).
+  // Square per list: the markup passes these same constants to logoBox, and the cap on a
+  // logo's width is slotWidth(square).
   const SQUARES: Record<string, number> = {
-    '[data-flagship]': 48,
-    '[data-recent-card]': 36,
-    '[data-timeline-row]': 32,
+    '[data-flagship]': LOGO_SQUARE.flagship,
+    '[data-recent-card]': LOGO_SQUARE.recent,
+    '[data-timeline-row]': LOGO_SQUARE.timeline,
+    '[data-work-card]': LOGO_SQUARE.consulting,
+    'article': LOGO_SQUARE.caseStudy,
   };
 
-  // protects=a wordmark is drawn at its own ratio, large enough to read, inside its list's cap;
-  // fails_when=a logo box is under 14px tall, wider than 2.4 squares, or (below the cap) its ratio is not the picture's, so object-contain shrinks it;
-  // no_claim=does not check colour, the dark-mode filter, or how the picture looks
-  test('every /work/ logo is readable and not squeezed into a square', async ({ page }) => {
-    await page.goto('/work/');
-    await page.waitForLoadState('load');
-    const rows = await page.locator('img.work-logo').evaluateAll((imgs, squares) =>
+  const logosOn = (page: Page) =>
+    page.locator('img.work-logo').evaluateAll((imgs, squares) =>
       imgs.map((el) => {
         const img = el as HTMLImageElement;
         const r = img.getBoundingClientRect();
@@ -369,17 +368,60 @@ test.describe('work logos', () => {
           square: sel ? squares[sel] : 0,
         };
       }), SQUARES);
-    expect(rows.length).toBeGreaterThan(10);
+
+  const expectSized = (rows: Awaited<ReturnType<typeof logosOn>>) => {
     for (const l of rows) {
       expect(l.square, `${l.alt} sits in a known list`).toBeGreaterThan(0);
       expect(l.h, `${l.alt} height`).toBeGreaterThanOrEqual(14);
-      expect(l.w, `${l.alt} width`).toBeLessThanOrEqual(Math.round(2.4 * l.square) + 0.5);
-      const capped = Math.abs(l.w - Math.round(2.4 * l.square)) <= 0.5;
-      if (l.nw / l.nh > 1.6 && !capped) {
+      const cap = slotWidth(l.square);
+      expect(l.w, `${l.alt} width`).toBeLessThanOrEqual(cap + 0.5);
+      const capped = Math.abs(l.w - cap) <= 0.5;
+      if (l.nw / l.nh > WIDE_RATIO && !capped) {
         expect(Math.abs(l.w / l.h - l.nw / l.nh) / (l.nw / l.nh), `${l.alt} ratio`).toBeLessThan(0.05);
       }
     }
+  };
+
+  // protects=a wordmark is drawn at its own ratio, large enough to read, inside its list's cap;
+  // fails_when=a logo box is under 14px tall, wider than its cap, or (below the cap) its ratio is not the picture's, so object-contain shrinks it;
+  // no_claim=does not check colour, the dark-mode filter, or how the picture looks
+  test('every /work/ logo is readable and not squeezed into a square', async ({ page }) => {
+    await page.goto('/work/');
+    await page.waitForLoadState('load');
+    const rows = await logosOn(page);
+    expect(rows.length).toBeGreaterThan(10);
+    expectSized(rows);
   });
+
+  // protects=the consulting cards size a wordmark like the work lists do;
+  // fails_when=a consulting card logo is under 14px tall, wider than 2.4 x 40, or squeezed into the square;
+  // no_claim=does not check the cards' text
+  test('every /consulting/ card logo is readable and not squeezed into a square', async ({ page }) => {
+    await page.goto('/consulting/');
+    await page.waitForLoadState('load');
+    const rows = await logosOn(page);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const l of rows) expect(l.square, `${l.alt} is a consulting card`).toBe(LOGO_SQUARE.consulting);
+    expectSized(rows);
+  });
+
+  // protects=the case-study page header draws its logo at its own ratio, flagship or not;
+  // fails_when=a case-study logo is under 14px tall, wider than 2.4 x 56, or squeezed into the square;
+  // no_claim=does not check the heading beside it
+  for (const id of ['salty-ai', 'nuema']) {
+    test(`/work/${id}/ logo is readable and not squeezed into a square`, async ({ page }) => {
+      await page.goto(`/work/${id}/`);
+      await page.waitForLoadState('load');
+      const rows = await page.locator('article img.work-logo').evaluateAll((imgs) =>
+        imgs.map((el) => {
+          const img = el as HTMLImageElement;
+          const r = img.getBoundingClientRect();
+          return { alt: img.alt, w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight, square: 0 };
+        }));
+      expect(rows.length).toBe(1);
+      expectSized(rows.map((l) => ({ ...l, square: LOGO_SQUARE.caseStudy })));
+    });
+  }
 
   for (const width of [1280, 390]) {
     // protects=every timeline row's title column starts at one x, whatever the logo's width;
@@ -388,7 +430,7 @@ test.describe('work logos', () => {
     test(`timeline company names share one left edge at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 812 });
       await page.goto('/work/');
-      const lefts = await page.locator('[data-timeline-row] .group-hover\\:text-accent-ink').evaluateAll((els) =>
+      const lefts = await page.locator('[data-timeline-row] [data-work-company]').evaluateAll((els) =>
         els.map((el) => el.getBoundingClientRect().left),
       );
       expect(lefts.length).toBeGreaterThan(5);

@@ -1,9 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
-import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import WorkSection from '../../components/WorkSection.astro';
-import { logoBox } from '../../lib/work-logo';
+import WorkLogo from '../../components/WorkLogo.astro';
+import { LOGO_SQUARE, slotWidth } from '../../lib/work-logo';
 
 const allWork = await getCollection('work', ({ data }) => !data.draft);
 
@@ -46,7 +46,6 @@ const timeline = allWork
       </h2>
       {flagships.map((entry) => {
         const { company, projectName, role, period, logo, darkLogo, outcome, metrics } = entry.data;
-        const box = logo ? logoBox(logo, 48) : undefined;
         return (
           <article class="py-10 border-b border-line" data-flagship={entry.id}>
             <div>
@@ -54,14 +53,7 @@ const timeline = allWork
                 <header class="flex items-start gap-4 mb-4">
                   {logo && (
                     <div class="h-[calc(clamp(1.6rem,4vw,2.25rem)*1.25)] flex items-center shrink-0">
-                      <Image
-                        src={logo}
-                        alt={`${company} logo`}
-                        width={box!.width}
-                        height={box!.height}
-                        style={`width:${box!.width}px;height:${box!.height}px`}
-                        class:list={['work-logo object-contain shrink-0', !box!.wide && 'rounded-md', darkLogo && 'is-dark']}
-                      />
+                      <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={LOGO_SQUARE.flagship} rounded="rounded-md" class="shrink-0" />
                     </div>
                   )}
                   <div class="min-w-0">
@@ -109,28 +101,21 @@ const timeline = allWork
         <ul class="list-none m-0 p-0">
           {recent.map((entry) => {
             const { company, projectName, role, period, logo, darkLogo, summary } = entry.data;
-            const box = logo ? logoBox(logo, 36) : undefined;
             return (
               <li class="border-b border-line-soft">
                 <a
                   href={`/work/${entry.id}/`}
-                  class="group grid grid-cols-[86px_1fr] gap-x-4 py-4 no-underline text-inherit"
+                  class="group grid grid-cols-[var(--logo-slot)_1fr] gap-x-4 py-4 no-underline text-inherit"
+                  style={`--logo-slot:${slotWidth(LOGO_SQUARE.recent)}px`}
                   data-recent-card={entry.id}
                 >
                   <div class="h-7 flex items-center justify-end" data-logo-slot>
                     {logo && (
-                      <Image
-                        src={logo}
-                        alt={`${company} logo`}
-                        width={box!.width}
-                        height={box!.height}
-                        style={`width:${box!.width}px;height:${box!.height}px`}
-                        class:list={['work-logo object-contain shrink-0', !box!.wide && 'rounded', darkLogo && 'is-dark']}
-                      />
+                      <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={LOGO_SQUARE.recent} rounded="rounded" class="shrink-0" />
                     )}
                   </div>
                   <div class="min-w-0">
-                    <div class="font-serif text-lg font-medium text-ink transition-colors duration-150 group-hover:text-accent-ink">
+                    <div class="font-serif text-lg font-medium text-ink transition-colors duration-150 group-hover:text-accent-ink" data-work-company>
                       {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
                     </div>
                     <div class="ui-meta mt-0.5">{role} · {period}</div>

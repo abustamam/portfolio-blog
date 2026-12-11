@@ -1,11 +1,11 @@
 ---
 // Compact timeline of work entries: one row each, newest first.
-import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { badgeWords } from '../lib/work-badges';
-import { logoBox, slotWidth } from '../lib/work-logo';
+import { LOGO_SQUARE, slotWidth } from '../lib/work-logo';
+import WorkLogo from './WorkLogo.astro';
 
-const SQUARE = 32;
+const SQUARE = LOGO_SQUARE.timeline;
 const SLOT = slotWidth(SQUARE);
 
 interface Props {
@@ -30,25 +30,18 @@ const yearRange = (start: Date, end?: Date) => {
   <ol class="list-none m-0 p-0">
     {entries.map((entry) => {
       const { company, projectName, role, startDate, endDate, logo, darkLogo, badges, type } = entry.data;
-      const box = logo ? logoBox(logo, SQUARE) : undefined;
       return (
         <li class="border-b border-line-soft">
           <a
             href={`/work/${entry.id}/`}
-            class="group grid grid-cols-[4.5rem_77px_1fr] sm:grid-cols-[5.5rem_77px_1fr_auto] items-start gap-x-3 sm:gap-x-4 py-3 no-underline text-inherit transition-colors duration-150 hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px]"
+            class="group grid grid-cols-[4.5rem_var(--logo-slot)_1fr] sm:grid-cols-[5.5rem_var(--logo-slot)_1fr_auto] items-start gap-x-3 sm:gap-x-4 py-3 no-underline text-inherit transition-colors duration-150 hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px]"
+            style={`--logo-slot:${SLOT}px`}
             data-timeline-row={entry.id}
           >
             <span class="font-mono text-13 text-faint tracking-snug tabular-nums leading-5">{yearRange(startDate, endDate)}</span>
             <span class="h-5 flex items-center justify-end" data-logo-slot>
               {logo ? (
-                <Image
-                  src={logo}
-                  alt={`${company} logo`}
-                  width={box!.width}
-                  height={box!.height}
-                  style={`width:${box!.width}px;height:${box!.height}px`}
-                  class:list={['work-logo object-contain shrink-0', !box!.wide && 'rounded-sm', darkLogo && 'is-dark']}
-                />
+                <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={SQUARE} rounded="rounded-sm" class="shrink-0" />
               ) : (
                 <span class="w-8 h-8 shrink-0 rounded-sm bg-accent-bg text-accent-ink font-sans text-12 font-semibold flex items-center justify-center">
                   {company.slice(0, 2).toUpperCase()}
@@ -56,12 +49,12 @@ const yearRange = (start: Date, end?: Date) => {
               )}
             </span>
             <span class="min-w-0">
-              <span class="block font-sans text-sm leading-5 font-semibold text-ink transition-colors duration-150 group-hover:text-accent-ink group-focus-visible:text-accent-ink truncate">
+              <span class="block font-sans text-sm leading-5 font-semibold text-ink transition-colors duration-150 group-hover:text-accent-ink group-focus-visible:text-accent-ink truncate" data-work-company>
                 {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
               </span>
               <span class="block ui-meta text-mute">{role}</span>
             </span>
-            <span class="hidden sm:block ui-meta">
+            <span class="hidden sm:block ui-meta leading-5">
               {[...badges.map((b) => badgeWords[b] ?? b), type].join(' · ')}
             </span>
           </a>
