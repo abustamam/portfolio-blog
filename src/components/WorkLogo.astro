@@ -1,0 +1,27 @@
+---
+// One company logo, sized by logoBox so a wide wordmark keeps its ratio. A wide logo drops
+// the corner radius; `rounded` is the radius class a square one gets.
+import { Image } from 'astro:assets';
+import { logoBox } from '../lib/work-logo';
+
+interface Props {
+  logo: ImageMetadata;
+  darkLogo?: boolean;
+  company: string;
+  square: number;
+  rounded: string;
+  class?: string;
+}
+
+const { logo, darkLogo, company, square, rounded, class: extra } = Astro.props;
+const box = logoBox(logo, square);
+---
+
+<Image
+  src={logo}
+  alt={`${company} logo`}
+  width={box.width}
+  height={box.height}
+  style={`width:${box.width}px;height:${box.height}px`}
+  class:list={['work-logo object-contain', extra, !box.wide && rounded, darkLogo && 'is-dark']}
+/>

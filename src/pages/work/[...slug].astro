@@ -1,7 +1,8 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
-import { Image } from 'astro:assets';
+import WorkLogo from '../../components/WorkLogo.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LOGO_SQUARE } from '../../lib/work-logo';
 import { badgeWords } from '../../lib/work-badges';
 import { workDescription } from '../../lib/workDescription';
 
@@ -54,16 +55,10 @@ const description = workDescription({ flagship, outcome, role, company, period, 
 
     <div class="grid grid-cols-[1fr_220px] gap-12 items-start max-[700px]:grid-cols-1 max-[700px]:gap-8">
       <article data-case-study={flagship ? entry.id : undefined}>
-        <header class="flex items-center gap-4 mb-6">
+        <header class="flex items-start gap-4 mb-6">
           {logo && (
-            <div class="shrink-0">
-              <Image
-                src={logo}
-                alt={`${company} logo`}
-                width={56}
-                height={56}
-                class:list={['work-logo w-14 h-14 object-contain rounded-md', darkLogo && 'is-dark']}
-              />
+            <div class:list={['shrink-0 flex items-center', flagship ? 'h-[calc(clamp(1.9rem,5vw,2.75rem)*1.25)]' : 'h-[calc(clamp(1.5rem,4vw,2rem)*1.5)]']}>
+              <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={LOGO_SQUARE.caseStudy} rounded="rounded-md" />
             </div>
           )}
           <div>

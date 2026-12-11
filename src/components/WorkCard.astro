@@ -1,10 +1,14 @@
 ---
 // One work entry as a row in a ruled list: logo, name, one line of facts, one
 // line of outcome. The file keeps its name; `data-work-card` is used by tests.
-import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { badgeWords } from '../lib/work-badges';
 import { MAIN_ORIGIN } from '../consts/hosts';
+import { LOGO_SQUARE, slotWidth } from '../lib/work-logo';
+import WorkLogo from './WorkLogo.astro';
+
+const SQUARE = LOGO_SQUARE.consulting;
+const SLOT = slotWidth(SQUARE);
 
 interface Props {
   entry: CollectionEntry<'work'>;
@@ -20,26 +24,21 @@ const blurb = outcome ?? summary;
 
 <a
   href={`${MAIN_ORIGIN}/work/${entry.id}/`}
-  class="group grid grid-cols-[2.5rem_1fr] gap-x-4 py-5 border-b border-line-soft no-underline text-inherit"
+  class="group grid grid-cols-[var(--logo-slot)_1fr] gap-x-4 py-5 border-b border-line-soft no-underline text-inherit"
+  style={`--logo-slot:${SLOT}px`}
   data-work-card={entry.id}
 >
-  <div class="w-10 h-10 flex items-center justify-center">
+  <div class="h-7 flex items-center justify-end" data-logo-slot>
     {logo ? (
-      <Image
-        src={logo}
-        alt={`${company} logo`}
-        width={40}
-        height={40}
-        class:list={['work-logo w-10 h-10 object-contain rounded', darkLogo && 'is-dark']}
-      />
+      <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={SQUARE} rounded="rounded" class="shrink-0" />
     ) : (
-      <span class="w-10 h-10 rounded bg-accent-bg text-accent-ink font-sans text-13 font-semibold flex items-center justify-center">
+      <span class="w-10 h-10 shrink-0 rounded bg-accent-bg text-accent-ink font-sans text-13 font-semibold flex items-center justify-center">
         {company.slice(0, 2).toUpperCase()}
       </span>
     )}
   </div>
   <div class="min-w-0">
-    <div class="font-serif text-xl font-medium text-ink tracking-tight transition-colors duration-150 group-hover:text-accent-ink group-focus-visible:text-accent-ink">
+    <div class="font-serif text-xl font-medium text-ink tracking-tight transition-colors duration-150 group-hover:text-accent-ink group-focus-visible:text-accent-ink" data-work-company>
       {company}{projectName && <span class="font-normal text-mute"> · {projectName}</span>}
     </div>
     <div class="ui-meta mt-0.5">{facts}</div>

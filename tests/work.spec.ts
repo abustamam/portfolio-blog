@@ -1,7 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { badgeWords } from '../src/lib/work-badges';
+import { LOGO_SQUARE, WIDE_RATIO, slotWidth } from '../src/lib/work-logo';
 
 const FLAGSHIPS = ['salty-ai', 'edvo', 'salty'];
 const RECENT = ['nuema', 'breezy', 'milken-cic'];
@@ -341,6 +342,128 @@ test.describe('work entry sidebar', () => {
       const top = (sel: string) =>
         page.locator(sel).first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
       expect(await top('[data-work-meta]')).toBeLessThan(await top('h1'));
+    });
+  }
+});
+
+test.describe('work logos', () => {
+  // Square per list: the markup passes these same constants to logoBox, and the cap on a
+  // logo's width is slotWidth(square).
+  const SQUARES: Record<string, number> = {
+    '[data-flagship]': LOGO_SQUARE.flagship,
+    '[data-recent-card]': LOGO_SQUARE.recent,
+    '[data-timeline-row]': LOGO_SQUARE.timeline,
+    '[data-work-card]': LOGO_SQUARE.consulting,
+    'article': LOGO_SQUARE.caseStudy,
+  };
+
+  const logosOn = (page: Page) =>
+    page.locator('img.work-logo').evaluateAll((imgs, squares) =>
+      imgs.map((el) => {
+        const img = el as HTMLImageElement;
+        const r = img.getBoundingClientRect();
+        const sel = Object.keys(squares).find((s) => img.closest(s));
+        return {
+          alt: img.alt, w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight,
+          square: sel ? squares[sel] : 0,
+        };
+      }), SQUARES);
+
+  const expectSized = (rows: Awaited<ReturnType<typeof logosOn>>) => {
+    for (const l of rows) {
+      expect(l.square, `${l.alt} sits in a known list`).toBeGreaterThan(0);
+      expect(l.h, `${l.alt} height`).toBeGreaterThanOrEqual(14);
+      const cap = slotWidth(l.square);
+      expect(l.w, `${l.alt} width`).toBeLessThanOrEqual(cap + 0.5);
+      const capped = Math.abs(l.w - cap) <= 0.5;
+      if (l.nw / l.nh > WIDE_RATIO && !capped) {
+        expect(Math.abs(l.w / l.h - l.nw / l.nh) / (l.nw / l.nh), `${l.alt} ratio`).toBeLessThan(0.05);
+      }
+    }
+  };
+
+  // protects=a wordmark is drawn at its own ratio, large enough to read, inside its list's cap;
+  // fails_when=a logo box is under 14px tall, wider than its cap, or (below the cap) its ratio is not the picture's, so object-contain shrinks it;
+  // no_claim=does not check colour, the dark-mode filter, or how the picture looks
+  test('every /work/ logo is readable and not squeezed into a square', async ({ page }) => {
+    await page.goto('/work/');
+    await page.waitForLoadState('load');
+    const rows = await logosOn(page);
+    expect(rows.length).toBeGreaterThan(10);
+    expectSized(rows);
+  });
+
+  // protects=the consulting cards size a wordmark like the work lists do;
+  // fails_when=a consulting card logo is under 14px tall, wider than 2.4 x 40, or squeezed into the square;
+  // no_claim=does not check the cards' text
+  test('every /consulting/ card logo is readable and not squeezed into a square', async ({ page }) => {
+    await page.goto('/consulting/');
+    await page.waitForLoadState('load');
+    const rows = await logosOn(page);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const l of rows) expect(l.square, `${l.alt} is a consulting card`).toBe(LOGO_SQUARE.consulting);
+    expectSized(rows);
+  });
+
+  // protects=the case-study page header draws its logo at its own ratio, flagship or not;
+  // fails_when=a case-study logo is under 14px tall, wider than 2.4 x 56, or squeezed into the square;
+  // no_claim=does not check the heading beside it
+  for (const id of ['salty-ai', 'nuema']) {
+    test(`/work/${id}/ logo is readable and not squeezed into a square`, async ({ page }) => {
+      await page.goto(`/work/${id}/`);
+      await page.waitForLoadState('load');
+      const rows = await page.locator('article img.work-logo').evaluateAll((imgs) =>
+        imgs.map((el) => {
+          const img = el as HTMLImageElement;
+          const r = img.getBoundingClientRect();
+          return { alt: img.alt, w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight, square: 0 };
+        }));
+      expect(rows.length).toBe(1);
+      expectSized(rows.map((l) => ({ ...l, square: LOGO_SQUARE.caseStudy })));
+    });
+  }
+
+  for (const width of [1280, 390]) {
+    // protects=every timeline row's title column starts at one x, whatever the logo's width;
+    // fails_when=a row's logo or fallback box changes the column the company name starts in;
+    // no_claim=does not check the year column or the right-hand badges
+    test(`timeline company names share one left edge at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto('/work/');
+      const lefts = await page.locator('[data-timeline-row] [data-work-company]').evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().left),
+      );
+      expect(lefts.length).toBeGreaterThan(5);
+      for (const left of lefts) expect(Math.abs(left - lefts[0])).toBeLessThanOrEqual(1);
+    });
+  }
+
+  // protects=a role title wraps on a phone instead of being cut with an ellipsis;
+  // fails_when=a timeline role line is clipped (scrollWidth > clientWidth) or "Senior Software Engineer / Project Lead" is not all shown;
+  // no_claim=does not check the company line, which keeps its single-line truncation
+  test('timeline role lines are not truncated at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 812 });
+    await page.goto('/work/');
+    const roles = await page.locator('[data-timeline-row] .ui-meta').evaluateAll((els) =>
+      els.map((el) => ({
+        text: el.textContent ?? '',
+        clipped: el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === 'ellipsis',
+      })),
+    );
+    expect(roles.length).toBeGreaterThan(5);
+    expect(roles.filter((r) => r.clipped).map((r) => r.text)).toEqual([]);
+    expect(roles.some((r) => r.text.includes('Senior Software Engineer / Project Lead'))).toBe(true);
+  });
+
+  // protects=the work and consulting pages do not scroll sideways on a small phone;
+  // fails_when=a widened logo slot pushes either page wider than a 375px viewport;
+  // no_claim=does not check other pages or widths
+  for (const path of ['/work/', '/consulting/']) {
+    test(`${path} has no horizontal overflow at 375px`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(path);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
     });
   }
 });
