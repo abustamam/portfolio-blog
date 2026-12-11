@@ -101,9 +101,13 @@ const isPng = ogImage.pathname.endsWith('.png');
 <!-- Pre-paint: prevent brightness + color theme flash -->
 <script is:inline>
   (function () {
-    var brightness = localStorage.getItem('theme') ||
+    // Storage can throw (blocked, sandboxed): a throw means "no stored choice".
+    function stored(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    var brightness = stored('theme') ||
       (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var color = localStorage.getItem('terminal:theme') || 'inherit';
+    var color = stored('terminal:theme') || 'inherit';
     document.documentElement.classList.toggle('dark', brightness === 'dark');
     if (color !== 'inherit') {
       document.documentElement.setAttribute('data-color-theme', color);

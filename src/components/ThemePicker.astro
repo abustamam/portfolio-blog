@@ -90,9 +90,10 @@
     (window as any).__applyColorTheme = applyColorTheme;
 
     function syncUI() {
-      const brightness = localStorage.getItem('theme') ||
-        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      const color      = localStorage.getItem('terminal:theme') || 'inherit';
+      // The pre-paint script in BaseHead already applied stored-choice-or-system; read the result.
+      const brightness = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+      let color = 'inherit';
+      try { color = localStorage.getItem('terminal:theme') || 'inherit'; } catch { /* private */ }
       // The icons live in the menu rows; clone the one for the current mode.
       const icon = root!.querySelector(`[data-brightness="${brightness === 'dark' ? 'dark' : 'light'}"] svg`)!.cloneNode(true);
       // Below `sm` the label is the icon alone, so the header fits a 320px phone.
