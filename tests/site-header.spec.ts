@@ -204,3 +204,67 @@ test.describe('writing lead matches the published tags', () => {
     }
   });
 });
+
+// protects=the header has no 1px-wide or 1px-tall decorative element, and the logo link is the last child of its brand block;
+// fails_when=a divider element of width or height 1px is rendered inside header at 1280px, or the logo link has a next sibling;
+// no_claim=does not check hairlines drawn with borders or pseudo-elements, or any width other than 1280.
+test.describe('header: no orphan divider', () => {
+  test('no 1px element and nothing after the logo link', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const thin = await page.locator('header *').evaluateAll((els) =>
+      els.filter((e) => {
+        const r = e.getBoundingClientRect();
+        return (r.width === 1 || r.height === 1) && r.width + r.height > 1;
+      }).map((e) => e.outerHTML.slice(0, 80)),
+    );
+    expect(thin).toEqual([]);
+    expect(await page.locator('header a[href="/"]').first().evaluate((a) => a.nextElementSibling === null)).toBe(true);
+  });
+});
+
+// protects=the terminal button reads as a nav item (lowercase sans, no border) and keeps its lowercase label through a toggle cycle;
+// fails_when=text-transform is not none, the top border is not 0px, the font is mono, the button is under 24px tall, or the label has an uppercase letter before, during or after toggling;
+// no_claim=does not check colour or hover state; the toggle shortcut is only used to close it here (motion.spec.ts covers opening).
+test.describe('header: terminal button', () => {
+  test('style, size and label', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const btn = page.locator('#terminal-expand-btn');
+    const style = await btn.evaluate((b) => {
+      const s = getComputedStyle(b);
+      return { tt: s.textTransform, bw: s.borderTopWidth, ff: s.fontFamily, h: b.getBoundingClientRect().height };
+    });
+    expect(style.tt).toBe('none');
+    expect(style.bw).toBe('0px');
+    expect(style.ff.toLowerCase()).not.toMatch(/mono/);
+    expect(style.h).toBeGreaterThanOrEqual(24);
+    await expect(btn).toHaveText('terminal');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(((await btn.textContent()) ?? '').trim()).toMatch(/^[^A-Z]*$/);
+    await page.keyboard.press('Control+Shift+T');
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn).toHaveText('terminal');
+  });
+});
+
+// protects=/writing/ shows one search hint (the "/" in the box) and both shortcuts focus the input;
+// fails_when=the header contains "⌘K", the "/" hint is hidden, or "/" or Control+K from body fails to focus #search-input;
+// no_claim=does not check the hint on other pages or Meta+K on macOS.
+test.describe('header: one search hint', () => {
+  test('no ⌘K, both shortcuts focus the input', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/writing/');
+    expect(await page.locator('header').innerText()).not.toContain('⌘K');
+    await expect(page.locator('#search-input').locator('xpath=..')).toContainText('/');
+    const input = page.locator('#search-input');
+    await page.locator('body').click({ position: { x: 5, y: 400 } });
+    await page.keyboard.press('/');
+    await expect(input).toBeFocused();
+    await input.evaluate((i) => (i as HTMLInputElement).blur());
+    await expect(input).not.toBeFocused();
+    await page.keyboard.press('Control+k');
+    await expect(input).toBeFocused();
+  });
+});
