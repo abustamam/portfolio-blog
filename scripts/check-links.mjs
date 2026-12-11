@@ -30,6 +30,9 @@ function resolves(urlPath) {
 	if (existsSync(target) && statSync(target).isFile()) return true;
 	if (existsSync(join(target, 'index.html'))) return true;
 	if (!p.endsWith('/') && existsSync(target + '.html')) return true;
+	// The 404 page is dist/404.html and BaseHead emits its canonical as /404/. Accept that one self-reference only;
+	// letting any trailing-slash path fall back to .html would hide real broken links.
+	if (p === '/404/' && existsSync(join(dist, '404.html'))) return true;
 	return false;
 }
 

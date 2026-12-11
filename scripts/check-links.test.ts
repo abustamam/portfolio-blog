@@ -96,3 +96,19 @@ describe("check-links normalises before it classifies", () => {
 		expect(r.status).toBe(1);
 	});
 });
+
+// protects=the 404 page's own canonical (/404/) resolves to dist/404.html, and nothing else gets a trailing-slash .html fallback;
+// fails_when=/404/ is reported broken while dist/404.html exists, or /about/ passes with only dist/about.html;
+// no_claim=does not check the 404 page's content or how nginx serves it
+describe("check-links 404 self-reference", () => {
+	it("passes /404/ when dist/404.html exists", () => {
+		const r = run({ ...SITE, "404.html": page("https://bustamam.tech/404/") });
+		expect(r.stderr).toBe("");
+		expect(r.status).toBe(0);
+	});
+	it("still fails a trailing-slash link that only has a .html file", () => {
+		const r = run({ ...SITE, "about.html": page(), "work/index.html": page("/about/") });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain("BROKEN /about/");
+	});
+});
