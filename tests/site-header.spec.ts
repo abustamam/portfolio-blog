@@ -225,7 +225,7 @@ test.describe('header: no orphan divider', () => {
 
 // protects=the terminal button reads as a nav item (lowercase sans, no border) and keeps its lowercase label through a toggle cycle;
 // fails_when=text-transform is not none, the top border is not 0px, the font is mono, the button is under 24px tall, or the label has an uppercase letter before, during or after toggling;
-// no_claim=does not check colour or hover state; the toggle shortcut is only used to close it here (motion.spec.ts covers opening).
+// no_claim=does not check color or hover state; the toggle shortcut is only used to close it here (motion.spec.ts covers opening).
 test.describe('header: terminal button', () => {
   test('style, size and label', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -237,7 +237,7 @@ test.describe('header: terminal button', () => {
     });
     expect(style.tt).toBe('none');
     expect(style.bw).toBe('0px');
-    expect(style.ff.toLowerCase()).not.toMatch(/mono/);
+    expect(style.ff.toLowerCase()).toMatch(/^"?geist/);
     expect(style.h).toBeGreaterThanOrEqual(24);
     await expect(btn).toHaveText('terminal');
     await btn.click();
@@ -257,7 +257,7 @@ test.describe('header: one search hint', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/writing/');
     expect(await page.locator('header').innerText()).not.toContain('⌘K');
-    await expect(page.locator('#search-input').locator('xpath=..')).toContainText('/');
+    await expect(page.locator('#search-input').locator('xpath=..').locator('span', { hasText: /^\/$/ })).toBeVisible();
     const input = page.locator('#search-input');
     await page.locator('body').click({ position: { x: 5, y: 400 } });
     await page.keyboard.press('/');
