@@ -33,3 +33,12 @@ test('the 404 page does not overflow at 390 px', async ({ page }) => {
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBe(390);
 });
+
+// protects=the 404 page is a real mobile page that search engines skip;
+// fails_when=the page has no viewport meta, or no robots meta containing noindex;
+// no_claim=does not check the robots.txt or the response headers
+test('the 404 page has a viewport meta and a robots noindex', async ({ page }) => {
+  await page.goto('/nope-not-here');
+  await expect(page.locator('meta[name="viewport"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});

@@ -174,7 +174,7 @@ notfound() {
 }
 
 # protects=both hosts answer a missing path with status 404 and the custom page body, and none of /404, /404/ and /404.html is a 200;
-# fails_when=either host's error_page line is missing (stock body or a redirect), or a direct request for the 404 file returns 200;
+# fails_when=either host's error_page line is missing (stock body or a redirect), or the /404.html rows return 200 because `internal` was dropped (the /404 and /404/ rows cannot catch that: they 404 anyway, nothing by that name is on disk);
 # no_claim=does not render the real 404 page (Playwright does) or cover ai-demo.bustamam.tech
 notfound /nope-not-here
 notfound /ai-guides/nope "$A"
