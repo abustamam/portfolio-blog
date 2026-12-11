@@ -26,7 +26,7 @@ done
 echo '<html></html>' > "$DIST/about/index.html"
 echo '<html></html>' > "$DIST/ai-demo/index.html"
 echo 'a{}' > "$DIST/_astro/a.css"
-echo '<html>404</html>' > "$DIST/404.html"
+echo '<html>custom-404</html>' > "$DIST/404.html"
 echo '{}' > "$DIST/build-info.json"
 chmod -R a+rX "$DIST"
 
@@ -159,6 +159,28 @@ onehop() {
 for pg in ai-guides/ ai-guides/prompt/ ai-training/reserved/ ai-quiz/ ai-cohort/waitlist/ automation/ consulting/ consulting/contact/; do
   serves "/$pg" "$A" "page-${pg%/}"
   onehop "/$pg" "page-${pg%/}"
+done
+
+# notfound <path> [Host header]: 404 and the custom body, never a 200 or a redirect.
+notfound() {
+  body=$(curl -sS -w '\n%{http_code}' --path-as-is ${2:+-H "Host: $2"} "$URL$1" | tr -d '\r')
+  status=$(printf '%s\n' "$body" | tail -n 1)
+  if [ "$status" = 404 ] && printf '%s\n' "$body" | grep -q custom-404; then
+    echo "ok    $1 (${2:-default}) -> 404 custom-404"
+  else
+    echo "FAIL  $1 (${2:-default}) -> $status, expected 404 and the custom body"
+    fail=1
+  fi
+}
+
+# protects=both hosts answer a missing path with status 404 and the custom page body, and none of /404, /404/ and /404.html is a 200;
+# fails_when=either host's error_page line is missing (stock body or a redirect), or a direct request for the 404 file returns 200;
+# no_claim=does not render the real 404 page (Playwright does) or cover ai-demo.bustamam.tech
+notfound /nope-not-here
+notfound /ai-guides/nope "$A"
+for p in /404 /404/ /404.html; do
+  notfound "$p"
+  notfound "$p" "$A"
 done
 
 # cache <path> <expected Cache-Control, or - for none> [Host header]

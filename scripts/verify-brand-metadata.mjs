@@ -42,7 +42,9 @@ const APEX = `${mainOrigin}/`;
 // canonical and og:url must be exactly that host; images still come from the apex.
 const OWN_HOST = { 'ai-demo/index.html': 'https://ai-demo.bustamam.tech/' };
 // The URL path a built file is served at: dist/x/index.html is /x/.
-const pathOf = (rel) => `/${rel.replace(/(^|\/)index\.html$/, '$1')}`;
+// The one exception: 404.html is a single file nginx serves (error_page) for every
+// missing path, and Astro names that page /404/, so that is the URL it declares.
+const pathOf = (rel) => (rel === '404.html' ? '/404/' : `/${rel.replace(/(^|\/)index\.html$/, '$1')}`);
 const pages = walk(dist).filter((f) => f.endsWith('.html'));
 const imageCache = new Map();
 let checked = 0;
