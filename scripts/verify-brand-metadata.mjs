@@ -104,6 +104,22 @@ for (const file of pages) {
     else if (!/^(png|jpeg) 1200x630$/.test(info)) fail(`${rel}: ${prop} is ${info}, expected 1200x630 png/jpeg (${url})`);
   }
 
+  // protects=every page's og:site_name, og:type, <title> and (main host) fallback card match the site split;
+  // fails_when=a page has no or two og:site_name, the wrong name for its host, og:type article off /writing/<slug>/ (or website on it), a bare About/Work/Series title, or a main-host page using the consulting, automation or demo card;
+  // no_claim=does not check title or description wording beyond the bare titles (tests/site-metadata.spec.ts), or card pixels
+  const siteNames = [...page.matchAll(/<meta[^>]*property="og:site_name"[^>]*content="([^"]*)"/g)].map((m) => m[1]);
+  const wantName = OWN_HOST[rel] || isAiPath(pagePath) ? 'Bustamam Technology' : 'Rasheed Bustamam';
+  if (siteNames.length !== 1 || siteNames[0] !== wantName) fail(`${rel}: og:site_name is [${siteNames.join(', ')}], expected exactly "${wantName}"`);
+  const wantType = /^\/writing\/[^/]+\/$/.test(pagePath) ? 'article' : 'website';
+  if (meta(page, 'property', 'og:type') !== wantType) fail(`${rel}: og:type is ${meta(page, 'property', 'og:type')}, expected ${wantType}`);
+  const titleText = page.match(/<title>([^<]*)<\/title>/)?.[1];
+  if (['About', 'Work', 'Series'].includes(titleText)) fail(`${rel}: <title> is the bare "${titleText}"`);
+  const cardUrl = meta(page, 'property', 'og:image') ?? '';
+  if (!OWN_HOST[rel] && !isAiPath(pagePath) && /\/og\/(consulting|automation|demo)\.png$/.test(cardUrl)) fail(`${rel}: a main-host page uses ${cardUrl}`);
+  if ((OWN_HOST[rel] || isAiPath(pagePath)) && /\/og\/default\.png$/.test(cardUrl)) fail(`${rel}: an AI-host page uses the default card (${cardUrl})`);
+  const wantCard = { '/consulting/': 'consulting.png', '/consulting/contact/': 'consulting.png', '/automation/': 'automation.png', '/ai-training/reserved/': 'ai/guides.png', '/ai-demo/': 'demo.png' }[pagePath];
+  if (wantCard && !cardUrl.endsWith(`/og/${wantCard}`)) fail(`${rel}: og:image is ${cardUrl}, expected .../og/${wantCard}`);
+
   if (meta(page, 'property', 'og:image:width') !== '1200' || meta(page, 'property', 'og:image:height') !== '630') {
     fail(`${rel}: og:image:width/height not 1200/630`);
   }

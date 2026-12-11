@@ -3,7 +3,7 @@
 import sharp from 'sharp';
 import type { AiCard } from '../consts/aiCards';
 import { TRAINING } from '../consts/aiCohort';
-import { C, OG_HEIGHT, OG_WIDTH, black, esc, footer, mono, serif, textPath, width, wrap } from './og-card';
+import { AI_HOST, C, OG_HEIGHT, OG_WIDTH, black, esc, footer, mono, serif, textPath, width, wrap } from './og-card';
 
 const S = { surface: '#ffffff', faint: '#686d76', soft: '#e8e6dd', accentBg: '#dbeadf', accentInk: '#0f3f23', danger: '#b4432b' };
 
@@ -261,7 +261,7 @@ export function aiCardSvg(card: AiCard): string {
   while (subSize > 16 && width(mono, card.subtitle, subSize) > COL_W) subSize -= 1;
   parts.push(t(mono, card.subtitle, PAD, titleTop + block + 56, subSize, C.mute));
   parts.push(panel(MOTIFS[card.motif](card)));
-  parts.push(footer());
+  parts.push(footer(AI_HOST));
   void black;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><title>${esc(card.title)}</title>${parts.join('')}</svg>`;

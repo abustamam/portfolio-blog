@@ -42,7 +42,8 @@ const prose = 'font-serif text-[1.075rem] leading-[1.7] text-ink [&_p]:m-0 [&_p]
 const metaRow = 'py-2 border-b border-line-soft last:border-b-0 last:pb-0';
 const hasMetaRows = Boolean(location || url || skills.length > 0);
 const title = `${company}${projectName ? ` · ${projectName}` : ''} — ${flagship ? 'Case study' : 'Work'}`;
-const description = flagship && outcome ? outcome : `${role} at ${company}. ${period}.`;
+const worked = !flagship && skills.length > 0 ? ` Worked with ${skills.slice(0, 4).join(', ')}.` : '';
+const description = flagship && outcome ? outcome : `${role} at ${company}. ${period}.${worked}`;
 ---
 
 <BaseLayout title={title} description={description} chromePath="/work" image={logo}>

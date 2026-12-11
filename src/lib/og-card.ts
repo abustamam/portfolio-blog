@@ -5,6 +5,10 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import opentype from 'opentype.js';
+import { AI_ORIGIN, MAIN_ORIGIN } from '../consts/hosts';
+
+export const MAIN_HOST = MAIN_ORIGIN.replace(/^https?:\/\//, '');
+export const AI_HOST = AI_ORIGIN.replace(/^https?:\/\//, '');
 
 const require = createRequire(import.meta.url);
 const loadFont = (spec: string) => {
@@ -90,9 +94,11 @@ export interface CardInput {
   eyebrow?: string;
   /** Secondary line under the title */
   subtitle?: string;
+  /** Host printed in the footer. Defaults to the main site. */
+  host?: string;
 }
 
-export function cardSvg({ title, eyebrow, subtitle }: CardInput): string {
+export function cardSvg({ title, eyebrow, subtitle, host = MAIN_HOST }: CardInput): string {
   const PAD = 80;
   const maxW = OG_WIDTH - PAD * 2;
   const { size, lines } = fitTitle(title, maxW, subtitle ? 3 : 4);
@@ -118,7 +124,7 @@ export function cardSvg({ title, eyebrow, subtitle }: CardInput): string {
     parts.push(`<path fill="${C.mute}" d="${textPath(mono, subtitle, PAD, y, subSize)}"/>`);
   }
 
-  parts.push(footer());
+  parts.push(footer(host));
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><title>${esc(title)}</title>${parts.join('')}</svg>`;
   if (svg.includes('NaN')) throw new Error(`og-card: NaN in path data for "${title}"`);
@@ -133,7 +139,7 @@ export async function renderCard(input: CardInput): Promise<Buffer> {
 }
 
 /** Footer rule + wordmark (BUSTAMAM / TECHNOLOGY) + host, shared by every card. */
-export function footer(): string {
+export function footer(host: string = MAIN_HOST): string {
   const PAD = 80;
   const maxW = OG_WIDTH - PAD * 2;
   const parts: string[] = [];
@@ -146,7 +152,6 @@ export function footer(): string {
   const natural = width(mono, 'TECHNOLOGY', techSize);
   const tracking = (wmW - natural) / 9;
   parts.push(`<path fill="${C.ink}" d="${textPath(mono, 'TECHNOLOGY', PAD, 594, techSize, tracking)}"/>`);
-  const host = 'bustamam.tech';
   const hostSize = 26;
   parts.push(
     `<path fill="${C.mute}" d="${textPath(mono, host, OG_WIDTH - PAD - width(mono, host, hostSize), 580, hostSize)}"/>`,

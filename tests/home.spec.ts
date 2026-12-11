@@ -222,7 +222,7 @@ test.describe('portfolio pages carry no consulting text', () => {
         await expect(page.getByRole('link', { name: 'Bustamam Technology', exact: true })).toHaveAttribute('href', 'https://ai.bustamam.tech/consulting/');
         await expect(page.locator('meta[name="description"]')).toHaveAttribute(
           'content',
-          'Rasheed Bustamam is a senior software engineer at Salty (formerly Embedded Insurance), working remotely from California.',
+          'Rasheed Bustamam is a product engineer in California: Senior Software Engineer at Salty, with 10+ years taking products from idea to production.',
         );
       } else {
         expect(body).not.toContain('consulting');

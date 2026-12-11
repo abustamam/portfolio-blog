@@ -59,7 +59,7 @@ test.describe('/consulting/ is the consulting home', () => {
   test('/consulting/contact/ keeps the consulting contact copy', async ({ page }) => {
     await page.goto('/consulting/contact/');
     await expect(page).toHaveTitle('Contact — Rasheed Bustamam');
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /consulting engagements/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Contact Rasheed Bustamam about part-time founding engineer or technical advisor work for your startup.');
     await expect(page.locator('h1')).toHaveText('Contact.');
   });
 
