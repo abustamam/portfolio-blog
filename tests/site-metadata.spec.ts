@@ -12,10 +12,10 @@ const SITE_TITLE = 'Rasheed Bustamam — Product Engineer for AI-Native Teams';
 const SITE_DESCRIPTION =
   "Product engineer for AI-native teams. Senior Software Engineer at Salty, before that Staff at CDK Global and Edvo's founding engineer. Case studies and writing.";
 
-const PAGES: Array<[string, string | undefined, string]> = [
+const PAGES: Array<[string, string | undefined, string | undefined]> = [
   ['about/index.html', 'About — Rasheed Bustamam', 'Rasheed Bustamam is a product engineer in California: Senior Software Engineer at Salty, with 10+ years taking products from idea to production.'],
-  ['work/index.html', 'Work — Rasheed Bustamam', undefined as unknown as string],
-  ['series/index.html', 'Series — Rasheed Bustamam', undefined as unknown as string],
+  ['work/index.html', 'Work — Rasheed Bustamam', undefined],
+  ['series/index.html', 'Series — Rasheed Bustamam', undefined],
   ['contact/index.html', undefined, 'How to reach Rasheed Bustamam, a product engineer in California.'],
   ['ai-quiz/index.html', undefined, 'Ten short questions about how you use AI now. It takes about four minutes, and you get a result at the end.'],
   ['consulting/contact/index.html', undefined, 'Contact Rasheed Bustamam about part-time founding engineer or technical advisor work for your startup.'],

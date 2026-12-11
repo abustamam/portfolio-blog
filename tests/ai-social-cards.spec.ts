@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { AI_CARDS } from '../src/consts/aiCards';
 import { SITE_CARDS } from '../src/consts/siteCards';
-import { AI_HOST, cardSvg, footer } from '../src/lib/og-card';
+import { cardSvg, footer } from '../src/lib/og-card';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -73,16 +73,13 @@ test.describe('site cards', () => {
     }
   });
 
-  // protects=the footer host follows the host the card is for, and every AI card's footer is built with the AI host;
-  // fails_when=cardSvg ignores host, the footer fragments for the two hosts are equal, or og-ai.ts stops calling footer(AI_HOST);
-  // no_claim=does not render aiCardSvg (src/lib/og-ai.ts pulls in Astro-only import.meta.env, so Playwright cannot import it), so it reads the call from source
+  // protects=the footer host follows the host the card is for;
+  // fails_when=cardSvg ignores host or the footer fragments for the two hosts are equal;
+  // no_claim=does not render the AI cards; scripts/site-meta.test.ts renders aiCardSvg and checks its footer
   test('the footer names the host', () => {
     const base = { title: 'Same title', eyebrow: 'E', subtitle: 'S' };
     expect(cardSvg({ ...base, host: 'bustamam.tech' })).not.toBe(cardSvg({ ...base, host: 'ai.bustamam.tech' }));
     expect(cardSvg({ ...base })).toContain(footer('bustamam.tech'));
     expect(cardSvg({ ...base, host: 'ai.bustamam.tech' })).not.toContain(footer('bustamam.tech'));
-    expect(AI_HOST).toBe('ai.bustamam.tech');
-    const og = readFileSync(fileURLToPath(new URL('../src/lib/og-ai.ts', import.meta.url)), 'utf8');
-    expect(og).toContain('parts.push(footer(AI_HOST));');
   });
 });
