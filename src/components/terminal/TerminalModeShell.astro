@@ -242,8 +242,6 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 		if (!expandBtn) return;
 		expandBtn.setAttribute('aria-pressed', open ? 'true' : 'false');
 		expandBtn.setAttribute('aria-label', open ? 'Exit terminal mode' : 'Enter terminal mode');
-		const label = expandBtn.querySelector('[data-terminal-expand-label]');
-		if (label) label.textContent = 'Terminal';
 	}
 
 	function renderCwd() {

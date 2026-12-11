@@ -44,7 +44,6 @@ const path = pathname.replace(/\/+$/, '') || '/';
 const isCurrent = (match: string[]) => match.some((m) => path === m || path.startsWith(`${m}/`));
 // aria-current="page" is for the link to this very page; a link to the section
 // a deeper page sits in gets "true".
-const onWriting = path === '/writing';
 const ariaCurrent = (item: (typeof NAV)[number]) =>
   isCurrent(item.match) ? (path === item.href.replace(/\/+$/, '') ? 'page' : 'true') : undefined;
 ---
@@ -56,7 +55,6 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
       <a href="/" class="flex items-center no-underline min-w-0 py-2">
         <BrandLogo animate />
       </a>
-      <div class="hidden lg:block h-3.5 w-px bg-line mx-1 shrink-0"></div>
     </div>
 
     <div class="flex items-center gap-2 lg:gap-7 min-w-0">
@@ -75,7 +73,6 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
             <path d="M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span>search</span>
-          {onWriting && <span class="text-12 py-px px-1.25 bg-kbd rounded-sm text-mute">⌘K</span>}
         </a>
       </nav>
 
@@ -84,11 +81,11 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
           <button
             type="button"
             id="terminal-expand-btn"
-            class="shrink-0 rounded-sm border border-line bg-surface px-1.5 sm:px-2 py-1.5 font-mono text-12 uppercase tracking-snug text-mute transition-colors hover:border-ink hover:text-ink"
+            class="shrink-0 font-sans text-13 text-mute hover:text-ink transition-colors bg-transparent border-0 px-1.5 py-1.5"
             aria-pressed="false"
             aria-label="Enter terminal mode"
           >
-            <span data-terminal-expand-label>Terminal</span>
+            <span data-terminal-expand-label>terminal</span>
           </button>
           <ThemePicker />
         </div>
