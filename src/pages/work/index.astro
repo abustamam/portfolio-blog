@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import WorkSection from '../../components/WorkSection.astro';
+import { logoBox } from '../../lib/work-logo';
 
 const allWork = await getCollection('work', ({ data }) => !data.draft);
 
@@ -45,19 +46,23 @@ const timeline = allWork
       </h2>
       {flagships.map((entry) => {
         const { company, projectName, role, period, logo, darkLogo, outcome, metrics } = entry.data;
+        const box = logo ? logoBox(logo, 48) : undefined;
         return (
           <article class="py-10 border-b border-line" data-flagship={entry.id}>
             <div>
               <div>
-                <header class="flex items-center gap-4 mb-4">
+                <header class="flex items-start gap-4 mb-4">
                   {logo && (
-                    <Image
-                      src={logo}
-                      alt={`${company} logo`}
-                      width={48}
-                      height={48}
-                      class:list={['work-logo w-12 h-12 object-contain rounded-md shrink-0', darkLogo && 'is-dark']}
-                    />
+                    <div class="h-[calc(clamp(1.6rem,4vw,2.25rem)*1.25)] flex items-center shrink-0">
+                      <Image
+                        src={logo}
+                        alt={`${company} logo`}
+                        width={box!.width}
+                        height={box!.height}
+                        style={`width:${box!.width}px;height:${box!.height}px`}
+                        class:list={['work-logo object-contain shrink-0', !box!.wide && 'rounded-md', darkLogo && 'is-dark']}
+                      />
+                    </div>
                   )}
                   <div class="min-w-0">
                     <h3 class="font-serif text-[clamp(1.6rem,4vw,2.25rem)] font-medium tracking-tight text-ink m-0 leading-tight">
@@ -104,21 +109,23 @@ const timeline = allWork
         <ul class="list-none m-0 p-0">
           {recent.map((entry) => {
             const { company, projectName, role, period, logo, darkLogo, summary } = entry.data;
+            const box = logo ? logoBox(logo, 36) : undefined;
             return (
               <li class="border-b border-line-soft">
                 <a
                   href={`/work/${entry.id}/`}
-                  class="group grid grid-cols-[2.25rem_1fr] gap-x-4 py-4 no-underline text-inherit"
+                  class="group grid grid-cols-[86px_1fr] gap-x-4 py-4 no-underline text-inherit"
                   data-recent-card={entry.id}
                 >
-                  <div class="w-9 h-9">
+                  <div class="h-7 flex items-center justify-end" data-logo-slot>
                     {logo && (
                       <Image
                         src={logo}
                         alt={`${company} logo`}
-                        width={36}
-                        height={36}
-                        class:list={['work-logo w-9 h-9 object-contain rounded', darkLogo && 'is-dark']}
+                        width={box!.width}
+                        height={box!.height}
+                        style={`width:${box!.width}px;height:${box!.height}px`}
+                        class:list={['work-logo object-contain shrink-0', !box!.wide && 'rounded', darkLogo && 'is-dark']}
                       />
                     )}
                   </div>

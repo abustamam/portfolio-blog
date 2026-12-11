@@ -344,3 +344,84 @@ test.describe('work entry sidebar', () => {
     });
   }
 });
+
+test.describe('work logos', () => {
+  // Square per list, from the markup: the cap on a logo's width is round(2.4 x square).
+  const SQUARES: Record<string, number> = {
+    '[data-flagship]': 48,
+    '[data-recent-card]': 36,
+    '[data-timeline-row]': 32,
+  };
+
+  // protects=a wordmark is drawn at its own ratio, large enough to read, inside its list's cap;
+  // fails_when=a logo box is under 14px tall, wider than 2.4 squares, or (below the cap) its ratio is not the picture's, so object-contain shrinks it;
+  // no_claim=does not check colour, the dark-mode filter, or how the picture looks
+  test('every /work/ logo is readable and not squeezed into a square', async ({ page }) => {
+    await page.goto('/work/');
+    await page.waitForLoadState('load');
+    const rows = await page.locator('img.work-logo').evaluateAll((imgs, squares) =>
+      imgs.map((el) => {
+        const img = el as HTMLImageElement;
+        const r = img.getBoundingClientRect();
+        const sel = Object.keys(squares).find((s) => img.closest(s));
+        return {
+          alt: img.alt, w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight,
+          square: sel ? squares[sel] : 0,
+        };
+      }), SQUARES);
+    expect(rows.length).toBeGreaterThan(10);
+    for (const l of rows) {
+      expect(l.square, `${l.alt} sits in a known list`).toBeGreaterThan(0);
+      expect(l.h, `${l.alt} height`).toBeGreaterThanOrEqual(14);
+      expect(l.w, `${l.alt} width`).toBeLessThanOrEqual(Math.round(2.4 * l.square) + 0.5);
+      const capped = Math.abs(l.w - Math.round(2.4 * l.square)) <= 0.5;
+      if (l.nw / l.nh > 1.6 && !capped) {
+        expect(Math.abs(l.w / l.h - l.nw / l.nh) / (l.nw / l.nh), `${l.alt} ratio`).toBeLessThan(0.05);
+      }
+    }
+  });
+
+  for (const width of [1280, 390]) {
+    // protects=every timeline row's title column starts at one x, whatever the logo's width;
+    // fails_when=a row's logo or fallback box changes the column the company name starts in;
+    // no_claim=does not check the year column or the right-hand badges
+    test(`timeline company names share one left edge at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto('/work/');
+      const lefts = await page.locator('[data-timeline-row] .group-hover\\:text-accent-ink').evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().left),
+      );
+      expect(lefts.length).toBeGreaterThan(5);
+      for (const left of lefts) expect(Math.abs(left - lefts[0])).toBeLessThanOrEqual(1);
+    });
+  }
+
+  // protects=a role title wraps on a phone instead of being cut with an ellipsis;
+  // fails_when=a timeline role line is clipped (scrollWidth > clientWidth) or "Senior Software Engineer / Project Lead" is not all shown;
+  // no_claim=does not check the company line, which keeps its single-line truncation
+  test('timeline role lines are not truncated at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 812 });
+    await page.goto('/work/');
+    const roles = await page.locator('[data-timeline-row] .ui-meta').evaluateAll((els) =>
+      els.map((el) => ({
+        text: el.textContent ?? '',
+        clipped: el.scrollWidth > el.clientWidth || getComputedStyle(el).textOverflow === 'ellipsis',
+      })),
+    );
+    expect(roles.length).toBeGreaterThan(5);
+    expect(roles.filter((r) => r.clipped).map((r) => r.text)).toEqual([]);
+    expect(roles.some((r) => r.text.includes('Senior Software Engineer / Project Lead'))).toBe(true);
+  });
+
+  // protects=the work and consulting pages do not scroll sideways on a small phone;
+  // fails_when=a widened logo slot pushes either page wider than a 375px viewport;
+  // no_claim=does not check other pages or widths
+  for (const path of ['/work/', '/consulting/']) {
+    test(`${path} has no horizontal overflow at 375px`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(path);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
