@@ -2,11 +2,12 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import { renderCard, type CardInput } from '../../lib/og-card';
 import { renderAiCard } from '../../lib/og-ai';
+import { SITE_CARDS } from '../../consts/siteCards';
 import { AI_CARDS, guideCards, type AiCard } from '../../consts/aiCards';
 import { isPublished } from '../../utils/content';
 import { getGuides } from '../ai-guides/_guides';
 
-// Emits /og/default.png, /og/{writing,work,series}/<id>.png and
+// Emits /og/{default,consulting,automation,demo}.png (SITE_CARDS), /og/{writing,work,series}/<id>.png and
 // /og/ai/<id>.png (the AI training pages and, from the guides collection,
 // /og/ai/guides.png plus /og/ai/guides/<id>.png) at build time.
 export const getStaticPaths: GetStaticPaths = async () => {
@@ -18,14 +19,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
   ]);
 
   const cards: Array<{ slug: string; card: CardInput }> = [
-    {
-      slug: 'default',
-      card: {
-        title: 'Fractional founding engineer and technical advisor',
-        eyebrow: 'Rasheed Bustamam',
-        subtitle: 'Four years as a founding engineer · two acquisitions',
-      },
-    },
+    ...SITE_CARDS.map(({ id, ...card }) => ({ slug: id, card })),
     ...writing.map((p) => ({
       slug: `writing/${p.id}`,
       card: {

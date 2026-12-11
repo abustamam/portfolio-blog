@@ -20,7 +20,7 @@ test.describe('homepage hero copy', () => {
     for (const gone of ['maxed out', 'Q3 2026', 'open to roles', 'Fractional founding engineer', 'Start a conversation']) {
       expect(body).not.toContain(gone);
     }
-    await expect(page).toHaveTitle('Rasheed Bustamam — Senior Software Engineer');
+    await expect(page).toHaveTitle('Rasheed Bustamam — Product Engineer for AI-Native Teams');
   });
 
   // protects=no link on the whole home page, nav and footer included, points at the AI pages or the cohort post;

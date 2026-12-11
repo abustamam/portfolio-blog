@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { AI_CARDS } from '../src/consts/aiCards';
+import { SITE_CARDS } from '../src/consts/siteCards';
+import { cardSvg, footer } from '../src/lib/og-card';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
@@ -48,5 +50,36 @@ test.describe('AI page social cards', () => {
     pages.push('ai-cohort/');
     const covered = new Set(AI_CARDS.map((c) => c.path.slice(1)));
     expect(pages.filter((p) => !covered.has(p))).toEqual([]);
+  });
+});
+
+test.describe('site cards', () => {
+  // protects=the default card carries the product-engineer positioning, not the consulting pitch;
+  // fails_when=eyebrow, title or subtitle of the default card contains fractional, advisor, hire or engagement;
+  // no_claim=does not check the other cards' wording or that the PNG was drawn from this text
+  test('the default card has no consulting words', () => {
+    const d = SITE_CARDS.find((c) => c.id === 'default')!;
+    expect(`${d.eyebrow} ${d.title} ${d.subtitle}`).not.toMatch(/fractional|advisor|hire|engagement/i);
+  });
+
+  // protects=each site card is built, 1200x630 and small enough for WhatsApp;
+  // fails_when=a card PNG is missing, not 1200x630, or 100,000 bytes or more;
+  // no_claim=does not check the card's pixels or text
+  test('default, consulting, automation and demo cards are 1200x630 under 100 kB', () => {
+    for (const { id } of SITE_CARDS) {
+      const png = readFileSync(`${DIST}og/${id}.png`);
+      expect(pngSize(png)).toEqual({ width: 1200, height: 630 });
+      expect(png.length).toBeLessThan(100_000);
+    }
+  });
+
+  // protects=the footer host follows the host the card is for;
+  // fails_when=cardSvg ignores host or the footer fragments for the two hosts are equal;
+  // no_claim=does not render the AI cards; scripts/site-meta.test.ts renders aiCardSvg and checks its footer
+  test('the footer names the host', () => {
+    const base = { title: 'Same title', eyebrow: 'E', subtitle: 'S' };
+    expect(cardSvg({ ...base, host: 'bustamam.tech' })).not.toBe(cardSvg({ ...base, host: 'ai.bustamam.tech' }));
+    expect(cardSvg({ ...base })).toContain(footer('bustamam.tech'));
+    expect(cardSvg({ ...base, host: 'ai.bustamam.tech' })).not.toContain(footer('bustamam.tech'));
   });
 });

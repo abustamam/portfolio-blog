@@ -4,13 +4,15 @@
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
 import { SITE_TITLE } from '../consts';
-import { CANONICAL_FAVICON_SVG, SOCIAL_FALLBACK_IMAGE } from '../consts/brand';
+import { CANONICAL_FAVICON_SVG } from '../consts/brand';
+import { siteCardImage } from '../consts/siteCards';
 import { aiCardImage } from '../consts/aiCards';
 import { AI_ORIGIN, MAIN_ORIGIN, isAiPath, originFor } from '../consts/hosts';
 
 interface Props {
 	title: string;
 	description: string;
+	/** Accepted for callers; the card comes from the page's path (generated or siteCardImage). */
 	image?: ImageMetadata | string;
 	/** Ask search engines not to index this page (unlisted pages). Off by default. */
 	noindex?: boolean;
@@ -30,9 +32,11 @@ const generated = cardMatch
 	? `/og/${cardMatch[1]}/${cardMatch[2]}.png`
 	: aiCardImage(Astro.url.pathname);
 
-const { title, description, image = SOCIAL_FALLBACK_IMAGE, noindex = false } = Astro.props;
-const imageUrl = generated ?? (typeof image === 'string' ? image : image.src);
+const { title, description, noindex = false } = Astro.props;
+const imageUrl = generated ?? siteCardImage(Astro.url.pathname);
 const ogImage = new URL(imageUrl, origin);
+const siteName = isAiHost ? 'Bustamam Technology' : 'Rasheed Bustamam';
+const ogType = /^\/writing\/[^/]+\/?$/.test(Astro.url.pathname) ? 'article' : 'website';
 const isPng = ogImage.pathname.endsWith('.png');
 ---
 
@@ -64,7 +68,8 @@ const isPng = ogImage.pathname.endsWith('.png');
 {noindex && <meta name="robots" content="noindex" />}
 
 <!-- Open Graph / Facebook -->
-<meta property="og:type" content="website" />
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={siteName} />
 <meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
