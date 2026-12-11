@@ -395,9 +395,20 @@ html.nav-open body {
     background: var(--color-bg);
     color: var(--color-ink);
     min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     word-wrap: break-word;
     overflow-wrap: break-word;
   }
+
+  /* Short pages: the wrapper fills the window and the footer sits at its bottom edge. */
+  #terminal-inert-siblings {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  #terminal-inert-siblings > footer { margin-top: auto; }
 
   a { color: var(--color-accent); }
 
