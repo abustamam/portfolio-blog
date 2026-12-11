@@ -90,7 +90,8 @@
     (window as any).__applyColorTheme = applyColorTheme;
 
     function syncUI() {
-      const brightness = localStorage.getItem('theme') || 'light';
+      const brightness = localStorage.getItem('theme') ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       const color      = localStorage.getItem('terminal:theme') || 'inherit';
       // The icons live in the menu rows; clone the one for the current mode.
       const icon = root!.querySelector(`[data-brightness="${brightness === 'dark' ? 'dark' : 'light'}"] svg`)!.cloneNode(true);
@@ -104,6 +105,7 @@
       root!.querySelectorAll<HTMLElement>('[data-brightness]').forEach(opt => {
         const check = opt.querySelector<HTMLElement>('.theme-picker-check');
         if (check) check.style.opacity = opt.dataset.brightness === brightness ? '1' : '0';
+        opt.setAttribute('aria-checked', String(opt.dataset.brightness === brightness));
       });
       root!.querySelectorAll<HTMLElement>('[data-color]').forEach(opt => {
         const check = opt.querySelector<HTMLElement>('.theme-picker-check');
