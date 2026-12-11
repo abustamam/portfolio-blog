@@ -34,6 +34,27 @@ test.describe('automation inquiry form', () => {
     expect(html).not.toContain('n8n.cloud');
   });
 
+  // protects=the Send bar is in the page flow below the last field, so it never floats over the fields; the quiz keeps its sticky bar;
+  // fails_when=the automation form's .quiz-nav computes to sticky, or its Send button sits above the message field's bottom at any scroll;
+  // no_claim=says nothing about submitting the form or about the bar's look.
+  test('the Send bar is static and sits below the last field', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(PATH);
+    const nav = page.locator('.automation-form .quiz-nav');
+    expect(await nav.evaluate((e) => getComputedStyle(e).position)).toBe('static');
+    for (const y of [0, 400, 100000]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      const gap = await page.evaluate(() => {
+        const send = document.querySelector('.automation-form .quiz-nav button')!.getBoundingClientRect().top + scrollY;
+        const area = document.querySelector('textarea[name="message"]')!.getBoundingClientRect().bottom + scrollY;
+        return send - area;
+      });
+      expect(gap).toBeGreaterThan(0);
+    }
+    await page.goto('/ai-quiz');
+    expect(await page.locator('#ai-quiz .quiz-nav').evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
+  });
+
   test('says what happens to what is typed, and promises no reply time', async ({ page }) => {
     await page.goto(PATH);
     const explain = page.locator('#inquiry-explain');

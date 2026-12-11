@@ -57,7 +57,7 @@ const steps = [
     <header class="mb-12">
       <p class="ai-kicker">Small business · automation</p>
       <h1 class="ai-title ai-title--page">
-        Answer every new customer <em>the same hour</em>
+        Answer every new customer the same hour
       </h1>
       <p class="ai-lead">
         Most small businesses lose work in the gap between a form being filled out and someone getting back to it. This
@@ -294,6 +294,8 @@ const steps = [
 
   .automation-note ol { margin: .5rem 0; padding-left: 1.25rem; display: grid; gap: .25rem; }
   .automation-form { margin-top: 1.5rem; }
+  .automation-form .quiz-nav { position: static; padding: 0; margin-top: 1.5rem; background: none; }
+  .automation-form .quiz-nav::before { content: none; }
 
   .automation-list { margin: 1.25rem 0 0; padding-left: 1.25rem; display: grid; gap: .75rem; font-family: var(--font-serif); color: var(--color-mute); line-height: 1.55; }
   .automation-list strong { color: var(--color-ink); }
