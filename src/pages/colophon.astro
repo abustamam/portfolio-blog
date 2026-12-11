@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="Colophon — Rasheed Bustamam"
-  description="How this site is built — the stack, tools, fonts, and decisions behind bustamam.tech."
+  description="How this site is built: the stack, tools, fonts, and decisions behind bustamam.tech."
   chromePath="/colophon"
 >
   <div class="page-shell pt-12 pb-20 max-w-2xl">
@@ -24,7 +24,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-6 py-7 border-t border-line-soft">
         <div class="ui-label pt-1">Framework</div>
         <div class="font-serif text-base leading-relaxed text-ink">
-          <p class="m-0">Built with <a href="https://astro.build" target="_blank" rel="noreferrer" class="text-accent no-underline">Astro</a>. Content is authored in Markdown and MDX. No client-side framework — just HTML with a handful of small vanilla scripts for the theme toggle, search filter, and reading progress bar.</p>
+          <p class="m-0">Built with <a href="https://astro.build" target="_blank" rel="noreferrer" class="text-accent no-underline">Astro</a>. Content is authored in Markdown and MDX. No client-side framework, just HTML with a handful of small vanilla scripts for the theme toggle, search filter, and reading progress bar.</p>
         </div>
       </div>
 
@@ -39,10 +39,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div class="ui-label pt-1">Typography</div>
         <div class="font-serif text-base leading-relaxed text-ink">
           <p class="m-0">
-            <strong class="font-semibold">Serif:</strong> <a href="https://fonts.google.com/specimen/Newsreader" target="_blank" rel="noreferrer" class="text-accent no-underline">Newsreader</a> (variable) — used for headlines and body prose.<br />
-            <strong class="font-semibold">Mono:</strong> <a href="https://www.jetbrains.com/lp/mono/" target="_blank" rel="noreferrer" class="text-accent no-underline">JetBrains Mono</a> (variable) — used for code, the terminal and columns of figures.<br />
-            <strong class="font-semibold">Sans:</strong> <a href="https://vercel.com/font" target="_blank" rel="noreferrer" class="text-accent no-underline">Geist</a> (variable) — used for navigation, buttons and labels.<br />
-            All fonts served from <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">@fontsource</code> — no Google Fonts requests.
+            <strong class="font-semibold">Serif:</strong> <a href="https://fonts.google.com/specimen/Newsreader" target="_blank" rel="noreferrer" class="text-accent no-underline">Newsreader</a> (variable), used for headlines and body prose.<br />
+            <strong class="font-semibold">Mono:</strong> <a href="https://www.jetbrains.com/lp/mono/" target="_blank" rel="noreferrer" class="text-accent no-underline">JetBrains Mono</a> (variable), used for code, the terminal and columns of figures.<br />
+            <strong class="font-semibold">Sans:</strong> <a href="https://vercel.com/font" target="_blank" rel="noreferrer" class="text-accent no-underline">Geist</a> (variable), used for navigation, buttons and labels.<br />
+            All fonts served from <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">@fontsource</code>, with no Google Fonts requests.
           </p>
         </div>
       </div>
@@ -50,7 +50,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-6 py-7 border-t border-line-soft">
         <div class="ui-label pt-1">Design</div>
         <div class="font-serif text-base leading-relaxed text-ink">
-          <p class="m-0">Two themes — light and dark — are driven by a <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">.dark</code> class on the root element, toggled without JavaScript flicker via an inline script that reads <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">localStorage</code> before paint. The accent color is green; the theme menu also offers amber and ice. Type scale is fluid using <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">clamp()</code>.</p>
+          <p class="m-0">Two themes, light and dark, are driven by a <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">.dark</code> class on the root element, toggled without JavaScript flicker via an inline script that reads <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">localStorage</code> before paint. The accent color is green; the theme menu also offers amber and ice. Type scale is fluid using <code class="font-mono text-[.85em] bg-code py-px px-1.5 rounded-sm text-accent-ink">clamp()</code>.</p>
         </div>
       </div>
 
@@ -64,7 +64,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div class="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-6 py-7 border-t border-line-soft">
         <div class="ui-label pt-1">AI tooling</div>
         <div class="font-serif text-base leading-relaxed text-ink">
-          <p class="m-0">Built with <a href="https://claude.ai/code" target="_blank" rel="noreferrer" class="text-accent no-underline">Claude Code</a> — design, implementation, and QA. Powered by <a href="https://github.com/obra/superpowers" target="_blank" rel="noreferrer" class="text-accent no-underline">Obra Superpowers</a> for structured AI workflows, <a href="https://github.com/garrytan/gstack" target="_blank" rel="noreferrer" class="text-accent no-underline">gstack</a> for headless browser QA and site auditing, and Claude Design for visual design review and UI iteration.</p>
+          <p class="m-0">I direct AI coding agents to build this site and review what they ship. The tests they have to pass are in <a href="https://github.com/abustamam/portfolio-blog" target="_blank" rel="noreferrer" class="text-accent no-underline">the repo</a>.</p>
         </div>
       </div>
 

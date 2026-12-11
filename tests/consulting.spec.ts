@@ -49,11 +49,28 @@ test.describe('/consulting/ is the consulting home', () => {
     await page.goto('/consulting/');
     await expect(page).toHaveTitle(CONSULTING_TITLE);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', CONSULTING_DESCRIPTION);
-    await expect(page.locator('h1')).toHaveText(/I've been the first engineer\.\s*Now I do it part-time\./);
+    await expect(page.locator('h1')).toHaveText('The founding-engineer work, a few hours a week.');
+    await expect(page.locator('h1 > *')).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ai.bustamam.tech/consulting/');
     const card = page.locator('section', { hasText: 'a few clients at a time' }).last();
-    await expect(card.getByRole('link', { name: 'Start a conversation' })).toHaveAttribute('href', 'mailto:admin@bustamam.tech');
+    await expect(card.getByRole('link', { name: 'Start a conversation' })).toHaveAttribute('href', 'mailto:info@bustamam.tech');
+  });
+
+  // protects=the consulting home and contact page lead with the offer, not an apology, and the availability card reads as plain text;
+  // fails_when="day job" or "part-time" is back in the visible text of either page (the contact page checks the whole body), or the card's first paragraph changes or gains a child element;
+  // no_claim=the meta descriptions (which keep "part-time"), the terminal's typed output, or any other page.
+  test('does not call the work a side job', async ({ page }) => {
+    await page.goto('/consulting/');
+    const text = await page.locator('body').innerText();
+    expect(text).not.toContain('day job');
+    expect(text).not.toContain('part-time');
+    const card = page.locator('section', { hasText: 'a few clients at a time' }).last();
+    const first = card.locator('p').first();
+    await expect(first).toHaveText('I take a few clients at a time.');
+    await expect(first.locator('*')).toHaveCount(0);
+    await page.goto('/consulting/contact/');
+    expect(await page.locator('body').innerText()).not.toContain('day job');
   });
 
   test('/consulting/contact/ keeps the consulting contact copy', async ({ page }) => {
@@ -88,7 +105,7 @@ test.describe('/consulting/ is the consulting home', () => {
     const output = page.locator('#widget-output');
     await expect(output).toContainText('senior software engineer at salty');
     // The script now ends on the contact line; the removed hint stays removed.
-    await expect(output).toContainText('contact   admin@bustamam.tech');
+    await expect(output).toContainText('contact   info@bustamam.tech');
     await expect(output).not.toContainText('your turn: type help');
     await expect(output).not.toContainText('a few clients at a time');
     await expect(page.locator('#widget-input')).toBeVisible();
@@ -105,7 +122,7 @@ test.describe('/consulting/ hero without JavaScript', () => {
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
     await expect(output.getByText('senior software engineer at salty')).toBeVisible();
-    await expect(output.getByText('contact   admin@bustamam.tech')).toBeVisible();
+    await expect(output.getByText('contact   info@bustamam.tech')).toBeVisible();
     await expect(output.getByText('your turn: type help')).toHaveCount(0);
     await expect(output.getByRole('link', { name: /\/work/ })).toHaveAttribute('href', 'https://bustamam.tech/work/'); // /work/ is on the other host, so the link is absolute
   });

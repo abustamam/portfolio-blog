@@ -63,7 +63,7 @@ export const RESUME_LINES = ['résumé  /rasheed-bustamam-resume.pdf'];
 export const START_HERE_LINES = [
 	'work      /work',
 	'writing   /writing',
-	'contact   admin@bustamam.tech',
+	'contact   info@bustamam.tech',
 ];
 
 const STACK_LIMIT = 12;

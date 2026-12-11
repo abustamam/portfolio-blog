@@ -18,7 +18,7 @@ export const COHORT = {
 } as const;
 
 /** Where visitors reach me. The same address is on /ai-quiz/. */
-export const CONTACT_EMAIL = 'admin@bustamam.tech';
+export const CONTACT_EMAIL = 'info@bustamam.tech';
 
 export interface CohortSession {
   n: number;

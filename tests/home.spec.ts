@@ -189,7 +189,7 @@ test('the home has the résumé and contact links and no consulting text', async
   const contact = page.locator('section[aria-labelledby="stack-heading"]');
   await expect(contact.getByRole('link', { name: /Résumé/ })).toHaveAttribute('href', '/rasheed-bustamam-resume.pdf');
   await expect(contact.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/abustamam');
-  await expect(contact.locator('a[href="mailto:admin@bustamam.tech"]')).toHaveCount(1);
+  await expect(contact.locator('a[href="mailto:info@bustamam.tech"]')).toHaveCount(1);
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(1);
   const body = (await page.locator('body').innerText()).toLowerCase();
   for (const w of CONSULTING_WORDS) expect(body, w).not.toContain(w);
@@ -239,7 +239,7 @@ test.describe('about and contact read for an employer', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/about/');
     const prose = page.locator('.about-prose');
-    for (const href of ['/work/salty-ai/', '/work/salty/', '/work/edvo/', '/rasheed-bustamam-resume.pdf', 'mailto:admin@bustamam.tech']) {
+    for (const href of ['/work/salty-ai/', '/work/salty/', '/work/edvo/', '/rasheed-bustamam-resume.pdf', 'mailto:info@bustamam.tech']) {
       await expect(prose.locator(`a[href="${href}"]`), href).not.toHaveCount(0);
     }
     const box = await prose.boundingBox();

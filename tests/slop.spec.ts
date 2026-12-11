@@ -65,7 +65,7 @@ test.describe('no decorative status', () => {
       const cta = page.locator('section', { hasText: 'a few clients at a time' }).last();
       await expect(cta).toHaveCount(1);
       await expect(cta.getByRole('link', { name: /start a conversation/i })).toBeVisible();
-      await expect(cta.getByText('admin@bustamam.tech', { exact: true })).toBeVisible();
+      await expect(cta.getByText('info@bustamam.tech', { exact: true })).toBeVisible();
       await expect(cta.locator('.rounded-full')).toHaveCount(0);
       // The old grid's cell labels (based in / working / hours / contact / elsewhere).
       await expect(cta.locator('div.text-faint.text-12.uppercase.tracking-loose')).toHaveCount(0);
@@ -342,4 +342,19 @@ test.describe('no unmotivated motion or boxes', () => {
       expect(read(path), `${path}: ${gone}`).not.toContain(gone);
     }
   });
+});
+
+// protects=the colophon credits who is responsible for the output, not a list of tool names, and carries no em dash as a separator;
+// fails_when=an em dash is in the colophon's text or meta description, the AI tooling paragraph differs from the two sentences or links anywhere but the repo, or Superpowers, gstack or Claude Design is named;
+// no_claim=the page <title>, whose em dash separator is a site-wide convention, or any other page.
+test('the colophon has no em dash and credits the output, not the tools', async ({ page }) => {
+  await page.goto('/colophon/');
+  expect(await page.locator('body').innerText()).not.toContain('\u2014');
+  expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toContain('\u2014');
+  const para = page.locator('p', { has: page.getByRole('link', { name: 'the repo' }) });
+  await expect(para).toHaveText('I direct AI coding agents to build this site and review what they ship. The tests they have to pass are in the repo.');
+  await expect(para.locator('a')).toHaveCount(1);
+  await expect(para.locator('a')).toHaveAttribute('href', 'https://github.com/abustamam/portfolio-blog');
+  const body = await page.locator('body').innerText();
+  for (const name of ['Superpowers', 'gstack', 'Claude Design']) expect(body).not.toContain(name);
 });

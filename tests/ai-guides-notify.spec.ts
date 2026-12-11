@@ -138,7 +138,7 @@ test.describe('guides: tell me when the next cohort opens', () => {
       const note = page.locator('[data-notify-form] noscript p');
       await expect(note).toBeVisible();
       await expect(note).toContainText('This form needs JavaScript');
-      await expect(note).toContainText('admin@bustamam.tech');
+      await expect(note).toContainText('info@bustamam.tech');
     });
   });
 
