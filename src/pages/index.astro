@@ -17,7 +17,7 @@ const skills = topSkills(work.map((w) => w.data), 12);
 
 // The hero terminal replays these commands. Each one is a real command, so a
 // visitor who types it gets the same output.
-const heroScript = ['whoami', 'work', 'stack', 'resume'];
+const heroScript = ['whoami', 'results'];
 ---
 
 <BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION} chromePath="/">
@@ -65,11 +65,11 @@ const heroScript = ['whoami', 'work', 'stack', 'resume'];
       <div class="min-w-0">
         <TerminalWidget
           script={heroScript}
-          outputClass="h-[22rem]"
+          outputClass="h-[18rem]"
           label="Terminal: a short introduction you can also type into"
         />
         <p class="mt-2.5 ui-meta m-0">
-          Simulated shell · tap it and type <code class="text-mute">help</code>
+          Simulated shell · pick a command or type <code class="text-mute">help</code>
         </p>
       </div>
     </div>

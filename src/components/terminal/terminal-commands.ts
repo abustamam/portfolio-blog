@@ -2,6 +2,7 @@ import type { CommandResult, SiteTerminalData, TerminalState, BrightnessTheme, C
 import { BRIGHTNESS_THEMES, COLOR_THEMES } from './terminal-types';
 import { topSkills } from '../../lib/skill-counts';
 import { isValidCwd, lsLines, resolveCd, routeForCwd } from './terminal-fs';
+import { HOME_FIGURES } from '../../consts/homeFigures';
 
 const MAN_PAGES: Record<string, string[]> = {
 	help: [
@@ -39,6 +40,13 @@ const MAN_PAGES: Record<string, string[]> = {
 		'  If you found this page, you are already doing great.',
 		'  Try: whoami, hint, trace, coffee, and explore with cd.',
 	],
+	results: [
+		'NAME',
+		'  results — the four numbers, each linked to its case study',
+		'',
+		'SYNOPSIS',
+		'  results',
+	],
 	rasheed: [
 		'NAME',
 		'  rasheed — short bio',
@@ -60,18 +68,37 @@ export const WHOAMI_LINES = [
 
 export const RESUME_LINES = ['résumé  /rasheed-bustamam-resume.pdf'];
 
+export const CONTACT_EMAIL = 'info@bustamam.tech';
+
 export const START_HERE_LINES = [
-	'work      /work',
-	'writing   /writing',
-	'contact   info@bustamam.tech',
+	'work\t/work',
+	'writing\t/writing',
+	`contact\t${CONTACT_EMAIL}`,
 ];
 
 const STACK_LIMIT = 12;
 
-/** `rows` as `<left padded to the widest>  <right>` lines. */
-function padRows(rows: [left: string, right: string][]): string[] {
-	const width = Math.max(0, ...rows.map(([left]) => left.length));
-	return rows.map(([left, right]) => `${left.padEnd(width)}  ${right}`);
+/**
+ * `rows` as `<left>\t<right>` lines. The tab marks a two-cell row: every renderer lays
+ * the cells out as a grid (the left cell never wraps), so no padding is computed here.
+ */
+export function padRows(rows: [left: string, right: string][]): string[] {
+	return rows.map(([left, right]) => `${left}\t${right}`);
+}
+
+/** The two cells of a `left\tright` row, or null for any other line (multi-line text is never a row). */
+export function splitRow(line: string): [left: string, right: string] | null {
+	if (line.includes('\n')) return null;
+	const i = line.indexOf('\t');
+	return i < 0 ? null : [line.slice(0, i), line.slice(i + 1)];
+}
+
+/** One row per HOME_FIGURES entry, in order: `<value>\t<label>`, linked to its case study. */
+function resultsRows(): { lines: string[]; hrefs: string[] } {
+	return {
+		lines: padRows(HOME_FIGURES.map((f) => [f.value, f.label])),
+		hrefs: HOME_FIGURES.map((f) => `/work/${f.entry}/`),
+	};
 }
 
 /** One line per flagship work entry, by `order` (entries without one last, then by company): `<company>  <role>  /work/<slug>/`. */
@@ -177,6 +204,15 @@ export function runCommandLine(
 		return { next: state, lines: workLines(data) };
 	}
 
+	if (alias === 'results') {
+		const { lines, hrefs } = resultsRows();
+		return { next: state, lines, hrefs };
+	}
+
+	if (alias === 'contact') {
+		return { next: state, lines: [CONTACT_EMAIL], hrefs: [`mailto:${CONTACT_EMAIL}`] };
+	}
+
 	if (alias === 'stack') {
 		return { next: state, lines: stackLines(data) };
 	}
@@ -235,7 +271,7 @@ export function runCommandLine(
 			next: state,
 			lines: [
 				'commands:',
-				'  whoami, work, stack, resume, start-here',
+				'  whoami, work, results, stack, resume, start-here, contact',
 				'  help, ?, ls, ll, cd, pwd, cat, open, man, clear, exit, hint',
 				'  hotkey: Ctrl/Cmd + Shift + T toggles terminal mode',
 			],

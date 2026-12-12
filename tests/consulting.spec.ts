@@ -112,6 +112,20 @@ test.describe('/consulting/ is the consulting home', () => {
   });
 });
 
+test.describe('/consulting/ hero results chip', () => {
+  // protects=on the AI host the results chip prints the four figures as absolute links to the main host's case studies;
+  // fails_when=a results link stays root-relative (it would 404 on ai.bustamam.tech) or the chip prints no rows;
+  // no_claim=does not check the figures' wording (scripts/home-figures.test.ts)
+  test('the results chip links to the main host', async ({ page }) => {
+    await page.goto('/consulting/');
+    await page.getByRole('group', { name: 'Run a command' }).getByRole('button', { name: 'results', exact: true }).click();
+    const links = page.locator('#widget-output a[href*="/work/"]');
+    await expect(links).toHaveCount(4 + 1); // the four figures and the start-here /work row
+    const hrefs = await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    for (const h of hrefs) expect(h!.startsWith('https://bustamam.tech/work/')).toBe(true);
+  });
+});
+
 test.describe('/consulting/ hero without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   // protects=with JavaScript off the hero shows the static start-here session, ending on the contact line and linking /work on the main host;

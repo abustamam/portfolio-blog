@@ -76,3 +76,16 @@ export const PAGER_LINE_THRESHOLD = 28;
 export function shouldUsePager(lines: string[]): boolean {
 	return lines.length > PAGER_LINE_THRESHOLD;
 }
+
+/**
+ * The pager measures in characters, so it keeps padded text: a `left\tright` row becomes
+ * the left cell padded to the widest left cell, two spaces, then the right cell.
+ */
+export function expandRows(lines: string[]): string[] {
+	const split = lines.map((l) => (l.includes('\n') ? null : l.split(/\t(.*)/s).slice(0, 2)));
+	const width = Math.max(0, ...split.map((c) => (c && c.length === 2 ? c[0].length : 0)));
+	return lines.map((l, i) => {
+		const c = split[i];
+		return c && c.length === 2 ? `${c[0].padEnd(width)}  ${c[1]}` : l;
+	});
+}
