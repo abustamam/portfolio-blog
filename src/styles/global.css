@@ -349,10 +349,19 @@ html.nav-open body {
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: 13px;
-  color: var(--color-faint);
+  color: var(--color-mute);
   cursor: pointer;
   list-style: none;
   margin: 0 0 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.post-toc-details__chevron {
+  transition: transform 0.15s ease;
+}
+.post-toc-details[open] > .post-toc-details__summary .post-toc-details__chevron {
+  transform: rotate(90deg);
 }
 .post-toc-details__summary::-webkit-details-marker {
   display: none;
