@@ -79,7 +79,7 @@ const tags = ['All', ...uniqueTags];
         )}
         <a
           href={`/writing/${post.id}/`}
-          class:list={['post-row', i === 0 && 'bg-surface']}
+          class="post-row"
           data-title={post.data.title.toLowerCase()}
           data-tag={post.data.tag ?? ''}
           data-kind={post.data.kind ?? ''}
