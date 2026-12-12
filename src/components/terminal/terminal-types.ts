@@ -50,7 +50,7 @@ export interface TerminalWidgetBridge {
 	hideCursor: () => void;
 	setFocused: (on: boolean) => void;
 	readonly state: TerminalState;
-	outputBuffer: { text: string; cls: string }[];
+	outputBuffer: { text: string; cls: string; href?: string }[];
 	historyBuffer: string[];
 	input: HTMLInputElement;
 }
@@ -58,6 +58,8 @@ export interface TerminalWidgetBridge {
 export interface CommandResult {
 	next: TerminalState;
 	lines: string[];
+	/** Parallel to `lines`: a root-relative path or `mailto:` for a row that links, else undefined. */
+	hrefs?: (string | undefined)[];
 	closeTerminal?: boolean;
 	navigateTo?: string;
 	setBrightness?: BrightnessTheme;

@@ -111,6 +111,19 @@ async function runInShell(page: Page, command: string): Promise<string> {
   return text.slice(text.lastIndexOf(`$ ${command}`));
 }
 
+// Like runInShell, but returns what the command printed as rows of cells: a two-cell row is [left, right], any other row is [text].
+async function runInShellRows(page: Page, command: string): Promise<string[][]> {
+  await runInShell(page, command);
+  return page.locator('#terminal-output').evaluate((out, cmd) => {
+    const kids = Array.from(out.children) as HTMLElement[];
+    let start = -1;
+    kids.forEach((k, i) => { if ((k.textContent ?? '').includes(`$ ${cmd}`)) start = i; });
+    return kids.slice(start + 1).map((k) =>
+      k.classList.contains('grid') ? Array.from(k.children).map((c) => c.textContent ?? '') : [k.textContent ?? ''],
+    );
+  }, command);
+}
+
 test.describe('terminal commands', () => {
   // protects=a visitor who types a retired consulting command is told it does not exist;
   // fails_when=offers or capacity still print anything but "command not found";
@@ -122,29 +135,23 @@ test.describe('terminal commands', () => {
     });
   }
 
-  // protects=work lists the flagship entries in `order`, each as company, role and its /work/<slug>/ path;
+  // protects=work lists the flagship entries in `order`, each as a company cell and a role-and-path cell;
   // fails_when=a non-flagship entry appears, the order changes, or the slug path is missing;
-  // no_claim=does not check the padding width or every field of the work collection
+  // no_claim=does not check the cell widths or every field of the work collection
   test('work lists the flagship entries in order with their paths', async ({ page }) => {
-    const text = await runInShell(page, 'work');
-    const lines = text.split('\n').filter((l) => l.includes('/work/'));
-    expect(lines.map((l) => l.trim().split(/\s{2,}/))).toEqual([
-      ['Salty (formerly Embedded Insurance)', 'Senior Software Engineer', '/work/salty-ai/'],
-      ['Edvo', 'Founding Engineer', '/work/edvo/'],
-      ['Salty', 'Staff Software Engineer', '/work/salty/'],
+    const rows = await runInShellRows(page, 'work');
+    expect(rows).toEqual([
+      ['Salty (formerly Embedded Insurance)', 'Senior Software Engineer  /work/salty-ai/'],
+      ['Edvo', 'Founding Engineer  /work/edvo/'],
+      ['Salty', 'Staff Software Engineer  /work/salty/'],
     ]);
   });
 
-  // protects=stack prints the 12 most common skills as "<skill>  <count>", highest count first, ties alphabetical ignoring case;
+  // protects=stack prints the 12 most common skills as a skill cell and a count cell, highest count first, ties alphabetical ignoring case;
   // fails_when=there are not 12 rows, a count rises down the list, or a tie is out of case-insensitive alphabetical order (tRPC before Web3);
   // no_claim=does not recompute the counts from the content files
   test('stack prints 12 skills by count, ties alphabetical', async ({ page }) => {
-    const text = await runInShell(page, 'stack');
-    const rows = text
-      .split('\n')
-      .map((l) => l.trim().match(/^(.+?)\s{2,}(\d+)$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map((m) => ({ skill: m[1], count: Number(m[2]) }));
+    const rows = (await runInShellRows(page, 'stack')).map(([skill, count]) => ({ skill, count: Number(count) }));
     expect(rows).toHaveLength(12);
     for (let i = 1; i < rows.length; i++) {
       const [a, b] = [rows[i - 1], rows[i]];
@@ -157,12 +164,7 @@ test.describe('terminal commands', () => {
   // fails_when=either surface stops reading src/lib/skill-counts.ts, or one of them changes a skill, a count or the order;
   // no_claim=does not recompute the counts from the content files (scripts/skill-counts.test.ts does)
   test('the home Stack list matches the terminal stack output', async ({ page }) => {
-    const text = await runInShell(page, 'stack');
-    const terminal = text
-      .split('\n')
-      .map((l) => l.trim().match(/^(.+?)\s{2,}(\d+)$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map((m) => [m[1], Number(m[2])]);
+    const terminal = (await runInShellRows(page, 'stack')).map(([skill, count]) => [skill, Number(count)]);
     await page.goto('/');
     const home = await page
       .getByRole('list', { name: /Most used skills/ })
@@ -172,14 +174,18 @@ test.describe('terminal commands', () => {
     expect(home).toEqual(terminal.map(([skill]) => skill));
   });
 
-  // protects=resume points at the PDF, and help lists exactly the new command set;
-  // fails_when=resume prints another path, or help still names offers/capacity or omits work, stack or resume;
+  // protects=resume points at the PDF, and help lists the command set including results and contact, and tab completion offers results;
+  // fails_when=resume prints another path, help omits results, or still names offers/capacity, or completing "resu" does not offer results;
   // no_claim=does not check that the PDF exists, which check-resume and the build do
   test('resume prints the PDF path and help lists the new commands', async ({ page }) => {
     expect(await runInShell(page, 'resume')).toContain('résumé  /rasheed-bustamam-resume.pdf');
     const help = await runInShell(page, 'help');
-    expect(help).toContain('whoami, work, stack, resume, start-here');
+    expect(help).toContain('whoami, work, results, stack, resume, start-here, contact');
     expect(help).not.toMatch(/offers|capacity/);
+    const input = page.locator('#terminal-input');
+    await input.fill('resu');
+    await input.press('Tab');
+    await expect(page.locator('#terminal-output')).toContainText('results');
   });
 });
 
@@ -291,7 +297,7 @@ test.describe('terminal widget buttons', () => {
     const input = page.locator('#widget-input');
     await input.fill('help');
     await input.press('Enter');
-    await expect(output).toContainText('whoami, work, stack, resume, start-here');
+    await expect(output).toContainText('whoami, work, results, stack, resume, start-here, contact');
   });
 
   // protects=minimized and closed are page-view state: a reload shows the widget open and nothing is stored for it;
@@ -381,7 +387,7 @@ test.describe('terminal widget buttons', () => {
       const input = page.locator('#widget-input');
       await input.fill('help');
       await input.press('Enter');
-      await expect(page.locator('#widget-output')).toContainText('whoami, work, stack, resume, start-here');
+      await expect(page.locator('#widget-output')).toContainText('whoami, work, results, stack, resume, start-here, contact');
     });
   }
 

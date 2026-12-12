@@ -143,13 +143,15 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 ></script>
 
 <script>
-  import { runCommandLine } from './terminal-commands';
+  import { runCommandLine, splitRow } from './terminal-commands';
+  import { hrefFrom } from '../../consts/hosts';
   import { getCompletion } from './terminal-completion';
   import {
 	handlePagerKey,
 	pageUp,
 	pageDown,
 	shouldUsePager,
+	expandRows,
 	sliceVisible,
 	type PagerState,
   } from './terminal-pager';
@@ -267,10 +269,30 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 		cursorEl.style.left = `${_measureSpan.offsetWidth}px`;
 	}
 
-	function appendLine(text: string, className = 'text-mute') {
-		const row = document.createElement('div');
+	// A `left\tright` line is a two-cell row: the left cell never wraps, the right wraps in its own column.
+	// A row with an href is wrapped in a link (root-relative paths go through hrefFrom for the current host).
+	function appendLine(text: string, className = 'text-mute', href?: string) {
+		const row = document.createElement(href ? 'a' : 'div');
 		row.className = `mb-0.5 font-mono text-xs ${className}`;
-		row.textContent = text;
+		if (href) {
+			(row as HTMLAnchorElement).href = hrefFrom(window.location.pathname, href);
+			row.classList.add('underline', 'decoration-line', 'underline-offset-2', 'hover:text-ink', 'block');
+		}
+		const cells = splitRow(text);
+		if (cells) {
+			row.classList.add('grid', 'grid-cols-[max-content_minmax(0,1fr)]', 'gap-x-[2ch]', 'items-start');
+			const [l, r] = cells;
+			const left = document.createElement('span');
+			left.className = 'whitespace-nowrap';
+			left.textContent = l;
+			const right = document.createElement('span');
+			right.className = 'min-w-0 whitespace-pre-wrap break-words';
+			right.textContent = r;
+			row.append(left, ' ', right);
+		} else {
+			row.classList.add('whitespace-pre-wrap');
+			row.textContent = text;
+		}
 		output.appendChild(row);
 		output.scrollTop = output.scrollHeight;
 	}
@@ -354,7 +376,7 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
     document.documentElement.classList.add('terminal-mode');
     // Consume widget session lines (one-shot handoff from TerminalWidget)
     // Try direct widget element first (for hotkey/programmatic opens), then fallback to localStorage
-    let sessionLines: { text: string; cls: string }[] | null = null;
+    let sessionLines: { text: string; cls: string; href?: string }[] | null = null;
     const widgetEl = document.getElementById('terminal-widget') as (HTMLElement & { __terminal?: TerminalWidgetBridge }) | null;
     if (widgetEl?.__terminal?.outputBuffer) {
       sessionLines = widgetEl.__terminal.outputBuffer;
@@ -364,13 +386,13 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
       const lsLines = lsGet('terminal:session-lines');
       if (lsLines) {
         try {
-          sessionLines = JSON.parse(lsLines) as { text: string; cls: string }[];
+          sessionLines = JSON.parse(lsLines) as { text: string; cls: string; href?: string }[];
         } catch { /* malformed — skip */ }
         try { localStorage.removeItem('terminal:session-lines'); } catch { /* private browsing */ }
       }
     }
     if (sessionLines) {
-      for (const { text, cls } of sessionLines) appendLine(text, cls);
+      for (const { text, cls, href } of sessionLines) appendLine(text, cls, href);
     }
     // Pre-populate history from widget session (persists — not deleted)
     if (widgetEl?.__terminal?.historyBuffer?.length) {
@@ -481,11 +503,11 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 		else openMode();
 	}
 
-	function flushLines(lines: string[]) {
-		for (const ln of lines) {
+	function flushLines(lines: string[], hrefs?: (string | undefined)[]) {
+		lines.forEach((ln, i) => {
 			if (ln === '__CLEAR__') clearOutput();
-			else appendLine(ln, 'text-ink');
-		}
+			else appendLine(ln, 'text-ink', hrefs?.[i]);
+		});
 	}
 
 	function runLine(raw: string) {
@@ -532,11 +554,11 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 		const bodyLines = result.lines.filter((l) => l !== '__CLEAR__');
 
 		if (bodyLines.length > 0 && shouldUsePager(bodyLines)) {
-			openPager(bodyLines);
+			openPager(expandRows(bodyLines));
 			return;
 		}
 
-		flushLines(result.lines);
+		flushLines(result.lines, result.hrefs);
 		queueMicrotask(() => input.focus());
 	}
 

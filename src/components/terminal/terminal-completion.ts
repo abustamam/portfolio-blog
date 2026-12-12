@@ -20,6 +20,8 @@ const COMMANDS = [
   'exit',
   'whoami',
   'work',
+  'results',
+  'contact',
   'stack',
   'resume',
   'start-here',

@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import { isPublished, readingStats } from '../utils/content';
 import type { SiteTerminalData } from './terminal/terminal-types';
-import { runCommandLine } from './terminal/terminal-commands';
+import { runCommandLine, splitRow } from './terminal/terminal-commands';
 import { hrefFrom } from '../consts/hosts';
 
 interface Props {
@@ -58,6 +58,8 @@ function hrefFor(text: string): string | undefined {
   return undefined;
 }
 
+const CHIPS = ['work', 'results', 'resume', 'contact'];
+
 type Row = { kind: 'echo'; cwd: string; cmd: string } | { kind: 'out'; text: string; href?: string };
 const rows: Row[] = [];
 let scriptState = { cwd: '~' };
@@ -65,10 +67,11 @@ for (const cmd of script) {
   rows.push({ kind: 'echo', cwd: scriptState.cwd, cmd });
   const result = runCommandLine(cmd, scriptState, terminalData);
   scriptState = result.next;
-  for (const text of result.lines) {
-    if (text === '__CLEAR__') continue;
-    rows.push({ kind: 'out', text, href: hrefFor(text) });
-  }
+  result.lines.forEach((text, i) => {
+    if (text === '__CLEAR__') return;
+    const given = result.hrefs?.[i];
+    rows.push({ kind: 'out', text, href: given ? hrefFrom(Astro.url.pathname, given) : hrefFor(text) });
+  });
 }
 const hasScript = rows.length > 0;
 ---
@@ -131,11 +134,23 @@ const hasScript = rows.length > 0;
     aria-label="Terminal output"
   >{rows.map((row) => row.kind === 'echo' ? (
     <div class="mb-0.5 font-mono text-xs text-ink whitespace-pre-wrap" data-script-row="echo"><span class="text-accent">{row.cwd} $ </span><span data-cmd={row.cmd}>{row.cmd}</span></div>
-  ) : (
-    <div class="mb-0.5 font-mono text-xs text-mute whitespace-pre-wrap" data-script-row="out">{row.href
-      ? <a href={row.href} class="text-mute underline decoration-line underline-offset-2 hover:text-ink">{row.text}</a>
-      : row.text}</div>
-  ))}</div>
+  ) : (() => {
+    const cells = splitRow(row.text);
+    const Tag = row.href ? 'a' : 'div';
+    return (
+      <Tag
+        href={row.href}
+        class:list={[
+          'mb-0.5 font-mono text-xs text-mute',
+          cells ? 'grid grid-cols-[max-content_minmax(0,1fr)] gap-x-[2ch] items-start' : 'whitespace-pre-wrap',
+          row.href && 'block underline decoration-line underline-offset-2 hover:text-ink',
+        ]}
+        data-script-row="out"
+      >{cells
+        ? <Fragment><span data-cell class="whitespace-nowrap">{cells[0]}</span>{' '}<span data-cell class="min-w-0 whitespace-pre-wrap break-words">{cells[1]}</span></Fragment>
+        : row.text}</Tag>
+    );
+  })())}</div>
 
   <!-- Prompt row -->
   <form
@@ -170,6 +185,22 @@ const hasScript = rows.length > 0;
       ></span>
     </div>
   </form>
+
+  <!-- Command chips: run a command as if typed. Hidden with the rest while minimized. -->
+  <div
+    id="widget-chips"
+    role="group"
+    aria-label="Run a command"
+    class="border-t border-line shrink-0 flex flex-wrap items-center gap-2 px-4 py-2"
+  >
+    {CHIPS.map((c) => (
+      <button
+        type="button"
+        data-chip={c}
+        class="ui-meta text-mute min-h-6 min-w-6 px-2.5 border border-line rounded hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      >{c}</button>
+    ))}
+  </div>
 </div>
 
 <!-- Shown in place of the widget after Close. Page-view state only. -->
@@ -189,7 +220,8 @@ const hasScript = rows.length > 0;
 ></script>
 
 <script>
-  import { runCommandLine } from './terminal/terminal-commands';
+  import { runCommandLine, splitRow } from './terminal/terminal-commands';
+  import { hrefFrom } from '../consts/hosts';
   import { getCompletion } from './terminal/terminal-completion';
   import type { SiteTerminalData, TerminalState, TerminalWidgetBridge } from './terminal/terminal-types';
 
@@ -222,7 +254,7 @@ const hasScript = rows.length > 0;
     let historyIndex = -1;
     let historyDraft = '';
     // Output buffer for serialization on expand (Task 4)
-    const outputBuffer: { text: string; cls: string }[] = [];
+    const outputBuffer: { text: string; cls: string; href?: string }[] = [];
 
     // localStorage helpers
     function lsGet(key: string): string | null {
@@ -233,13 +265,31 @@ const hasScript = rows.length > 0;
     }
 
     // Output
-    function appendLine(text: string, cls = 'text-mute') {
-      const row = document.createElement('div');
-      row.className = `mb-0.5 font-mono text-xs whitespace-pre-wrap ${cls}`;
-      row.textContent = text;
+    // A `left\tright` line is a two-cell row: the left cell never wraps, the right wraps in its own column.
+    function appendLine(text: string, cls = 'text-mute', href?: string) {
+      const row = document.createElement(href ? 'a' : 'div');
+      row.className = `mb-0.5 font-mono text-xs ${cls}`;
+      if (href) {
+        (row as HTMLAnchorElement).href = hrefFrom(window.location.pathname, href);
+        row.classList.add('block', 'underline', 'decoration-line', 'underline-offset-2', 'hover:text-ink');
+      }
+      const cells = splitRow(text);
+      if (cells) {
+        row.classList.add('grid', 'grid-cols-[max-content_minmax(0,1fr)]', 'gap-x-[2ch]', 'items-start');
+        const left = document.createElement('span');
+        left.className = 'whitespace-nowrap';
+        left.textContent = cells[0];
+        const right = document.createElement('span');
+        right.className = 'min-w-0 whitespace-pre-wrap break-words';
+        right.textContent = cells[1];
+        row.append(left, ' ', right);
+      } else {
+        row.classList.add('whitespace-pre-wrap');
+        row.textContent = text;
+      }
       output.appendChild(row);
       output.scrollTop = output.scrollHeight;
-      outputBuffer.push({ text, cls });
+      outputBuffer.push({ text, cls, href });
     }
 
     function appendEcho(line: string) {
@@ -272,7 +322,7 @@ const hasScript = rows.length > 0;
     }
 
     // Run a command — no pager (stream all lines into scrollable output)
-    function runLine(raw: string) {
+    function runLine(raw: string, opts: { focus?: boolean } = {}) {
       const line = raw.trim();
       if (!line) return;
       appendEcho(line);
@@ -303,11 +353,23 @@ const hasScript = rows.length > 0;
         output.textContent = '';
         outputBuffer.length = 0;
       }
-      for (const ln of result.lines) {
-        if (ln !== '__CLEAR__') appendLine(ln, 'text-ink');
-      }
-      queueMicrotask(() => input.focus());
+      result.lines.forEach((ln, i) => {
+        if (ln !== '__CLEAR__') appendLine(ln, 'text-ink', result.hrefs?.[i]);
+      });
+      if (opts.focus !== false) queueMicrotask(() => input.focus());
     }
+
+    // Command chips: run the command exactly as if typed and submitted, keeping focus on the chip.
+    widget.querySelectorAll<HTMLButtonElement>('[data-chip]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cmd = chip.dataset.chip ?? '';
+        historyBuffer.push(cmd);
+        historyIndex = -1;
+        historyDraft = '';
+        runLine(cmd, { focus: false });
+        chip.focus({ preventScroll: true });
+      });
+    });
 
     // Track typing in real-time for cursor position
     input.addEventListener('input', () => syncCursor(input.value, input.selectionStart ?? undefined));
@@ -429,7 +491,9 @@ const hasScript = rows.length > 0;
     if (scripted) {
       output.querySelectorAll<HTMLElement>('[data-script-row]').forEach((row) => {
         const isEcho = row.dataset.scriptRow === 'echo';
-        outputBuffer.push({ text: row.textContent ?? '', cls: isEcho ? 'text-ink' : 'text-mute' });
+        const cells = Array.from(row.querySelectorAll<HTMLElement>('[data-cell]'));
+        const text = cells.length === 2 ? cells.map((c) => c.textContent ?? '').join('\t') : (row.textContent ?? '');
+        outputBuffer.push({ text, cls: isEcho ? 'text-ink' : 'text-mute', href: row.getAttribute('href') ?? undefined });
         const cmd = row.querySelector<HTMLElement>('[data-cmd]')?.dataset.cmd;
         if (isEcho && cmd) historyBuffer.push(cmd);
       });
@@ -514,7 +578,12 @@ const hasScript = rows.length > 0;
     var w = document.getElementById('terminal-widget');
     if (!w || !w.hasAttribute('data-scripted')) return;
     try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { return; }
+    // The intro plays once per session (the key is set when it starts playing).
+    try { if (sessionStorage.getItem('terminal-intro-played')) return; } catch (e) { /* storage blocked: play it */ }
     w.setAttribute('data-intro', 'pending');
+    // One load animation: the terminal types, so the wordmark does not draw.
+    var marks = document.querySelectorAll('[data-wordmark-animate]');
+    for (var i = 0; i < marks.length; i++) marks[i].classList.remove('is-drawing');
     // Typing would otherwise be announced one character at a time.
     var o = document.getElementById('widget-output');
     if (o) o.setAttribute('aria-live', 'off');
@@ -567,25 +636,17 @@ const hasScript = rows.length > 0;
       return;
     }
 
-    function reveal(row: HTMLElement) {
-      row.style.visibility = 'visible';
-      // Keep the newest line in view inside the terminal only (not the page).
-      const bottom = row.offsetTop + row.offsetHeight - output!.offsetTop;
-      if (bottom > output!.scrollTop + output!.clientHeight) {
-        output!.scrollTop = bottom - output!.clientHeight + 16;
-      }
+    function revealAll() {
+      rows.forEach((row) => { row.style.visibility = 'visible'; });
+      output!.scrollTop = output!.scrollHeight;
     }
 
-    function play(i: number) {
+    // Only the first command is typed; every later echo and output row appears when it ends.
+    function play() {
       if (done) return;
-      if (i >= rows.length) { later(finish, 250); return; }
-      const row = rows[i];
-      const cmdEl = row.querySelector<HTMLElement>('[data-cmd]');
-      if (row.dataset.scriptRow !== 'echo' || !cmdEl) {
-        reveal(row);
-        later(() => play(i + 1), 45);
-        return;
-      }
+      const row = rows[0];
+      const cmdEl = row?.querySelector<HTMLElement>('[data-cmd]');
+      if (!row || !cmdEl) { revealAll(); later(finish, 0); return; }
       const cmd = cmdEl.dataset.cmd ?? '';
       cmdEl.textContent = '';
       const cursor = document.createElement('span');
@@ -593,22 +654,22 @@ const hasScript = rows.length > 0;
       cursor.setAttribute('aria-hidden', 'true');
       cursor.className = 'inline-block align-middle w-1.75 h-3.25 bg-accent animate-[termBlink_1s_step-end_infinite]';
       row.appendChild(cursor);
-      reveal(row);
+      row.style.visibility = 'visible';
       let n = 0;
       const type = () => {
         if (done) return;
         n++;
         cmdEl.textContent = cmd.slice(0, n);
         if (n < cmd.length) later(type, 45);
-        else later(() => { cursor.remove(); play(i + 1); }, 260);
+        else later(() => { cursor.remove(); revealAll(); later(finish, 200); }, 260);
       };
-      later(type, i === 0 ? 350 : 380);
+      later(type, 350);
     }
 
     // Skip to the end if the visitor reaches for the terminal mid-intro.
     widget.addEventListener('pointerdown', (e) => {
       if (done) return;
-      const onLink = (e.target as HTMLElement).closest('a');
+      const onLink = (e.target as HTMLElement).closest('a, [data-chip]');
       finish();
       if (!onLink) queueMicrotask(() => input.focus());
     });
@@ -617,7 +678,8 @@ const hasScript = rows.length > 0;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((en) => en.isIntersecting)) {
         observer.disconnect();
-        play(0);
+        try { sessionStorage.setItem('terminal-intro-played', '1'); } catch { /* storage blocked */ }
+        play();
       }
     }, { threshold: 0.25 });
     observer.observe(widget);
