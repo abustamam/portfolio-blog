@@ -89,9 +89,9 @@ test.describe('hero terminal', () => {
     expect(hidden).toBe(0);
   });
 
-  // protects=after the intro no scripted row's left cell wraps at 1280 or 375 (a label may wrap in its own column), at 1280 no row is more than two lines, and the whole session shows without an inner scroll;
-  // fails_when=a left cell wraps, a row wraps onto a third line at 1280, or #widget-output scrolls;
-  // no_claim=issue #276 asks for rows of at most 1.6 lines at 1280, which the figure labels cannot meet in a 29rem box (two lines); this checks the cells instead
+  // protects=after the intro no scripted row's left cell wraps at 1280 or 375 (a label may wrap in its own column), at 1280 no row is taller than 1.6 lines (issue #276's AC1), and the whole session shows without an inner scroll;
+  // fails_when=a left cell wraps, a row at 1280 is taller than 1.6 x 16 px (a label wraps beside its value), or #widget-output scrolls;
+  // no_claim=does not check row height at 375, where a label may wrap in its own column
   for (const width of [1280, 375]) {
     test(`the scripted session does not wrap mid-row or scroll at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 812 });
@@ -107,13 +107,13 @@ test.describe('hero terminal', () => {
           scroll: [out.scrollHeight, out.clientHeight],
           cellRows: cellRows.length,
           leftTall: cellRows.filter((r) => r.querySelector<HTMLElement>('[data-cell]')!.getBoundingClientRect().height > lh * 1.6).length,
-          lines: cellRows.map((r) => Math.round(r.getBoundingClientRect().height / lh)),
+          lines: rows.map((r) => r.getBoundingClientRect().height / lh),
         };
       });
-      expect(m.cellRows).toBe(4);
+      expect(m.cellRows).toBe(3);
       expect(m.leftTall).toBe(0);
       expect(m.scroll[0]).toBeLessThanOrEqual(m.scroll[1]);
-      if (width === 1280) for (const n of m.lines) expect(n).toBeLessThanOrEqual(2);
+      if (width === 1280) for (const n of m.lines) expect(n).toBeLessThanOrEqual(1.6);
     });
   }
 
@@ -140,7 +140,7 @@ test.describe('hero terminal', () => {
         iw: window.innerWidth,
       };
     });
-    expect(m.count).toBeGreaterThanOrEqual(4 + 3 + 12);
+    expect(m.count).toBeGreaterThanOrEqual(3 + 3 + 12);
     expect(m.tall).toBe(0);
     expect(m.sw).toBe(m.iw);
   });
@@ -245,6 +245,6 @@ test.describe('hero without JavaScript', () => {
     for (const cmd of ['~ $ whoami', '~ $ results']) {
       await expect(output.getByText(cmd, { exact: true })).toBeVisible();
     }
-    await expect(output.getByRole('link', { name: /interaction latency/ })).toHaveAttribute('href', '/work/edvo/');
+    await expect(output.getByRole('link', { name: /latency on large workspaces/ })).toHaveAttribute('href', '/work/edvo/');
   });
 });
