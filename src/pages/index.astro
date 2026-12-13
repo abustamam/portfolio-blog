@@ -6,14 +6,12 @@ import CareerLine from '../components/home/CareerLine.astro';
 import profilePic from '../assets/profile-pic.jpeg';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
 import { HOME_FIGURES } from '../consts/homeFigures';
-import { topSkills } from '../lib/skill-counts';
 import { isPublished } from '../utils/content';
 
 const work = await getCollection('work', ({ data }) => isPublished(data));
 const byId = new Map(work.map((w) => [w.id, w]));
 const CASE_STUDIES = ['salty-ai', 'edvo', 'salty'];
 const caseStudies = CASE_STUDIES.map((id) => byId.get(id)).filter((e) => e !== undefined);
-const skills = topSkills(work.map((w) => w.data), 12);
 
 // The hero terminal replays these commands. Each one is a real command, so a
 // visitor who types it gets the same output.
@@ -78,7 +76,7 @@ const heroScript = ['whoami', 'results'];
   <!-- 2. Results -->
   <section class="px-gutter py-10 border-b border-line bg-surface" aria-labelledby="numbers-heading">
     <h2 id="numbers-heading" class="ui-label m-0 mb-6">Results</h2>
-    <ul class="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
+    <ul class="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-7">
       {HOME_FIGURES.map((f) => (
         <li class="min-w-0" data-figure={f.entry}>
           <a href={`/work/${f.entry}/`} class="block no-underline text-ink group">
@@ -114,26 +112,14 @@ const heroScript = ['whoami', 'results'];
     </div>
   </section>
 
-  <!-- 5. Stack and contact -->
-  <section class="px-gutter py-12" aria-labelledby="stack-heading">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-10">
-      <div class="min-w-0">
-        <h2 id="stack-heading" class="ui-label m-0 mb-5">Stack</h2>
-        <ul class="list-none m-0 p-0 font-sans text-13 text-ink flex flex-col gap-y-1.5" aria-label="Most used skills">
-          {skills.map(([skill]) => (
-            <li>{skill}</li>
-          ))}
-        </ul>
-      </div>
-      <div class="min-w-0">
-        <h2 class="ui-label m-0 mb-5">Contact</h2>
-        <ul class="list-none m-0 p-0 flex flex-col gap-3 font-sans text-13">
-          <li><a href="mailto:info@bustamam.tech" class="text-accent no-underline">info@bustamam.tech</a></li>
-          <li><a href="https://github.com/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">GitHub <span class="text-faint">github.com/abustamam</span></a></li>
-          <li><a href="https://www.linkedin.com/in/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">LinkedIn <span class="text-faint">linkedin.com/in/abustamam</span></a></li>
-          <li><a href="/rasheed-bustamam-resume.pdf" class="text-ink no-underline">Résumé <span class="text-faint">PDF</span></a></li>
-        </ul>
-      </div>
-    </div>
+  <!-- 5. Contact -->
+  <section class="px-gutter py-12" aria-labelledby="contact-heading">
+    <h2 id="contact-heading" class="ui-label m-0 mb-5">Contact</h2>
+    <ul class="list-none m-0 p-0 flex flex-col sm:flex-row sm:flex-wrap gap-x-10 gap-y-3 font-sans text-13">
+      <li><a href="mailto:info@bustamam.tech" class="text-accent no-underline">info@bustamam.tech</a></li>
+      <li><a href="https://github.com/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">GitHub <span class="text-faint">github.com/abustamam</span></a></li>
+      <li><a href="https://www.linkedin.com/in/abustamam" target="_blank" rel="noreferrer" class="text-ink no-underline">LinkedIn <span class="text-faint">linkedin.com/in/abustamam</span></a></li>
+      <li><a href="/rasheed-bustamam-resume.pdf" class="text-ink no-underline">Résumé <span class="text-faint">PDF</span></a></li>
+    </ul>
   </section>
 </BaseLayout>

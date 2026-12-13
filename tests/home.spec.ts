@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
+import { HOME_FIGURES } from '../src/consts/homeFigures';
 
 // Words that sell consulting. None may appear on a portfolio page.
 const CONSULTING_WORDS = ['limited capacity', 'fractional', 'hire me', 'engagement', 'a few clients at a time', 'start a conversation'];
@@ -15,7 +16,7 @@ test('the home page has five sections in order', async ({ page }) => {
     .evaluateAll((sections) =>
       sections.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''),
     );
-  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Results', 'Career', 'Case studies', 'Stack']);
+  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Results', 'Career', 'Case studies', 'Contact']);
   const cases = await page.locator('[data-case-study]').evaluateAll((els) => els.map((e) => e.getAttribute('data-case-study')));
   expect(cases).toEqual(['salty-ai', 'edvo', 'salty']);
   for (const id of cases) {
@@ -70,13 +71,13 @@ test('81 and 1,000 ms are not repeated outside the strip and one sentence', asyn
   }
 });
 
-// protects=each of the four numbers links to the case study it comes from, and the sourced figure keeps its source note;
-// fails_when=a number links to the wrong entry, a value changes, or the ~$150M note is dropped;
+// protects=each of the three numbers links to the case study it comes from, the sourced figure keeps its source note, and no tool count or skills list is on the home page (issue #282);
+// fails_when=a number links to the wrong entry, a value changes, the ~$150M note is dropped, a fourth figure returns, a 49 appears in the Results section, or the Stack list returns;
 // no_claim=does not prove the numbers are true (scripts/home-figures.test.ts checks each against its work entry)
-test('the four numbers link to their case studies', async ({ page }) => {
+test('the three numbers link to their case studies', async ({ page }) => {
   await page.goto('/');
   const items = page.locator('[data-figure]');
-  await expect(items).toHaveCount(4);
+  await expect(items).toHaveCount(HOME_FIGURES.length);
   const rows = await items.evaluateAll((els) =>
     els.map((el) => ({ entry: el.getAttribute('data-figure'), href: el.querySelector('a')?.getAttribute('href'), text: (el as HTMLElement).innerText.replace(/\s+/g, ' ') })),
   );
@@ -84,13 +85,28 @@ test('the four numbers link to their case studies', async ({ page }) => {
     ['edvo', '/work/edvo/'],
     ['salty-ai', '/work/salty-ai/'],
     ['salty', '/work/salty/'],
-    ['gavelup', '/work/gavelup/'],
   ]);
   expect(rows[0].text).toContain('1,000 ms → under 100 ms');
   expect(rows[1].text).toContain('81 → 0');
   expect(rows[2].text).toContain('~$150M');
   expect(rows[2].text).toContain('S&P Capital IQ');
-  expect(rows[3].text).toContain('49');
+  await expect(page.locator('[data-figure="gavelup"]')).toHaveCount(0);
+  expect(await page.locator('section[aria-labelledby="numbers-heading"]').innerText()).not.toContain('49');
+  await expect(page.locator('[aria-label="Most used skills"]')).toHaveCount(0);
+  await expect(page.locator('#stack-heading')).toHaveCount(0);
+});
+
+// protects=the three figures sit in one row at 800px and at 1280px;
+// fails_when=the Results grid has fewer than three columns at any width from 640px up (the old two-column layout wrapped the third figure at 800px), so a figure sits under the others;
+// no_claim=does not check the figures' text or their widths, or the stacked layout below 640px
+test('the three figures share one row at 800px and 1280px', async ({ page }) => {
+  for (const width of [800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const tops = await page.locator('[data-figure]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+    expect(tops, `${width}px`).toHaveLength(HOME_FIGURES.length);
+    expect(Math.max(...tops) - Math.min(...tops), `${width}px: figure tops ${tops}`).toBeLessThanOrEqual(2);
+  }
 });
 
 // protects=the career chart at 1280px names six bars and the LayerOne marker, each one link to its work page, with acquisitions marked twice and nothing but names on the chart;
@@ -182,19 +198,35 @@ for (const width of [375, 1280]) {
 }
 
 // protects=a visitor reaches the résumé, GitHub and the email from the last section, and the home carries no consulting pitch;
-// fails_when=the PDF or GitHub link is missing, a mailto call to action appears outside contact, or a consulting word comes back;
-// no_claim=does not check the PDF itself (scripts/check-resume.mjs) or the page at 375px (the next test)
+// fails_when=the PDF, GitHub or LinkedIn link is missing or has another href, a mailto call to action appears outside contact, a consulting word comes back, or the contact section does not hold exactly four links;
+// no_claim=does not check the PDF itself (scripts/check-resume.mjs) or the page at 375px ('the home fits 375x812 with its primary link above the fold')
 test('the home has the résumé and contact links and no consulting text', async ({ page }) => {
   await page.goto('/');
-  const contact = page.locator('section[aria-labelledby="stack-heading"]');
+  const contact = page.locator('section[aria-labelledby="contact-heading"]');
   await expect(contact.getByRole('link', { name: /Résumé/ })).toHaveAttribute('href', '/rasheed-bustamam-resume.pdf');
   await expect(contact.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/abustamam');
+  await expect(contact.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/abustamam');
   await expect(contact.locator('a[href="mailto:info@bustamam.tech"]')).toHaveCount(1);
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(1);
   const body = (await page.locator('body').innerText()).toLowerCase();
   for (const w of CONSULTING_WORDS) expect(body, w).not.toContain(w);
-  // The stack list is the twelve most common skills, each with a count.
-  await expect(contact.getByRole('list', { name: /Most used skills/ }).locator('li')).toHaveCount(12);
+  await expect(contact.getByRole('link')).toHaveCount(4);
+});
+
+// protects=the four contact links sit in one row at 1280px and stack at 375px with no sideways scroll;
+// fails_when=the row wraps at desktop width, the links stay in a column at 1280px, or they overflow the viewport at 375px;
+// no_claim=does not check the links' targets (the test above does) or the page at other widths
+test('the contact links share a row at 1280px and stack at 375px', async ({ page }) => {
+  const tops = () => page.locator('section[aria-labelledby="contact-heading"] a').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const wide = await tops();
+  expect(wide).toHaveLength(4);
+  expect(Math.max(...wide) - Math.min(...wide)).toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const narrow = await tops();
+  expect(new Set(narrow).size).toBe(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 // protects=the home fits a phone: no sideways scroll and the primary link is above the fold;
@@ -257,7 +289,7 @@ test.describe('about and contact read for an employer', () => {
 });
 
 // protects=the contact list links LinkedIn, and the page ships no empty code block;
-// fails_when=LinkedIn is missing or the page ships an empty <pre> (the Stack list is checked in terminal.spec.ts);
+// fails_when=LinkedIn is missing or the page ships an empty <pre> (the `stack` command is checked in terminal.spec.ts);
 // no_claim=does not check how a particular reader or crawler converts the page
 test('the home links LinkedIn and reads cleanly as plain text', async ({ page }) => {
   await page.goto('/');

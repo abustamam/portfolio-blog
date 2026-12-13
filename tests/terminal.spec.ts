@@ -160,20 +160,6 @@ test.describe('terminal commands', () => {
     }
   });
 
-  // protects=the home page's Stack list and the terminal's `stack` command show the same twelve skills (the home page without counts);
-  // fails_when=either surface stops reading src/lib/skill-counts.ts, or one of them changes a skill, a count or the order;
-  // no_claim=does not recompute the counts from the content files (scripts/skill-counts.test.ts does)
-  test('the home Stack list matches the terminal stack output', async ({ page }) => {
-    const terminal = (await runInShellRows(page, 'stack')).map(([skill, count]) => [skill, Number(count)]);
-    await page.goto('/');
-    const home = await page
-      .getByRole('list', { name: /Most used skills/ })
-      .locator('li')
-      .evaluateAll((lis) => lis.map((li) => li.textContent?.trim()));
-    expect(home).toHaveLength(12);
-    expect(home).toEqual(terminal.map(([skill]) => skill));
-  });
-
   // protects=resume points at the PDF, and help lists the command set including results and contact, and tab completion offers results;
   // fails_when=resume prints another path, help omits results, or still names offers/capacity, or completing "resu" does not offer results;
   // no_claim=does not check that the PDF exists, which check-resume and the build do

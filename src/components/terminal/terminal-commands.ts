@@ -42,7 +42,7 @@ const MAN_PAGES: Record<string, string[]> = {
 	],
 	results: [
 		'NAME',
-		'  results — the four numbers, each linked to its case study',
+		'  results — the three numbers, each linked to its case study',
 		'',
 		'SYNOPSIS',
 		'  results',
