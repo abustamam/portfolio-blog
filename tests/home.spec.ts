@@ -55,19 +55,20 @@ test('a case-study row is the company, its role and dates, and the outcome', asy
   }
 });
 
-// protects=each headline number is stated once or twice on the whole home page outside the terminal (the strip, and at most one outcome sentence), header and footer included;
-// fails_when=a chart, caption or repeated sentence puts "81" or "1,000 ms" on the page a third time, the terminal widget is missing, or the page text is empty so the count reads nothing;
-// no_claim=does not check the terminal's own output, nor numbers other than these two
+// protects=each headline number is stated once or twice on the whole home page outside the terminal (the strip, and at most one outcome sentence; 60% and 90% also in the hero subhead, so three), header and footer included;
+// fails_when=a chart, caption or repeated sentence puts "81", "1,000 ms", "60%" or "90%" on the page past its limit, the terminal widget is missing, or the page text is empty so the count reads nothing;
+// no_claim=does not check the terminal's own output, nor numbers other than these four
 test('81 and 1,000 ms are not repeated outside the strip and one sentence', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#terminal-widget')).toHaveCount(1);
   const count = (text: string, re: RegExp) => text.match(re)?.length ?? 0;
   const pageText = await page.locator('body').innerText();
   const widgetText = await page.locator('#terminal-widget').innerText();
-  for (const re of [/\b81\b/g, /1,000 ms/g]) {
+  // 60% and 90% are also in the hero subhead, so they may appear three times: hero, strip, one outcome sentence.
+  for (const [re, max] of [[/\b81\b/g, 2], [/1,000 ms/g, 2], [/60%/g, 3], [/90%/g, 3]] as const) {
     const outside = count(pageText, re) - count(widgetText, re);
     expect(outside, `${re} outside the terminal`).toBeGreaterThanOrEqual(1);
-    expect(outside, `${re} outside the terminal`).toBeLessThanOrEqual(2);
+    expect(outside, `${re} outside the terminal`).toBeLessThanOrEqual(max);
   }
 });
 
@@ -93,7 +94,7 @@ test('the three numbers link to their case studies', async ({ page }) => {
   expect(results).not.toContain('$150M');
   expect(results).not.toContain('S&P');
   await expect(page.locator('[data-figure="gavelup"]')).toHaveCount(0);
-  expect(await page.locator('section[aria-labelledby="numbers-heading"]').innerText()).not.toContain('49');
+  expect(results).not.toContain('49');
   await expect(page.locator('[aria-label="Most used skills"]')).toHaveCount(0);
   await expect(page.locator('#stack-heading')).toHaveCount(0);
 });

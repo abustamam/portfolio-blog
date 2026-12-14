@@ -5,7 +5,7 @@ import TerminalWidget from '../components/TerminalWidget.astro';
 import CareerLine from '../components/home/CareerLine.astro';
 import profilePic from '../assets/profile-pic.jpeg';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
-import { HOME_FIGURES } from '../consts/homeFigures';
+import { HOME_FIGURES, QUOTE_SUCCESS_PCT } from '../consts/homeFigures';
 import { isPublished } from '../utils/content';
 
 const work = await getCollection('work', ({ data }) => isPublished(data));
@@ -41,7 +41,7 @@ const heroScript = ['whoami', 'stack'];
           I build products and measure whether they worked.
         </h1>
         <p class="mt-6.5 max-w-[560px] font-serif text-lg leading-[1.55] text-mute">
-          At Edvo I wrote a canvas rendering engine in Rust and WebAssembly. At CDK Global I led the team that took automated insurance quotes from 60% to 90% success. At Salty I built the CRM that 25 specialists work from.
+          At Edvo I wrote a canvas rendering engine in Rust and WebAssembly. At CDK Global I led the team that took automated insurance quotes from {QUOTE_SUCCESS_PCT.before}% to {QUOTE_SUCCESS_PCT.after}% success. At Salty I built the CRM that 25 specialists work from.
         </p>
         <div class="flex flex-wrap gap-3.5 mt-8">
           <a
@@ -82,7 +82,6 @@ const heroScript = ['whoami', 'stack'];
             <span class="block font-serif text-2xl font-medium tracking-tight text-ink group-hover:text-accent">{f.value}</span>
             <span class="block mt-1.5 font-serif text-base text-mute leading-snug">{f.label}</span>
           </a>
-          {f.note && <p class="ui-meta mt-1.5 m-0">{f.note}</p>}
         </li>
       ))}
     </ul>

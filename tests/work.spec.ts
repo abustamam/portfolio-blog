@@ -106,8 +106,8 @@ test.describe('flagship case studies', () => {
     expect(prose.join('\n')).not.toMatch(/\bStudio\b|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
   });
 
-  // protects=the three case studies carry the decisions copy from issue #298 and drop the replaced lines;
-  // fails_when=a new paragraph or sentence is missing or reworded, or "close to instant" or the old Edvo paragraph returns;
+  // protects=/work/salty-ai/ carries the specialist count, the warm-lead definition and the reached-submission sentence from issue #298;
+  // fails_when=one of those sentences is missing or reworded, or "close to instant" returns;
   // no_claim=does not check the copy's truth, the figures (scripts/home-figures.test.ts) or the page layout
   test('Salty.ai states the specialist count and what a warm lead is', async ({ page }) => {
     await page.goto('/work/salty-ai/');
@@ -118,6 +118,9 @@ test.describe('flagship case studies', () => {
     expect(body).not.toContain('close to instant');
   });
 
+  // protects=/work/edvo/ carries the four rendering-engine paragraphs from issue #298 word for word and Rust in Skills;
+  // fails_when=a paragraph is missing or reworded, "Graph traversal was the performance-critical part" returns, or Rust leaves Skills;
+  // no_claim=does not check the copy's truth, the latency figures (scripts/home-figures.test.ts) or the page layout
   test('Edvo shows the rendering engine decisions and Rust', async ({ page }) => {
     await page.goto('/work/edvo/');
     const body = await page.locator('main').innerText();
@@ -131,13 +134,19 @@ test.describe('flagship case studies', () => {
     await expect(page.locator('dt', { hasText: 'Skills' }).locator('xpath=following-sibling::dd[1]')).toContainText('WebAssembly, Rust, Electron');
   });
 
+  // protects=/work/salty/ carries the two auto-fix paragraphs from issue #298 word for word, its outcome states 60% to 90% and the $150M figure, and the MarketScreener source stays linked;
+  // fails_when=a paragraph is missing or reworded, either phrase is not in the outcome section, or the source link goes;
+  // no_claim=does not check the copy's truth or the figures (scripts/home-figures.test.ts)
   test('CDK Global shows auto-fix and the 60% to 90% outcome with its source', async ({ page }) => {
     await page.goto('/work/salty/');
     const body = await page.locator('main').innerText();
-    expect(body).toContain('I set up a daily process we called auto-fix. Every day we tallied that day’s errors by class.');
-    expect(body).toContain('Quote success went from 60% to 90% in two months. That process is what I was promoted to Staff Software Engineer for.');
-    expect(body).toContain('from 60% to 90% in two months');
-    expect(body).toContain('about $150M');
+    for (const text of [
+      'I set up a daily process we called auto-fix. Every day we tallied that day’s errors by class. A dashboard showed the most frequent classes, the exact page each one happened on, and what was supposed to happen there. The three of us split the list, working closely with the quoting team.',
+      'Quote success went from 60% to 90% in two months. That process is what I was promoted to Staff Software Engineer for.',
+    ]) expect(body).toContain(text);
+    const outcome = await page.locator('[data-section="outcome"]').innerText();
+    expect(outcome).toContain('from 60% to 90% in two months');
+    expect(outcome).toContain('about $150M');
     await expect(page.locator(`a[href="${MARKETSCREENER}"]`)).not.toHaveCount(0);
   });
 

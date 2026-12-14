@@ -35,6 +35,6 @@ describe("home figures have one source", () => {
 	});
 	it("shows the three figures in the order edvo, salty, salty-ai, with no $150M", () => {
 		expect(HOME_FIGURES.map((f) => f.entry)).toEqual(["edvo", "salty", "salty-ai"]);
-		expect(HOME_FIGURES.some((f) => f.value.includes("$150M") || f.note !== undefined)).toBe(false);
+		expect(HOME_FIGURES.some((f) => f.value.includes("$150M") || "note" in f)).toBe(false);
 	});
 });

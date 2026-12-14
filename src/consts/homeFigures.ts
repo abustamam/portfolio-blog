@@ -10,8 +10,6 @@ export interface HomeFigure {
 	label: string;
 	/** Exact substrings of the entry's markdown (frontmatter included) that state the number. */
 	evidence: string[];
-	/** Shown beside the value, as the work entry shows it. */
-	note?: string;
 }
 
 // The numbers behind the home page. Everything shown is built from these.
