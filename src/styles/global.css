@@ -483,7 +483,7 @@ html.nav-open body {
 /* A work logo with a dark-mode picture draws both; the theme shows one. */
 .dark .work-logo[data-logo-theme='light'] { display: none; }
 .work-logo[data-logo-theme='dark'] { display: none; }
-.dark .work-logo[data-logo-theme='dark'] { display: inline; }
+.dark .work-logo[data-logo-theme='dark'] { display: block; }
 
 /* ── Dialog animation ─────────────────────────────── */
 dialog[open] {
