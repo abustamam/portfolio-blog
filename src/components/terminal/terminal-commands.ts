@@ -38,7 +38,7 @@ const MAN_PAGES: Record<string, string[]> = {
 		'DESCRIPTION',
 		'  Not everything is listed in help.',
 		'  If you found this page, you are already doing great.',
-		'  Try: whoami, hint, trace, coffee, and explore with cd.',
+		'  Try: whoami, hint, trace, and explore with cd.',
 	],
 	results: [
 		'NAME',
@@ -156,7 +156,7 @@ function catPost(data: SiteTerminalData, slug: string): string[] {
 		`── ${post.title} ──`,
 		`slug: ${post.id}  date: ${post.pubDate}${post.tag ? `  tag: ${post.tag}` : ''}${post.readMin != null ? `  ${post.readMin} min` : ''}`,
 		'',
-		post.body.trimEnd(),
+		...post.body.trimEnd().split('\n'),
 		'',
 	];
 	return meta;
@@ -231,7 +231,6 @@ export function runCommandLine(
 			lines: [
 				'try: man easter-eggs',
 				'try: trace',
-				'try: coffee',
 				'try: cd writing && ls',
 			],
 		};
@@ -247,21 +246,6 @@ export function runCommandLine(
 				'#2  0x00c0ffee in main ()',
 				'    at life.c:1',
 				'note: try turning it off and on again',
-			],
-		};
-	}
-
-	if (alias === 'coffee') {
-		return {
-			next: state,
-			lines: [
-				'     ( (',
-				'      ) )',
-				'   .______.',
-				'   |      |]',
-				'   \\      /',
-				"    `----'",
-				'> brewing ideas',
 			],
 		};
 	}

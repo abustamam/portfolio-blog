@@ -439,7 +439,6 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
     setFocused(true);
     queueMicrotask(() => input.focus());
     syncViewportHeight();
-    lsSet('terminal:open', '1');
   }
 
   function closeMode() {
@@ -449,7 +448,6 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
     historyDraft = '';
     isOpen = false;
     isClosing = true;
-    lsSet('terminal:open', '0');
     // Fade out before hiding
     shell.style.transition = 'transform 0.15s ease-in, opacity 0.15s ease-in';
     shell.style.transform = 'translateY(10px)';
@@ -630,6 +628,11 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 			}
 			return;
 		}
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			closeMode();
+			return;
+		}
 		// Ctrl+L — clear output
 		if (e.ctrlKey && !e.shiftKey && e.key === 'l') {
 			e.preventDefault();
@@ -724,7 +727,8 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 	const savedCwd = lsGet('terminal:cwd');
 	const savedColor = lsGet('terminal:theme');
 	const savedBrightness = lsGet('theme');
-	const savedOpen = lsGet('terminal:open');
+	// Full-screen mode is never restored on load; drop the legacy key once.
+	try { localStorage.removeItem('terminal:open'); } catch { /* private browsing */ }
 	if (savedCwd) state = { cwd: savedCwd };
 	if (savedColor && savedColor !== 'inherit') {
 		const applyColor = (window as any).__applyColorTheme;
@@ -738,8 +742,6 @@ const terminalJson = JSON.stringify(terminalData).replace(/</g, '\\u003c');
 		const applyBrightness = (window as any).__applyBrightness;
 		if (applyBrightness) applyBrightness(savedBrightness);
 	}
-	if (savedOpen === '1') openMode();
-
 	setExpandButtonState(false);
 	renderCwd();
 

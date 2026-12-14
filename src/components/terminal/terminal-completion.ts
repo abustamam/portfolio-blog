@@ -28,7 +28,6 @@ const COMMANDS = [
   'hint',
   'theme',
   'trace',
-  'coffee',
   '..',
 ];
 
