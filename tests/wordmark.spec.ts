@@ -91,3 +91,158 @@ test.describe('wordmark draw animation', () => {
     await expect(page.locator('.brand-logo-wrap')).not.toHaveClass(/is-drawing/);
   });
 });
+
+test.describe('name wordmark motion', () => {
+  const MARK = '.wordmark';
+  // Resting width of the plain-text wordmark at size=17px, measured at 898c51e
+  // (before the per-letter markup), at a 1280px viewport where clamp() gives 17px.
+  const BASELINE_WIDTH = 169;
+
+  const settle = (page: import('@playwright/test').Page) =>
+    page.waitForFunction(
+      (sel) => document.querySelector(sel)!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'),
+      MARK,
+    );
+
+  const state = (page: import('@playwright/test').Page) =>
+    page.evaluate((sel) => {
+      const el = document.querySelector(sel)!;
+      const last = [...el.querySelectorAll('.wordmark__last .wl__c')].map((l) => getComputedStyle(l).fontWeight);
+      return { last, dot: getComputedStyle(el.querySelector('.wordmark__dot')!).opacity };
+    }, MARK);
+
+  // Samples the wordmark, its link and the first nav link every 50ms once fonts are loaded (a font swap is not the motion under test).
+  const sampler = (page: import('@playwright/test').Page, ms: number) =>
+    page.addInitScript((ms) => {
+      const out: { w: number; ax: number; nx: number; sweeping: boolean; waving: boolean }[] = [];
+      (window as any).__samples = out;
+      const t0 = performance.now();
+      const id = setInterval(() => {
+        const el = document.querySelector('.wordmark');
+        const nav = document.querySelector('nav[aria-label="Primary"] a');
+        if (el && nav && document.fonts.status === 'loaded') {
+          out.push({
+            w: el.getBoundingClientRect().width,
+            ax: el.closest('a')!.getBoundingClientRect().x,
+            nx: nav.getBoundingClientRect().x,
+            sweeping: el.classList.contains('is-sweeping'),
+            waving: el.classList.contains('is-waving'),
+          });
+        }
+        if (performance.now() - t0 > ms) clearInterval(id);
+      }, 50);
+    }, ms);
+
+  const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+
+  // protects=the name sweeps on the first page of a session and not on the second, ending at weight 700 with the dot shown;
+  // fails_when=/work/ first gets no is-sweeping, ends with a letter not at 700 or a hidden dot, or /about/ next carries is-drawing or is-sweeping;
+  // no_claim=does not check the sweep's look or timing; real Geist font, real session storage
+  test('sweeps on the first page, not on the next', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator(MARK)).toHaveClass(/is-sweeping/);
+    await settle(page);
+    const s = await state(page);
+    expect(s.last).toHaveLength(8);
+    expect(s.last.every((w) => w === '700')).toBe(true);
+    expect(s.dot).toBe('1');
+    await page.goto('/about/');
+    await expect(page.locator(MARK)).not.toHaveClass(/is-drawing/);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-sweeping/);
+  });
+
+  // protects=the home terminal takes the page's one animation, then the next page sweeps;
+  // fails_when=/ first gets is-sweeping or sets the session flag, or /work/ next does not sweep;
+  // no_claim=does not check the terminal's own typing (tests/home-hero.spec.ts)
+  test('yields to the home terminal, then the next page sweeps', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForTimeout(1200);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-sweeping/);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-drawing/);
+    expect(await page.evaluate(() => sessionStorage.getItem('name-wordmark-swept'))).toBeNull();
+    await page.goto('/work/');
+    await expect(page.locator(MARK)).toHaveClass(/is-sweeping/);
+  });
+
+  // protects=nothing around the name moves during the sweep;
+  // fails_when=the wordmark width varies by 0.5px or more, or the link's x or the nav's x does, across samples taken every 50ms while it sweeps;
+  // no_claim=samples are 50ms apart, so a shift shorter than that could be missed; desktop 1280px only
+  test('no layout shift through the sweep', async ({ page }) => {
+    await sampler(page, 1800);
+    await page.goto('/work/');
+    await page.waitForTimeout(2000);
+    const samples = await page.evaluate(() => (window as any).__samples as { w: number; ax: number; nx: number; sweeping: boolean }[]);
+    expect(samples.some((x) => x.sweeping)).toBe(true);
+    expect(samples.length).toBeGreaterThan(20);
+    expect(spread(samples.map((x) => x.w))).toBeLessThan(0.5);
+    expect(spread(samples.map((x) => x.ax))).toBeLessThan(0.5);
+    expect(spread(samples.map((x) => x.nx))).toBeLessThan(0.5);
+  });
+
+  // protects=reduced motion gets no sweep and no wave;
+  // fails_when=/work/ carries is-drawing, or hovering the link adds is-waving;
+  // no_claim=does not check the BT logo
+  test('reduced motion: no sweep, no wave', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/work/');
+    await expect(page.locator(MARK)).not.toHaveClass(/is-drawing/);
+    await page.locator(MARK).hover();
+    await page.waitForTimeout(150);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-waving/);
+  });
+
+  // protects=without JavaScript the name shows finished;
+  // fails_when=a Bustamam letter does not compute to 700 or the dot's opacity is not 1;
+  // no_claim=Chromium only
+  test('no JS: the finished name shows', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const page = await ctx.newPage();
+    await page.goto('/work/');
+    const s = await state(page);
+    expect(s.last.every((w) => w === '700')).toBe(true);
+    expect(s.dot).toBe('1');
+    await ctx.close();
+  });
+
+  // protects=a font that does not load never leaves the name half-drawn, and the next page may still sweep;
+  // fails_when=is-sweeping appears, is-drawing remains 700ms after DOMContentLoaded, or name-wordmark-swept is set;
+  // no_claim=aborts every .woff/.woff2 request, which stands in for a slow or failed font network
+  test('font blocked: finished state, flag unset', async ({ page }) => {
+    await page.route(/\.woff2?(\?|$)/, (r) => r.abort());
+    await page.goto('/work/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator(MARK)).not.toHaveClass(/is-drawing/, { timeout: 700 });
+    await expect(page.locator(MARK)).not.toHaveClass(/is-sweeping/);
+    expect(await page.evaluate(() => sessionStorage.getItem('name-wordmark-swept'))).toBeNull();
+  });
+
+  // protects=hovering the home link waves the name once, it ends, and nothing moves;
+  // fails_when=is-waving never appears, is still there after 1s, or the width, link x or nav x varies by 0.5px or more;
+  // no_claim=pointer hover only; the focus-visible path is not exercised
+  test('hover wave runs, ends, no shift', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await sampler(page, 4000);
+    await page.goto('/work/');
+    await settle(page);
+    await page.locator(MARK).hover();
+    await expect(page.locator(MARK)).toHaveClass(/is-waving/);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-waving/, { timeout: 1000 });
+    const samples = await page.evaluate(() => (window as any).__samples as { w: number; ax: number; nx: number; waving: boolean }[]);
+    const during = samples.filter((x) => x.waving);
+    expect(during.length).toBeGreaterThan(0);
+    expect(spread(samples.map((x) => x.w))).toBeLessThan(0.5);
+    expect(spread(samples.map((x) => x.ax))).toBeLessThan(0.5);
+    expect(spread(samples.map((x) => x.nx))).toBeLessThan(0.5);
+  });
+
+  // protects=the resting name is as wide as the old plain-text one (per-letter cells cost under 1px);
+  // fails_when=the width at 17px differs from the 898c51e baseline by 1px or more;
+  // no_claim=one font and viewport (1280px); says nothing about kerning of single pairs
+  test('resting width matches the plain-text baseline', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/work/');
+    await page.evaluate(() => document.fonts.ready);
+    const w = await page.locator(MARK).evaluate((el) => el.getBoundingClientRect().width);
+    expect(Math.abs(w - BASELINE_WIDTH)).toBeLessThan(1);
+  });
+});
