@@ -1,21 +1,95 @@
 ---
+// The name "Rasheed · Bustamam". Each letter sits in its own cell, as wide as
+// the letter's widest weight, so the sweep (400 to 700) and the hover wave
+// (400 to 500) never move the layout. The sweep plays on the first page of a
+// session that has no typing terminal, never under prefers-reduced-motion, and
+// without JS the finished name shows.
 interface Props {
   size?: string;
   class?: string;
 }
 const { size = '14px', class: className } = Astro.props;
+const first = [...'Rasheed'];
+const last = [...'Bustamam'];
 ---
 
 <span
   class:list={['wordmark', className]}
   role="img"
   aria-label="Rasheed Bustamam"
->
-  <!-- ><  no whitespace between spans — prevents gap in inline text rendering -->
-  <span class="wordmark__first">Rasheed</span
-  ><span class="wordmark__dot"> · </span
-  ><span class="wordmark__last">Bustamam</span>
-</span>
+  data-wordmark-animate
+><span class="wordmark__first" aria-hidden="true">{first.map((ch, i) => (
+    <span class="wordmark__letter" data-ch={ch} style={`--i:${i}`} data-last={i === first.length - 1 ? '' : undefined}><span class="wordmark__glyph">{ch}</span></span>
+  ))}</span><span class="wordmark__dot" aria-hidden="true"><span class="wordmark__dot-i"> · </span></span><span class="wordmark__last" aria-hidden="true">{last.map((ch, i) => (
+    <span class="wordmark__letter" data-ch={ch} style={`--i:${i}`} data-last={i === last.length - 1 ? '' : undefined}><span class="wordmark__glyph">{ch}</span></span>
+  ))}</span></span>
+<script is:inline>
+  // Runs during parse, before first paint, so a name that is about to sweep
+  // never flashes at its finished weight.
+  (function () {
+    var el = document.currentScript && document.currentScript.previousElementSibling;
+    if (!el || !el.hasAttribute('data-wordmark-animate')) return;
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!reducedMotion) return;
+
+    // Hover / focus wave. A wave always finishes; a new one starts after it.
+    var link = el.closest('a');
+    if (link) {
+      var wave = function () {
+        if (reducedMotion.matches || el.classList.contains('is-waving')) return;
+        el.classList.add('is-waving');
+      };
+      link.addEventListener('pointerenter', function () {
+        if (window.matchMedia('(hover:hover)').matches) wave();
+      });
+      link.addEventListener('focus', function () {
+        if (link.matches(':focus-visible')) wave();
+      });
+    }
+    // The last letter's animation ends the wave or the sweep. Once the sweep
+    // ends the name rests on its base styles, with neither class left over.
+    el.addEventListener('animationend', function (e) {
+      var last = e.target.parentNode && e.target.parentNode.hasAttribute('data-last');
+      if (!last) return;
+      if (e.animationName.indexOf('wm-wave') === 0) el.classList.remove('is-waving');
+      if (e.animationName.indexOf('wm-sweep') === 0) el.classList.remove('is-sweeping', 'is-drawing');
+    });
+
+    // Load sweep, once per session.
+    if (reducedMotion.matches || !document.fonts) return;
+    try {
+      if (sessionStorage.getItem('name-wordmark-swept')) return;
+    } catch (e) {
+      return;
+    }
+    el.classList.add('is-drawing');
+    var settled = false;
+    var timer = setTimeout(giveUp, 600);
+    function giveUp() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      el.classList.remove('is-drawing');
+    }
+    function go() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      // src/components/TerminalWidget.astro removes is-drawing from every
+      // [data-wordmark-animate] on the first home visit: the terminal took the
+      // page's one animation.
+      if (!el.classList.contains('is-drawing')) return;
+      try {
+        sessionStorage.setItem('name-wordmark-swept', '1');
+      } catch (e) {}
+      el.classList.add('is-sweeping');
+    }
+    document.fonts.load('700 1em "Geist Variable"').then(function (faces) {
+      if (faces && faces.length) go();
+      else giveUp();
+    }, giveUp);
+  })();
+</script>
 
 <style define:vars={{ size }}>
   .wordmark {
@@ -29,12 +103,89 @@ const { size = '14px', class: className } = Astro.props;
     font-weight: 400;
     color: var(--color-ink);
   }
-  .wordmark__dot {
-    font-weight: 400;
-    color: var(--color-accent);
-  }
   .wordmark__last {
     font-weight: 700;
     color: var(--color-ink);
+  }
+  .wordmark__dot {
+    display: inline-block;
+    white-space: pre;
+    font-weight: 400;
+    color: var(--color-accent);
+  }
+  .wordmark__dot-i {
+    display: inline-block;
+  }
+
+  /* One cell per letter, as wide as the letter's widest weight. */
+  .wordmark__letter {
+    display: inline-block;
+    position: relative;
+  }
+  .wordmark__letter::after {
+    content: attr(data-ch);
+    visibility: hidden;
+    font-weight: 500;
+  }
+  .wordmark__last .wordmark__letter::after {
+    font-weight: 700;
+  }
+  /* Tracking: the 500-weight reservation and lost kerning would otherwise make
+     the resting name wider than the plain-text one; tuned by measurement. */
+  .wordmark__first .wordmark__letter {
+    letter-spacing: -0.021em;
+  }
+  .wordmark__last .wordmark__letter {
+    letter-spacing: -0.008em;
+  }
+  /* Out of flow, so the cell's width is the reservation alone. Not a grid
+     item: a blockified glyph makes the copied name one letter per line. */
+  .wordmark__glyph {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Before the sweep: Bustamam light, the dot waiting. Inside the media
+       query so reduced motion can never strand the name half-drawn. */
+    .is-drawing .wordmark__last .wordmark__glyph {
+      font-weight: 400;
+    }
+    .is-drawing .wordmark__dot {
+      opacity: 0;
+      transform: translateX(-3px);
+    }
+    .is-sweeping .wordmark__last .wordmark__glyph {
+      animation: wm-sweep 420ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 55ms) both;
+    }
+    .is-sweeping .wordmark__dot {
+      animation: wm-dot-in 260ms ease-out 385ms both;
+    }
+    .is-waving .wordmark__first .wordmark__glyph {
+      animation: wm-wave 360ms ease-in-out calc(var(--i) * 40ms) both;
+    }
+    .is-waving .wordmark__dot-i {
+      animation: wm-dot-wave 360ms ease-in-out both;
+    }
+  }
+
+  @keyframes wm-sweep {
+    from { font-weight: 400; }
+    to { font-weight: 700; }
+  }
+  @keyframes wm-dot-in {
+    from { opacity: 0; transform: translateX(-3px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes wm-wave {
+    0%, 100% { font-weight: 400; }
+    50% { font-weight: 500; }
+  }
+  @keyframes wm-dot-wave {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(1px); }
   }
 </style>
