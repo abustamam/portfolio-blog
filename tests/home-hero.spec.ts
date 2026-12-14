@@ -12,6 +12,10 @@ function workSkills(): { skills: string[] }[] {
     .map((src) => ({ skills: (src.match(/^skills:\s*\[(.*)\]\s*$/m)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean) }));
 }
 
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 const HEADLINE = /Product engineer for AI-native teams\./;
 
 // protects=the home page leads with the employer-facing hero and the right title;
@@ -60,7 +64,7 @@ test.describe('hero terminal', () => {
     await expect(output).toContainText('~ $ stack');
     await expect(output.locator('.grid')).toHaveCount(12);
     const [topSkill, topCount] = topSkills(workSkills(), 12)[0];
-    await expect(output.locator('.grid').first()).toHaveText(new RegExp(`^\\s*${topSkill}\\s*${topCount}\\s*$`));
+    await expect(output.locator('.grid').first()).toHaveText(new RegExp(`^\\s*${escapeRe(topSkill)}\\s*${topCount}\\s*$`));
     await expect(output).not.toContainText('~ $ results');
     await expect(output).not.toContainText('~$150M');
     await expect(page.locator('#widget-input')).toBeVisible();
@@ -161,7 +165,7 @@ test.describe('hero terminal', () => {
   });
 
   // protects=each chip runs its command as if typed (echo and output), keeps focus on the chip, and does not scroll the page;
-  // fails_when=a chip appends no echo, moves focus to the prompt, scrolls the window, or contact is not a mailto link;
+  // fails_when=a chip appends no echo, moves focus to the prompt, scrolls the window, contact is not a mailto link, or results does not render the Edvo case-study link to /work/edvo/;
   // no_claim=does not check chip styling or the minimized state
   test('command chips run their command and keep focus and scroll', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -182,7 +186,7 @@ test.describe('hero terminal', () => {
   });
 
   // protects=the replay's last row is still inside the output box at 375 and 1440, so nothing scrolls after the intro;
-  // fails_when=#widget-output.scrollHeight exceeds its clientHeight after the replay, or the replay shows no stack rows;
+  // fails_when=#widget-output.scrollHeight exceeds its clientHeight after the replay, or the replay does not render the 12 stack rows;
   // no_claim=does not check row wrapping (the test above) or the typed-command output a visitor adds later
   for (const [width, height] of [[375, 812], [1440, 900]]) {
     test(`the replay fits the output box without scrolling at ${width}x${height}`, async ({ page }) => {
@@ -192,6 +196,7 @@ test.describe('hero terminal', () => {
       await expect(page.locator('#terminal-widget')).toHaveAttribute('data-intro-done', '', { timeout: 1_000 });
       const out = page.locator('#widget-output');
       await expect(out).toContainText('~ $ stack');
+      await expect(out.locator('.grid')).toHaveCount(12);
       const [sh, ch] = await out.evaluate((el) => [el.scrollHeight, el.clientHeight]);
       expect(sh).toBeLessThanOrEqual(ch);
     });
@@ -265,7 +270,7 @@ test.describe('hero terminal', () => {
 
 // protects=the three home case-study headings name the company once each, with the project after a slash when it has one;
 // fails_when=a heading drops its project name, or Salty reads as the same company twice;
-// no_claim=does not check the links, order or the cards' other text (tests/home.spec.ts)
+// no_claim=does not check the links or the cards' other text (tests/home.spec.ts)
 test('the case-study headings are told apart', async ({ page }) => {
   await page.goto('/');
   const headings = await page.locator('[data-case-study] h3').evaluateAll((els) =>
@@ -277,6 +282,9 @@ test('the case-study headings are told apart', async ({ page }) => {
 test.describe('hero without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
+  // protects=with JavaScript off the static session still renders: headline, links, the whoami and stack commands, and 12 skill rows led by the most-used skill;
+  // fails_when=the headline or either link is missing, whoami or stack is not shown, there are not exactly 12 rows, or the first row is not the top skill with its count;
+  // no_claim=does not check the replay's typing or the later rows' order
   test('shows headline, subhead, links and the static session', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText(HEADLINE);
@@ -289,5 +297,7 @@ test.describe('hero without JavaScript', () => {
       await expect(output.getByText(cmd, { exact: true })).toBeVisible();
     }
     await expect(output.locator('.grid')).toHaveCount(12);
+    const [topSkill, topCount] = topSkills(workSkills(), 12)[0];
+    await expect(output.locator('.grid').first()).toHaveText(new RegExp(`^\\s*${escapeRe(topSkill)}\\s*${topCount}\\s*$`));
   });
 });
