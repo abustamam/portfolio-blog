@@ -14,6 +14,21 @@ This repo has neither file yet (2026-12-09). The decisions that exist are record
 `docs/ai-quiz-setup.md`, `docs/n8n-intake-setup.md`, `docs/url-shortener-series-decision.md` and
 `plans/README.md`; read the one for the area you are in.
 
+## The quality bar
+
+The site serves two audiences on two hosts, and each has its own bar. Both are targets, not
+descriptions of today. Judge every design, copy and motion choice against the reader's bar, not
+against what the business is now.
+
+- **Portfolio** (Rasheed Bustamam): the site of a senior software engineer whom a top-tier tech
+  company would pay seven figures a year to hire. A hiring manager at that level should find
+  nothing careless: no layout shift, no flash of the wrong state, no template defaults.
+- **Bustamam Technology** (the AI host): an AI-forward consulting agency that sells $10k
+  engagements to funded startups improving their AI practice, and runs AI training.
+
+The two sides keep separate identities. A visual idea from one (the BT logo's outline draw, for
+example) is not reused on the other just because it exists.
+
 ## File structure
 
 This is a **single-context repo**:
