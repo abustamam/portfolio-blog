@@ -14,6 +14,7 @@ const writing = defineCollection({
 			updatedDate: z.coerce.date().optional(),
 			heroImage: image().optional(),
 			audience: z.enum(['engineering', 'general']).default('engineering'), // /writing/ lists engineering first
+			listed: z.boolean().default(true), // false: served at its URL, left out of the index, the feeds and the rows under posts
 			series: z.string().optional(),
 			seriesOrder: z.number().optional(),
 			draft: z.boolean().optional(),

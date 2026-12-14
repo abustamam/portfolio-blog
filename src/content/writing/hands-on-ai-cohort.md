@@ -6,6 +6,7 @@ updatedDate: '2026-11-30'
 dek: "Not a course about AI. A few sessions where you point AI at your actual work and leave with something that runs."
 tag: "AI"
 audience: "general"
+listed: false
 kind: "Announcement"
 ---
 

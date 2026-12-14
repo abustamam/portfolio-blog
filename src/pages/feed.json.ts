@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 export async function GET(context: { site: URL }) {
-  const posts = (await getCollection('writing', ({ data }) => !data.draft))
+  const posts = (await getCollection('writing', ({ data }) => !data.draft && data.listed))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
   const feed = {
