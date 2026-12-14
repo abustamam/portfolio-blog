@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 // The wordmark must not depend on installed fonts: it is outlined paths, and
 // TECHNOLOGY's ink spans exactly BUSTAMAM's ink, left edge to right edge.
@@ -98,23 +98,25 @@ test.describe('name wordmark motion', () => {
   // (before the per-letter markup), at a 1280px viewport where clamp() gives 17px.
   const BASELINE_WIDTH = 169;
 
-  const settle = (page: import('@playwright/test').Page) =>
+  const settle = (page: Page) =>
     page.waitForFunction(
       (sel) => document.querySelector(sel)!.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'),
       MARK,
     );
 
-  const state = (page: import('@playwright/test').Page) =>
+  const state = (page: Page) =>
     page.evaluate((sel) => {
       const el = document.querySelector(sel)!;
-      const last = [...el.querySelectorAll('.wordmark__last .wl__c')].map((l) => getComputedStyle(l).fontWeight);
+      const last = [...el.querySelectorAll('.wordmark__last .wordmark__glyph')].map((l) => getComputedStyle(l).fontWeight);
       return { last, dot: getComputedStyle(el.querySelector('.wordmark__dot')!).opacity };
     }, MARK);
 
   // Samples the wordmark, its link and the first nav link every 50ms once fonts are loaded (a font swap is not the motion under test).
-  const sampler = (page: import('@playwright/test').Page, ms: number) =>
+  type Sample = { w: number; ax: number; nx: number; sweeping: boolean; waving: boolean };
+
+  const sampler = (page: Page, ms: number) =>
     page.addInitScript((ms) => {
-      const out: { w: number; ax: number; nx: number; sweeping: boolean; waving: boolean }[] = [];
+      const out: Sample[] = [];
       (window as any).__samples = out;
       const t0 = performance.now();
       const id = setInterval(() => {
@@ -134,6 +136,12 @@ test.describe('name wordmark motion', () => {
     }, ms);
 
   const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+
+  const expectNoShift = (samples: Sample[]) => {
+    expect(spread(samples.map((x) => x.w))).toBeLessThan(0.5);
+    expect(spread(samples.map((x) => x.ax))).toBeLessThan(0.5);
+    expect(spread(samples.map((x) => x.nx))).toBeLessThan(0.5);
+  };
 
   // protects=the name sweeps on the first page of a session and not on the second, ending at weight 700 with the dot shown;
   // fails_when=/work/ first gets no is-sweeping, ends with a letter not at 700 or a hidden dot, or /about/ next carries is-drawing or is-sweeping;
@@ -171,12 +179,10 @@ test.describe('name wordmark motion', () => {
     await sampler(page, 1800);
     await page.goto('/work/');
     await page.waitForTimeout(2000);
-    const samples = await page.evaluate(() => (window as any).__samples as { w: number; ax: number; nx: number; sweeping: boolean }[]);
+    const samples = await page.evaluate(() => (window as any).__samples as Sample[]);
     expect(samples.some((x) => x.sweeping)).toBe(true);
     expect(samples.length).toBeGreaterThan(20);
-    expect(spread(samples.map((x) => x.w))).toBeLessThan(0.5);
-    expect(spread(samples.map((x) => x.ax))).toBeLessThan(0.5);
-    expect(spread(samples.map((x) => x.nx))).toBeLessThan(0.5);
+    expectNoShift(samples);
   });
 
   // protects=reduced motion gets no sweep and no wave;
@@ -217,7 +223,7 @@ test.describe('name wordmark motion', () => {
 
   // protects=hovering the home link waves the name once, it ends, and nothing moves;
   // fails_when=is-waving never appears, is still there after 1s, or the width, link x or nav x varies by 0.5px or more;
-  // no_claim=pointer hover only; the focus-visible path is not exercised
+  // no_claim=pointer hover only; the focus-visible path is the keyboard test below
   test('hover wave runs, ends, no shift', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await sampler(page, 4000);
@@ -226,12 +232,56 @@ test.describe('name wordmark motion', () => {
     await page.locator(MARK).hover();
     await expect(page.locator(MARK)).toHaveClass(/is-waving/);
     await expect(page.locator(MARK)).not.toHaveClass(/is-waving/, { timeout: 1000 });
-    const samples = await page.evaluate(() => (window as any).__samples as { w: number; ax: number; nx: number; waving: boolean }[]);
+    const samples = await page.evaluate(() => (window as any).__samples as Sample[]);
     const during = samples.filter((x) => x.waving);
     expect(during.length).toBeGreaterThan(0);
-    expect(spread(samples.map((x) => x.w))).toBeLessThan(0.5);
-    expect(spread(samples.map((x) => x.ax))).toBeLessThan(0.5);
-    expect(spread(samples.map((x) => x.nx))).toBeLessThan(0.5);
+    expectNoShift(samples);
+  });
+
+  // protects=after the sweep the name rests on its base styles, so nothing that ends animations (reduced motion turning on) can undo it;
+  // fails_when=is-drawing or is-sweeping is still on the name once the sweep has settled, or Bustamam computes to less than 700 or the dot is hidden after reduced motion turns on;
+  // no_claim=Chromium only; reduced motion is switched on after the sweep, not during it
+  test('after the sweep the name rests on base styles', async ({ page }) => {
+    await page.goto('/work/');
+    await expect(page.locator(MARK)).toHaveClass(/is-sweeping/);
+    await settle(page);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-sweeping/);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-drawing/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const s = await state(page);
+    expect(s.last.every((w) => w === '700')).toBe(true);
+    expect(s.dot).toBe('1');
+  });
+
+  // protects=copying the name gives "Rasheed · Bustamam" once, on one line;
+  // fails_when=the selected text of the name has a line break or a doubled letter;
+  // no_claim=selection text only (what a copy puts on the clipboard); innerText is not asserted
+  test('copying the name gives it once, on one line', async ({ page }) => {
+    await page.goto('/work/');
+    await settle(page);
+    const text = await page.locator(MARK).evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return sel.toString();
+    });
+    expect(text).toBe('Rasheed \u00b7 Bustamam');
+  });
+
+  // protects=keyboard focus on the home link waves the name once, and the wave ends;
+  // fails_when=is-waving never appears after Tab, or is still there after 1s;
+  // no_claim=Chromium's :focus-visible heuristic for keyboard focus; the width is checked by the hover test
+  test('keyboard focus waves the name, then it ends', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/work/');
+    await settle(page);
+    const link = page.locator(`a:has(${MARK})`);
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await expect(page.locator(MARK)).toHaveClass(/is-waving/);
+    await expect(page.locator(MARK)).not.toHaveClass(/is-waving/, { timeout: 1000 });
   });
 
   // protects=the resting name is as wide as the old plain-text one (per-letter cells cost under 1px);
