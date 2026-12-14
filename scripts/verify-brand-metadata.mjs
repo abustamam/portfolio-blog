@@ -15,13 +15,17 @@ const requiredSnippets = [
   'href="/favicon-32.png"',
   'href="/favicon.ico"',
   'href="/apple-touch-icon.png"',
-  'brand-logo-svg',
+  'aria-label="Rasheed Bustamam"',
   'property="og:image"',
   'property="twitter:image"',
 ];
 for (const snippet of requiredSnippets) {
   if (!html.includes(snippet)) fail(`homepage missing snippet: ${snippet}`);
 }
+// The portfolio header shows the name wordmark, not the logo; the AI host keeps the logo (issue #296).
+if (html.includes('brand-logo-svg')) fail('homepage contains brand-logo-svg (the portfolio header shows the name wordmark)');
+const aiHome = readFileSync(join(dist, 'ai-guides/index.html'), 'utf8');
+if (!aiHome.includes('brand-logo-svg')) fail('ai-guides/index.html missing snippet: brand-logo-svg');
 
 // ── Every built HTML page ────────────────────────────────────────────────
 function walk(dir) {

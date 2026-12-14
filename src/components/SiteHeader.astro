@@ -1,6 +1,7 @@
 ---
 // SiteHeader.astro — responsive primary nav + drawer below lg
 import BrandLogo from './BrandLogo.astro';
+import Wordmark from './Wordmark.astro';
 import { TRAINING } from '../consts/aiCohort';
 import ThemePicker from './ThemePicker.astro';
 import { hrefFrom, isAiPath } from '../consts/hosts';
@@ -53,7 +54,7 @@ const ariaCurrent = (item: (typeof NAV)[number]) =>
     <!-- Brand -->
     <div class="flex items-center gap-3.5 shrink-0">
       <a href="/" class="flex items-center no-underline min-w-0 py-2">
-        <BrandLogo animate />
+        {onAiHost ? <BrandLogo animate /> : <Wordmark size="clamp(12px, 4vw, 17px)" />}
       </a>
     </div>
 

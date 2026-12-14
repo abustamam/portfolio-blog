@@ -162,7 +162,7 @@ const description = workDescription({ flagship, outcome, role, company, period, 
         data-work-meta
       >
         <p class:list={['font-sans text-13 text-ink m-0', hasMetaRows && 'pb-2 border-b border-line-soft']} data-work-summary>
-          {period} · <span class="capitalize">{type}</span>{badges.map((b) => ` · ${badgeWords[b] ?? b}`).join('')}
+          {period}{!flagship && <> · <span class="capitalize">{type}</span></>}{badges.map((b) => ` · ${badgeWords[b] ?? b}`).join('')}
         </p>
         {hasMetaRows && <dl class="m-0">
           {location && (
