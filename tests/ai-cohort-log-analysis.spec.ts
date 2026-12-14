@@ -57,9 +57,22 @@ test.describe('log analysis kit page', () => {
     await expect(page.locator('[data-connected-questions] > li')).toHaveCount(5);
     await expect(page.locator('[data-connected-compare] tbody tr')).toHaveCount(4);
     await expect(page.locator('#connected ~ p a[href="/ai-guides/which-tool/#before-you-connect-anything"]').first()).toBeVisible();
-    // The page reads the checklist, so the zip's copy says the same.
+    // The last question ends the list; the closing paragraph is not part of it.
+    const last = page.locator('[data-connected-questions] > li').last();
+    const lastText = (await last.innerText()).trim();
+    expect(lastText).toMatch(/who decides\?$/);
+    expect(lastText).not.toContain('[');
+    expect(lastText).not.toContain('](');
+    // No list item in the section shows markdown link syntax.
+    const liTexts = await page.locator('#connected ~ ol > li, #connected ~ ul > li').allInnerTexts();
+    for (const t of liTexts) expect(t).not.toMatch(/\[[^\]]*\]\(/);
+    // The page reads the checklist: its first rule is the zip's first rule, word for word.
     const it = readFileSync(fileURLToPath(new URL('../kits/log-analysis/README-for-IT.md', import.meta.url)), 'utf8');
-    expect(it).toContain('## If the AI is connected to the log service');
+    const rules = it.split('### The five rules')[1] ?? '';
+    const m = rules.match(/^1\. ([\s\S]*?)(?=\n\d+\. |\n\n)/m);
+    expect(m).not.toBeNull();
+    const rule1 = m![1].replace(/\s*\n\s*/g, ' ').replace(/\*\*/g, '').trim();
+    expect((await page.locator('[data-connected-rules] > li').first().innerText()).replace(/\s+/g, ' ').trim()).toBe(rule1);
   });
 
   test('fits a phone screen without horizontal scroll', async ({ page }) => {

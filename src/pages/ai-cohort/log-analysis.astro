@@ -38,22 +38,41 @@ const prompts = [...promptsMd.matchAll(/^## (.+)\n\n```text\n([\s\S]*?)\n```/gm)
 }));
 
 // The connected-path section comes from the IT checklist, so the page and the
-// zip say the same thing. Each part is cut out by its heading.
-const connected = itMd.split(/^## If the AI is connected to the log service\n/m)[1]?.split(/^## /m)[0] ?? '';
-const part = (heading: string) => connected.split(new RegExp(`^### ${heading}.*\\n`, 'm'))[1]?.split(/^###? /m)[0] ?? '';
+// zip say the same thing. Each part is cut out by its heading; one that is
+// missing or empty fails the build by name.
+const SECTION = 'If the AI is connected to the log service';
+const nonEmpty = <T extends string | unknown[]>(v: T | undefined, what: string): T => {
+  if (!v || v.length === 0) throw new Error(`log-analysis: README-for-IT.md has no usable "${what}"`);
+  return v;
+};
+const connected = nonEmpty(itMd.split(new RegExp(`^## ${SECTION}\\n`, 'm'))[1]?.split(/^## /m)[0]?.trim(), `## ${SECTION}`);
+const part = (heading: string) =>
+  nonEmpty(connected.split(new RegExp(`^### ${heading}.*\\n`, 'm'))[1]?.split(/^###? /m)[0], `### ${heading}`);
 const inline = (t: string) =>
   esc(t.replace(/\s*\n\s*/g, ' ').trim())
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/`(.+?)`/g, '<code>$1</code>');
-const items = (block: string, marker: RegExp) =>
-  block.split(new RegExp(`^${marker.source}`, 'm')).slice(1).map(inline);
-const connRules = items(part('The five rules'), /\d+\. /);
-const connRisks = items(part('Two risks'), /- /);
-const connQuestions = items(part('Questions to ask for the connected path'), /- /);
-const connTable = connected
-  .split('\n')
-  .filter((l) => l.startsWith('|') && !/^\|\s*-/.test(l))
-  .map((l) => l.split('|').slice(1, -1).map((c) => inline(c)));
+// A list ends at the first line that is neither a list item nor an indented
+// continuation of one, so prose after the list is not swallowed into it.
+const items = (heading: string, marker: RegExp) => {
+  const out: string[] = [];
+  for (const line of part(heading).split('\n')) {
+    if (new RegExp(`^${marker.source}`).test(line)) out.push(line.replace(new RegExp(`^${marker.source}`), ''));
+    else if (out.length && /^\s+\S/.test(line)) out[out.length - 1] += `\n${line}`;
+    else if (out.length && line.trim()) break;
+  }
+  return nonEmpty(out.map(inline), `list under ### ${heading}`);
+};
+const connRules = items('The five rules', /\d+\. /);
+const connRisks = items('Two risks', /- /);
+const connQuestions = items('Questions to ask for the connected path', /- /);
+const connTable = nonEmpty(
+  connected
+    .split('\n')
+    .filter((l) => l.startsWith('|') && !/^\|\s*-/.test(l))
+    .map((l) => l.split('|').slice(1, -1).map((c) => inline(c))),
+  'table in the connected section',
+);
 
 const RULES = [
   ['Bearer tokens and JWTs', '<TOKEN>'],
