@@ -8,6 +8,7 @@ import CohortPage from '../../layouts/CohortPage.astro';
 import rawLog from '../../../kits/log-analysis/sample-logs/app.log?raw';
 import scrubbedLog from '../../../kits/log-analysis/sample-logs/app.scrubbed.log?raw';
 import promptsMd from '../../../kits/log-analysis/prompts.md?raw';
+import itMd from '../../../kits/log-analysis/README-for-IT.md?raw';
 import seeded from '../../../kits/log-analysis/tools/seeded-pii.json';
 
 const ZIP = '/downloads/log-analysis-kit.zip';
@@ -35,6 +36,24 @@ const prompts = [...promptsMd.matchAll(/^## (.+)\n\n```text\n([\s\S]*?)\n```/gm)
   title: m[1].replace(/^\d+\.\s*/, ''),
   body: m[2],
 }));
+
+// The connected-path section comes from the IT checklist, so the page and the
+// zip say the same thing. Each part is cut out by its heading.
+const connected = itMd.split(/^## If the AI is connected to the log service\n/m)[1]?.split(/^## /m)[0] ?? '';
+const part = (heading: string) => connected.split(new RegExp(`^### ${heading}.*\\n`, 'm'))[1]?.split(/^###? /m)[0] ?? '';
+const inline = (t: string) =>
+  esc(t.replace(/\s*\n\s*/g, ' ').trim())
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`(.+?)`/g, '<code>$1</code>');
+const items = (block: string, marker: RegExp) =>
+  block.split(new RegExp(`^${marker.source}`, 'm')).slice(1).map(inline);
+const connRules = items(part('The five rules'), /\d+\. /);
+const connRisks = items(part('Two risks'), /- /);
+const connQuestions = items(part('Questions to ask for the connected path'), /- /);
+const connTable = connected
+  .split('\n')
+  .filter((l) => l.startsWith('|') && !/^\|\s*-/.test(l))
+  .map((l) => l.split('|').slice(1, -1).map((c) => inline(c)));
 
 const RULES = [
   ['Bearer tokens and JWTs', '<TOKEN>'],
@@ -124,6 +143,38 @@ const RULES = [
     Treat the answers as a starting point. Copilot can miscount or guess at causes; the prompts ask it to say when it
     is guessing, and you can check any claim against the log lines it quotes.
   </p>
+
+  <h2 id="connected">Later: connect the AI to the log service</h2>
+  <p>
+    Scrub and paste is the place to start. Once it works, there are three levels of making it repeatable: a saved
+    prompt, then a saved assistant, then a <strong>connection</strong>, where the approved AI tool queries the log
+    service itself. With a connection no person reads the text before the model does, so the safeguards have to
+    move:
+  </p>
+  <div class="which-tool-table guide-wide" data-connected-compare>
+    <table>
+      <thead><tr>{connTable[0].map((c) => <th scope="col" set:html={c} />)}</tr></thead>
+      <tbody>
+        {connTable.slice(1).map((r) => <tr>{r.map((c, i) => i === 0 ? <th scope="row" set:html={c} /> : <td set:html={c} />)}</tr>)}
+      </tbody>
+    </table>
+  </div>
+  <h3>Five rules for the connected path</h3>
+  <ol data-connected-rules>
+    {connRules.map((r) => <li set:html={r} />)}
+  </ol>
+  <h3>Two risks only a connection has</h3>
+  <ul data-connected-risks>
+    {connRisks.map((r) => <li set:html={r} />)}
+  </ul>
+  <p>
+    The general rules for any connection (what it can reach, who approves what it does, how to switch it off) are in
+    <a href="/ai-guides/which-tool/#before-you-connect-anything">Before you connect anything</a>. This section adds only what is
+    specific to logs. The IT checklist in the kit has the same section, with questions to ask:
+  </p>
+  <ul data-connected-questions>
+    {connQuestions.map((q) => <li set:html={q} />)}
+  </ul>
 
   <h2 id="for-it">For your IT team</h2>
   <p>The kit includes a one-page checklist (<code>README-for-IT.md</code>). The short version:</p>

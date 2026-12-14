@@ -49,6 +49,19 @@ test.describe('log analysis kit page', () => {
     for (const v of pii) for (const a of after) expect(a).not.toContain(v);
   });
 
+  test('has the connected-path section: five rules, two risks, questions, and the guide link', async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator('h2#connected')).toBeVisible();
+    await expect(page.locator('[data-connected-rules] > li')).toHaveCount(5);
+    await expect(page.locator('[data-connected-risks] > li')).toHaveCount(2);
+    await expect(page.locator('[data-connected-questions] > li')).toHaveCount(5);
+    await expect(page.locator('[data-connected-compare] tbody tr')).toHaveCount(4);
+    await expect(page.locator('#connected ~ p a[href="/ai-guides/which-tool/#before-you-connect-anything"]').first()).toBeVisible();
+    // The page reads the checklist, so the zip's copy says the same.
+    const it = readFileSync(fileURLToPath(new URL('../kits/log-analysis/README-for-IT.md', import.meta.url)), 'utf8');
+    expect(it).toContain('## If the AI is connected to the log service');
+  });
+
   test('fits a phone screen without horizontal scroll', async ({ page }) => {
     for (const width of [375, 320]) {
       await page.setViewportSize({ width, height: 812 });
