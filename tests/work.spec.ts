@@ -106,6 +106,50 @@ test.describe('flagship case studies', () => {
     expect(prose.join('\n')).not.toMatch(/\bStudio\b|TanStack|FlexSearch|Cmd-K|prefetch|worktree|model routing|write tools|kept out of the prompt/i);
   });
 
+  // protects=/work/salty-ai/ carries the specialist count, the warm-lead definition and the reached-submission sentence from issue #298;
+  // fails_when=one of those sentences is missing or reworded, or "close to instant" returns;
+  // no_claim=does not check the copy's truth, the figures (scripts/home-figures.test.ts) or the page layout
+  test('Salty.ai states the specialist count and what a warm lead is', async ({ page }) => {
+    await page.goto('/work/salty-ai/');
+    const body = await page.locator('main').innerText();
+    expect(body).toContain('25 fulfillment specialists work about 10,000 leads a month from it.');
+    expect(body).toContain('A warm lead is one who has engaged in the last 30 days.');
+    expect(body).toContain('About 3% of leads that reached submission were failing at carrier sites because of duplicate drivers.');
+    expect(body).not.toContain('close to instant');
+  });
+
+  // protects=/work/edvo/ carries the four rendering-engine paragraphs from issue #298 word for word and Rust in Skills;
+  // fails_when=a paragraph is missing or reworded, "Graph traversal was the performance-critical part" returns, or Rust leaves Skills;
+  // no_claim=does not check the copy's truth, the latency figures (scripts/home-figures.test.ts) or the page layout
+  test('Edvo shows the rendering engine decisions and Rust', async ({ page }) => {
+    await page.goto('/work/edvo/');
+    const body = await page.locator('main').innerText();
+    for (const text of [
+      'Before the engine, React drew the workspace in the DOM, and on large workspaces an interaction took over a second. We wrote our own rendering engine in Rust, compiled to WebAssembly and drawing to canvas, so we had direct control over rendering. The engine and the UI layer shared one view model. Latency on large workspaces went from over 1,000 ms to under 100 ms at 120 fps.',
+      'Drawing to canvas meant the browser no longer handled stacking for us. A canvas has no z-index, so we wrote our own occlusion computation to decide what sits on top of what. Portals also went wrong: a portal’s contents would sometimes draw outside its node.',
+      'Preact did not buy us much and caused a lot of trouble. If I did it again I would render everything in the WASM engine instead of splitting rendering between a UI framework and the engine.',
+      'With LLMs available now, I would do that migration instead of fighting the rendering engine.',
+    ]) expect(body).toContain(text);
+    expect(body).not.toContain('Graph traversal was the performance-critical part');
+    await expect(page.locator('dt', { hasText: 'Skills' }).locator('xpath=following-sibling::dd[1]')).toContainText('WebAssembly, Rust, Electron');
+  });
+
+  // protects=/work/salty/ carries the two auto-fix paragraphs from issue #298 word for word, its outcome states 60% to 90% and the $150M figure, and the MarketScreener source stays linked;
+  // fails_when=a paragraph is missing or reworded, either phrase is not in the outcome section, or the source link goes;
+  // no_claim=does not check the copy's truth or the figures (scripts/home-figures.test.ts)
+  test('CDK Global shows auto-fix and the 60% to 90% outcome with its source', async ({ page }) => {
+    await page.goto('/work/salty/');
+    const body = await page.locator('main').innerText();
+    for (const text of [
+      'I set up a daily process we called auto-fix. Every day we tallied that day’s errors by class. A dashboard showed the most frequent classes, the exact page each one happened on, and what was supposed to happen there. The three of us split the list, working closely with the quoting team.',
+      'Quote success went from 60% to 90% in two months. That process is what I was promoted to Staff Software Engineer for.',
+    ]) expect(body).toContain(text);
+    const outcome = await page.locator('[data-section="outcome"]').innerText();
+    expect(outcome).toContain('from 60% to 90% in two months');
+    expect(outcome).toContain('about $150M');
+    await expect(page.locator(`a[href="${MARKETSCREENER}"]`)).not.toHaveCount(0);
+  });
+
   test('Edvo carries the WebAssembly latency figures', async ({ page }) => {
     await page.goto('/work/edvo/');
     const body = await page.locator('main').innerText();
@@ -157,7 +201,6 @@ test.describe('titles match the résumé', () => {
     expect(body).toContain('Staff Software Engineer');
     expect(body).not.toMatch(/front-end engineer/i);
     expect(body).not.toMatch(/senior/i);
-    expect(body).not.toMatch(/promoted/i);
   });
 
   test('FullStack Labs states the six engagements and the Procore team', async ({ page }) => {

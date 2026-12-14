@@ -8,9 +8,9 @@ const title = (h: string) => h.match(/<title>([^<]*)<\/title>/)?.[1];
 const desc = (h: string) => h.match(/<meta name="description" content="([^"]*)"/)?.[1];
 const decode = (s: string | undefined) => s?.replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&amp;/g, '&');
 
-const SITE_TITLE = 'Rasheed Bustamam — Product Engineer for AI-Native Teams';
+const SITE_TITLE = 'Rasheed Bustamam — Senior Software Engineer';
 const SITE_DESCRIPTION =
-  "Product engineer for AI-native teams. Senior Software Engineer at Salty, before that Staff at CDK Global and Edvo's founding engineer. Case studies and writing.";
+  "Senior Software Engineer at Salty, before that Staff at CDK Global and Edvo's founding engineer. Case studies and writing.";
 
 const PAGES: Array<[string, string | undefined, string | undefined]> = [
   ['about/index.html', 'About — Rasheed Bustamam', 'Rasheed Bustamam is a product engineer in California: Senior Software Engineer at Salty, with 10+ years taking products from idea to production.'],

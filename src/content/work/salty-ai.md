@@ -10,17 +10,17 @@ skills: [TypeScript, React, TanStack Start, Remix, Node.js, PostgreSQL, Temporal
 logo: ../../assets/work/logos/ei-logo.svg
 badges: []
 flagship: true
-problem: "Fulfillment specialists at Salty worked their leads out of a third-party CRM, and about 3% of leads were failing to submit to carrier sites because of duplicate drivers."
+problem: "Fulfillment specialists at Salty worked their leads out of a third-party CRM, and about 3% of leads that reached submission were failing at carrier sites because of duplicate drivers."
 outcome: "The CRM I built replaced the third-party one within a few months. In a replay of a week of production calls, duplicate driver pairs fell from 81 to zero."
 featured: true
 order: 1
 ---
 
-I built the internal CRM that fulfillment specialists work from. It shows them which leads to reach out to now, and it replaced the company's third-party CRM within a few months.
+I built the internal CRM that fulfillment specialists work from. It shows them which leads to reach out to now, and it replaced the company's third-party CRM within a few months. 25 fulfillment specialists work about 10,000 leads a month from it.
 
-About 3% of leads were failing to submit to carrier sites because of duplicate drivers. I added guardrails to the LLM-assisted step that removes them. In a replay of a week of production calls, duplicate pairs fell from 81 to zero, and both wrong AI merges were caught.
+About 3% of leads that reached submission were failing at carrier sites because of duplicate drivers. I added guardrails to the LLM-assisted step that removes them. In a replay of a week of production calls, duplicate pairs fell from 81 to zero, and both wrong AI merges were caught.
 
-Specialists search about 10,000 warm leads, and opening one is close to instant.
+Specialists search about 10,000 warm leads. A warm lead is one who has engaged in the last 30 days.
 
 I set guardrails on a customer-facing AI assistant, so its answers are limited to the customer's own policy.
 

@@ -10,13 +10,12 @@ export interface HomeFigure {
 	label: string;
 	/** Exact substrings of the entry's markdown (frontmatter included) that state the number. */
 	evidence: string[];
-	/** Shown beside the value, as the work entry shows it. */
-	note?: string;
 }
 
 // The numbers behind the home page. Everything shown is built from these.
 export const LATENCY_MS = { before: 1000, after: 100 } as const;
 export const DUPLICATE_PAIRS = { before: 81, after: 0 } as const;
+export const QUOTE_SUCCESS_PCT = { before: 60, after: 90 } as const;
 
 /** 1000 -> "1,000 ms". */
 export const formatMs = (ms: number) => `${ms.toLocaleString('en-US')} ms`;
@@ -29,16 +28,15 @@ export const HOME_FIGURES: HomeFigure[] = [
 		evidence: [`over ${formatMs(LATENCY_MS.before)} to under ${formatMs(LATENCY_MS.after)} at 120 fps`],
 	},
 	{
+		entry: 'salty',
+		value: `${QUOTE_SUCCESS_PCT.before}% → ${QUOTE_SUCCESS_PCT.after}%`,
+		label: 'automated quote success rate, in two months',
+		evidence: [`from ${QUOTE_SUCCESS_PCT.before}% to ${QUOTE_SUCCESS_PCT.after}% in two months`],
+	},
+	{
 		entry: 'salty-ai',
 		value: `${DUPLICATE_PAIRS.before} → ${DUPLICATE_PAIRS.after}`,
 		label: 'duplicate driver pairs, a week of replayed calls',
 		evidence: [`duplicate driver pairs fell from ${DUPLICATE_PAIRS.before} to ${DUPLICATE_PAIRS.after === 0 ? 'zero' : DUPLICATE_PAIRS.after}`],
-	},
-	{
-		entry: 'salty',
-		value: '~$150M',
-		label: "CDK Global's acquisition of Salty",
-		evidence: ['value: "~$150M"', "CDK Global's acquisition of Salty"],
-		note: 'Deal value: S&P Capital IQ, via MarketScreener.',
 	},
 ];

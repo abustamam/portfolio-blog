@@ -18,7 +18,7 @@ export const SITE_CARDS: SiteCard[] = [
     id: 'default',
     host: bare(MAIN_ORIGIN),
     eyebrow: 'Rasheed Bustamam',
-    title: 'Product engineer for AI-native teams',
+    title: 'Senior Software Engineer',
     subtitle: 'Senior Software Engineer at Salty · ex-Staff at CDK Global',
   },
   {
