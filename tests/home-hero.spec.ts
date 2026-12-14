@@ -1,4 +1,16 @@
 import { test, expect } from '@playwright/test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { topSkills } from '../src/lib/skill-counts';
+
+// The skills of every published work entry, read from the frontmatter (inline `skills: [a, b]` arrays).
+function workSkills(): { skills: string[] }[] {
+  const dir = new URL('../src/content/work/', import.meta.url);
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+    .filter((src) => !/^draft:\s*true\s*$/m.test(src))
+    .map((src) => ({ skills: (src.match(/^skills:\s*\[(.*)\]\s*$/m)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean) }));
+}
 
 const HEADLINE = /Product engineer for AI-native teams\./;
 
@@ -34,7 +46,7 @@ test.describe('homepage hero copy', () => {
 
 test.describe('hero terminal', () => {
   // protects=the intro types only the first command, shows every later row together when it ends, finishes within 2.5 s of navigation, then hands over without stealing focus or scrolling;
-  // fails_when=a later command is typed character by character, the session ends on the old work/stack/resume script, the intro runs long, or the page scrolls or the prompt is focused;
+  // fails_when=a later command is typed character by character, the session replays results (the Results band already shows it) or shows other than 12 stack rows, the intro runs long, or the page scrolls or the prompt is focused;
   // no_claim=does not check the 45 ms cadence or the intro's intermediate frames
   test('types the first command, shows the rest together, then hands over without stealing focus or scrolling', async ({ page }) => {
     await page.goto('/');
@@ -45,9 +57,12 @@ test.describe('hero terminal', () => {
 
     const output = page.locator('#widget-output');
     await expect(output).toContainText('senior software engineer at salty');
-    await expect(output).toContainText('~ $ results');
-    await expect(output).toContainText('~$150M');
-    await expect(output).not.toContainText('~ $ work');
+    await expect(output).toContainText('~ $ stack');
+    await expect(output.locator('.grid')).toHaveCount(12);
+    const [topSkill, topCount] = topSkills(workSkills(), 12)[0];
+    await expect(output.locator('.grid').first()).toHaveText(new RegExp(`^\\s*${topSkill}\\s*${topCount}\\s*$`));
+    await expect(output).not.toContainText('~ $ results');
+    await expect(output).not.toContainText('~$150M');
     await expect(page.locator('#widget-input')).toBeVisible();
 
     const focusedId = await page.evaluate(() => document.activeElement?.id ?? '');
@@ -110,7 +125,7 @@ test.describe('hero terminal', () => {
           lines: rows.map((r) => r.getBoundingClientRect().height / lh),
         };
       });
-      expect(m.cellRows).toBe(3);
+      expect(m.cellRows).toBe(12);
       expect(m.leftTall).toBe(0);
       expect(m.scroll[0]).toBeLessThanOrEqual(m.scroll[1]);
       if (width === 1280) for (const n of m.lines) expect(n).toBeLessThanOrEqual(1.6);
@@ -163,7 +178,24 @@ test.describe('hero terminal', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(before);
     }
     await expect(out.locator('a[href="mailto:info@bustamam.tech"]')).toHaveCount(1);
+    await expect(out.getByRole('link', { name: /latency on large workspaces/ })).toHaveAttribute('href', '/work/edvo/');
   });
+
+  // protects=the replay's last row is still inside the output box at 375 and 1440, so nothing scrolls after the intro;
+  // fails_when=#widget-output.scrollHeight exceeds its clientHeight after the replay, or the replay shows no stack rows;
+  // no_claim=does not check row wrapping (the test above) or the typed-command output a visitor adds later
+  for (const [width, height] of [[375, 812], [1440, 900]]) {
+    test(`the replay fits the output box without scrolling at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+      await expect(page.locator('#terminal-widget')).toHaveAttribute('data-intro-done', '', { timeout: 1_000 });
+      const out = page.locator('#widget-output');
+      await expect(out).toContainText('~ $ stack');
+      const [sh, ch] = await out.evaluate((el) => [el.scrollHeight, el.clientHeight]);
+      expect(sh).toBeLessThanOrEqual(ch);
+    });
+  }
 
   test('reduced motion shows the final state with no typing', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -231,6 +263,17 @@ test.describe('hero terminal', () => {
   });
 });
 
+// protects=the three home case-study headings name the company once each, with the project after a slash when it has one;
+// fails_when=a heading drops its project name, or Salty reads as the same company twice;
+// no_claim=does not check the links, order or the cards' other text (tests/home.spec.ts)
+test('the case-study headings are told apart', async ({ page }) => {
+  await page.goto('/');
+  const headings = await page.locator('[data-case-study] h3').evaluateAll((els) =>
+    els.map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()),
+  );
+  expect(headings).toEqual(['Salty (formerly Embedded Insurance)', 'Edvo', 'Salty / CDK Global']);
+});
+
 test.describe('hero without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -242,9 +285,9 @@ test.describe('hero without JavaScript', () => {
     const output = page.locator('#widget-output');
     await expect(output.getByText('~ $ whoami')).toBeVisible();
     await expect(output.getByText('senior software engineer at salty')).toBeVisible();
-    for (const cmd of ['~ $ whoami', '~ $ results']) {
+    for (const cmd of ['~ $ whoami', '~ $ stack']) {
       await expect(output.getByText(cmd, { exact: true })).toBeVisible();
     }
-    await expect(output.getByRole('link', { name: /latency on large workspaces/ })).toHaveAttribute('href', '/work/edvo/');
+    await expect(output.locator('.grid')).toHaveCount(12);
   });
 });

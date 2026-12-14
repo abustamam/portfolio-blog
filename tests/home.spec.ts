@@ -41,7 +41,7 @@ test('a case-study row is the company, its role and dates, and the outcome', asy
   expect(rows.map((r) => [r.id, r.heading, r.href])).toEqual([
     ['salty-ai', 'Salty (formerly Embedded Insurance)', '/work/salty-ai/'],
     ['edvo', 'Edvo', '/work/edvo/'],
-    ['salty', 'Salty', '/work/salty/'],
+    ['salty', 'Salty / CDK Global', '/work/salty/'],
   ]);
   // every row must not repeat its own entry's problem sentence (read from the entry's frontmatter)
   for (const row of rows) {

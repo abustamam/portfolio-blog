@@ -15,7 +15,7 @@ const caseStudies = CASE_STUDIES.map((id) => byId.get(id)).filter((e) => e !== u
 
 // The hero terminal replays these commands. Each one is a real command, so a
 // visitor who types it gets the same output.
-const heroScript = ['whoami', 'results'];
+const heroScript = ['whoami', 'stack'];
 ---
 
 <BaseLayout title={SITE_TITLE} description={SITE_DESCRIPTION} chromePath="/">
@@ -63,7 +63,7 @@ const heroScript = ['whoami', 'results'];
       <div class="min-w-0">
         <TerminalWidget
           script={heroScript}
-          outputClass="h-[18rem]"
+          outputClass="h-[22rem]"
           label="Terminal: a short introduction you can also type into"
         />
         <p class="mt-2.5 ui-meta m-0">
@@ -102,7 +102,9 @@ const heroScript = ['whoami', 'results'];
       {caseStudies.map((entry) => (
         <article class="border-t border-line-soft py-8 first:pt-0 first:border-t-0" data-case-study={entry.id}>
           <h3 class="font-serif text-xl font-medium text-ink m-0 mb-1">
-            <a href={`/work/${entry.id}/`} class="text-ink no-underline hover:text-accent">{entry.data.company}</a>
+            <a href={`/work/${entry.id}/`} class="text-ink no-underline hover:text-accent">
+              {entry.data.company}{entry.data.projectName && <span class="font-normal text-mute"> / {entry.data.projectName}</span>}
+            </a>
           </h3>
           <div class="ui-meta mb-3">{entry.data.role} · {entry.data.period}</div>
           <p class="font-serif text-base text-mute leading-relaxed m-0 max-w-[40rem]">{entry.data.outcome}</p>
