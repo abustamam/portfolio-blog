@@ -4,6 +4,8 @@ description: "A progressive infrastructure lab built on the simplest possible ap
 heroImage: "../../assets/series/url-shortener/url-shortener.png"
 ---
 
+**Paused after Phase 3.** Phases 4 to 6 are planned, not written.
+
 ## Systems Design for Full-Stack Developers
 
 Most infrastructure content teaches concepts in isolation. Reading about caching is not the same as watching a cache miss fall back to the database and measuring the latency difference. This series closes that gap.
@@ -29,14 +31,14 @@ By the end of the series, the result is a fully scalable URL shortener with conc
 
 ![End-state architecture: Browser → Caddy LB → Hono Nodes → Redis, Postgres Primary/Replica, Grafana LGTM Stack](../../assets/series/url-shortener/url-shortener-map.png)
 
-| Phase | Concept | What gets added |
-|-------|---------|-----------------|
-| 1 | Baseline | Hono + Postgres + Swagger, deployed on a single VPS |
-| 2 | Caching | Redis cache-aside on the redirect path |
-| 3 | Rate limiting | Redis-backed sliding window on POST /shorten |
-| 4 | Horizontal scaling | Second VPS, shared state, stateless design |
-| 5 | Observability | Prometheus, Loki, Tempo, Grafana |
-| 6 | Replication | Postgres read replica, read/write splitting, chaos |
+| Phase | Concept | What gets added | Status |
+|-------|---------|-----------------|--------|
+| 1 | Baseline | Hono + Postgres + Swagger, deployed on a single VPS | published |
+| 2 | Caching | Redis cache-aside on the redirect path | published |
+| 3 | Rate limiting | Redis-backed sliding window on POST /shorten | published |
+| 4 | Horizontal scaling | Second VPS, shared state, stateless design | not written |
+| 5 | Observability | Prometheus, Loki, Tempo, Grafana | not written |
+| 6 | Replication | Postgres read replica, read/write splitting, chaos | not written |
 
 ## A note on the code
 

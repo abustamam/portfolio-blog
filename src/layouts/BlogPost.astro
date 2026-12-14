@@ -34,7 +34,7 @@ const {
 } = Astro.props;
 
 // Related posts: 3 most recent, excluding current
-const allPosts = (await getCollection('writing', ({ data }) => !data.draft))
+const allPosts = (await getCollection('writing', ({ data }) => !data.draft && data.listed))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .filter(p => p.id !== slug)
   .slice(0, 3)
