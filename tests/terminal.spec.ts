@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function clearTerminalState(page: Page) {
   await page.evaluate(() => {
-    localStorage.removeItem('terminal:open');
     localStorage.removeItem('terminal:cwd');
     localStorage.removeItem('terminal:theme');
     localStorage.removeItem('terminal:history');
@@ -43,7 +42,10 @@ test.describe('TerminalModeShell', () => {
     await expect(output).toBeEmpty();
   });
 
-  test('persists open state to localStorage and restores on reload', async ({ page }) => {
+  // protects=a reload never lands a visitor in full-screen mode, and a stale terminal:open key is cleared;
+  // fails_when=the shell is open after a reload, or terminal:open is still in localStorage after load;
+  // no_claim=says nothing about terminal:cwd or terminal:theme, which still persist
+  test('a reload never restores full-screen mode and clears the legacy key', async ({ page }) => {
     await page.goto('/');
     await clearTerminalState(page);
     await page.reload();
@@ -51,24 +53,59 @@ test.describe('TerminalModeShell', () => {
     const shell = page.locator('#terminal-mode-shell');
     await expect(shell).toHaveClass(/hidden/);
 
-    // Open terminal
     await page.keyboard.press('Control+Shift+T');
     await expect(shell).not.toHaveClass(/hidden/);
+    expect(await page.evaluate(() => localStorage.getItem('terminal:open'))).toBeNull();
 
-    // Reload — terminal should auto-open
     await page.reload();
-    await expect(shell).not.toHaveClass(/hidden/);
-
-    // Close via minimize button
-    await page.locator('#terminal-minimize-btn').click();
     await expect(shell).toHaveClass(/hidden/);
+    expect(await page.evaluate(() => localStorage.getItem('terminal:open'))).toBeNull();
 
-    // localStorage should record closed state
-    const isOpen = await page.evaluate(() => localStorage.getItem('terminal:open'));
-    expect(isOpen).toBe('0');
-
-    // Reload — terminal should stay closed
+    await page.evaluate(() => localStorage.setItem('terminal:open', '1'));
     await page.reload();
+    await expect(shell).toHaveClass(/hidden/);
+    expect(await page.evaluate(() => localStorage.getItem('terminal:open'))).toBeNull();
+  });
+
+  // protects=Escape exits full-screen mode and drops the terminal-mode class from <html>;
+  // fails_when=Escape leaves the shell visible or the class on <html>;
+  // no_claim=does not cover the minimize or close buttons, which have their own tests
+  test('Escape exits full-screen mode', async ({ page }) => {
+    await page.goto('/');
+    await clearTerminalState(page);
+    await page.reload();
+    const shell = page.locator('#terminal-mode-shell');
+    await page.keyboard.press('Control+Shift+T');
+    await expect(shell).not.toHaveClass(/hidden/);
+    await expect(page.locator('html')).toHaveClass(/terminal-mode/);
+    await page.keyboard.press('Escape');
+    await expect(shell).toHaveClass(/hidden/);
+    await expect(page.locator('html')).not.toHaveClass(/terminal-mode/);
+  });
+
+  // protects=with the pager open, the first Escape closes only the pager and the second exits the mode;
+  // fails_when=the first Escape also hides the shell, or the second does not;
+  // no_claim=does not check pager paging keys
+  test('Escape closes the pager first, then exits full-screen mode', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 360 });
+    await page.goto('/');
+    await clearTerminalState(page);
+    await page.reload();
+    const shell = page.locator('#terminal-mode-shell');
+    await page.keyboard.press('Control+Shift+T');
+    const input = page.locator('#terminal-input');
+    await input.fill('cd writing');
+    await input.press('Enter');
+    await input.fill('cd url-shortener-phase-1-baseline');
+    await input.press('Enter');
+    await input.fill('cat');
+    await input.press('Enter');
+    const pager = page.locator('#terminal-pager');
+    await expect(pager).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(pager).toBeHidden();
+    await expect(shell).not.toHaveClass(/hidden/);
+    await page.keyboard.press('Escape');
     await expect(shell).toHaveClass(/hidden/);
   });
 
@@ -125,15 +162,23 @@ async function runInShellRows(page: Page, command: string): Promise<string[][]> 
 }
 
 test.describe('terminal commands', () => {
-  // protects=a visitor who types a retired consulting command is told it does not exist;
-  // fails_when=offers or capacity still print anything but "command not found";
+  // protects=a visitor who types a retired command is told it does not exist;
+  // fails_when=offers, capacity or coffee still print anything but "command not found";
   // no_claim=says nothing about the homepage hero script, which home-hero.spec.ts covers
-  for (const gone of ['offers', 'capacity']) {
+  for (const gone of ['offers', 'capacity', 'coffee']) {
     test(`${gone} is not a command`, async ({ page }) => {
       const text = await runInShell(page, gone);
       expect(text).toContain(`command not found: ${gone}`);
     });
   }
+
+  // protects=hint and man easter-eggs no longer advertise the removed coffee command;
+  // fails_when=either output still contains "coffee";
+  // no_claim=says nothing about what else hint or the man page lists
+  test('hint and man easter-eggs omit coffee', async ({ page }) => {
+    expect((await runInShell(page, 'hint')).toLowerCase()).not.toContain('coffee');
+    expect((await runInShell(page, 'man easter-eggs')).toLowerCase()).not.toContain('coffee');
+  });
 
   // protects=work lists the flagship entries in `order`, each as a company cell and a role-and-path cell;
   // fails_when=a non-flagship entry appears, the order changes, or the slug path is missing;

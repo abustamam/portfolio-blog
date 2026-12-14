@@ -70,7 +70,6 @@ test.describe('view transitions', () => {
 
     await page.goto('/work/');
     await page.evaluate(() => {
-      localStorage.removeItem('terminal:open');
       localStorage.setItem('theme', 'light');
     });
     await page.reload();
