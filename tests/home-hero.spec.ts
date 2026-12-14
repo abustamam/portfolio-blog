@@ -16,7 +16,9 @@ function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-const HEADLINE = /Product engineer for AI-native teams\./;
+const HEADLINE = /I build products and measure whether they worked\./;
+const SUBHEAD =
+  'At Edvo I wrote a canvas rendering engine in Rust and WebAssembly. At CDK Global I led the team that took automated insurance quotes from 60% to 90% success. At Salty I built the CRM that 25 specialists work from.';
 
 // protects=the home page leads with the employer-facing hero and the right title;
 // fails_when=the headline, the positioning line, the two links or the title change, or the old consulting copy comes back;
@@ -27,7 +29,7 @@ test.describe('homepage hero copy', () => {
     await expect(page.locator('h1')).toHaveText(HEADLINE);
     const hero = page.locator('section[aria-labelledby="hero-heading"]');
     await expect(hero).toContainText(
-      "Senior Software Engineer at Salty (formerly Embedded Insurance). Before that, Staff Software Engineer at CDK Global and four years as Edvo's founding engineer.",
+      SUBHEAD,
     );
     await expect(hero.getByRole('link', { name: 'See my work' })).toHaveAttribute('href', '/work');
     await expect(hero.getByRole('link', { name: 'Résumé (PDF)' })).toHaveAttribute('href', '/rasheed-bustamam-resume.pdf');
@@ -36,7 +38,19 @@ test.describe('homepage hero copy', () => {
     for (const gone of ['maxed out', 'Q3 2026', 'open to roles', 'Fractional founding engineer', 'Start a conversation']) {
       expect(body).not.toContain(gone);
     }
-    await expect(page).toHaveTitle('Rasheed Bustamam — Product Engineer for AI-Native Teams');
+    await expect(page).toHaveTitle('Rasheed Bustamam — Senior Software Engineer');
+  });
+
+  // protects=the hero subhead paragraph is exactly the copy from issue #298, and the home page never says AI-native;
+  // fails_when=the subhead text differs by a word, or "AI-native" appears in the page text or in the meta description or og:title;
+  // no_claim=does not check the other portfolio pages (tests/home.spec.ts and tests/site-metadata.spec.ts)
+  test('the subhead is exact and the page carries no AI-native wording', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('section[aria-labelledby="hero-heading"] p').first()).toHaveText(SUBHEAD);
+    expect((await page.locator('body').innerText()).toLowerCase()).not.toContain('ai-native');
+    const metas = await page.locator('meta[name="description"], meta[property="og:title"]').evaluateAll((els) => els.map((e) => e.getAttribute('content') ?? ''));
+    expect(metas.length).toBeGreaterThanOrEqual(2);
+    for (const m of metas) expect(m.toLowerCase()).not.toContain('ai-native');
   });
 
   // protects=no link on the whole home page, nav and footer included, points at the AI pages or the cohort post;

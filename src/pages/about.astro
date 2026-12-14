@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import profilePic from '../assets/profile-pic.jpeg';
 import { AI_ORIGIN } from '../consts/hosts';
-import { DUPLICATE_PAIRS, LATENCY_MS, formatMs } from '../consts/homeFigures';
+import { DUPLICATE_PAIRS, LATENCY_MS, QUOTE_SUCCESS_PCT, formatMs } from '../consts/homeFigures';
 ---
 
 <BaseLayout
@@ -32,15 +32,15 @@ import { DUPLICATE_PAIRS, LATENCY_MS, formatMs } from '../consts/homeFigures';
       <!-- Prose -->
       <div class="about-prose font-serif text-lg leading-relaxed text-ink">
         <p>
-          I'm <strong>Rasheed Bustamam</strong>, a product engineer in California. I'm a Senior
+          I'm <strong>Rasheed Bustamam</strong>, a software engineer in California. I'm a Senior
           Software Engineer at Salty (formerly Embedded Insurance), and I've been building for the
           web since 2015.
         </p>
 
         <p>
           At <a href="/work/salty-ai/">Salty</a> I built the CRM that fulfillment specialists work
-          from. It replaced the company's third-party CRM within a few months. About 3% of leads
-          were failing to submit to carrier sites because of duplicate drivers, so I added
+          from. It replaced the company's third-party CRM within a few months. About 3% of leads that reached submission
+          were failing at carrier sites because of duplicate drivers, so I added
           guardrails to the AI step that removes them. In a replay of a week of production calls,
           duplicate pairs fell from {DUPLICATE_PAIRS.before} to {DUPLICATE_PAIRS.after === 0 ? 'zero' : DUPLICATE_PAIRS.after}. I also led the delivery workflow for an
           internal sales outreach tool, built spec-first with AI agents.
@@ -51,13 +51,13 @@ import { DUPLICATE_PAIRS, LATENCY_MS, formatMs } from '../consts/homeFigures';
           for about $150M soon after. I stayed, was promoted to Staff Software Engineer, and led
           three automation engineers. We built a platform that quotes insurance by filling out forms
           with Puppeteer and takes payment through Stripe, so it had to be PCI compliant. Each step
-          of an automated quote ran in its own trace span, so the team could see where a run failed.
+          of an automated quote ran in its own trace span, so the team could see where a run failed. A daily tally of errors by class took quote success from {QUOTE_SUCCESS_PCT.before}% to {QUOTE_SUCCESS_PCT.after}% in two months.
         </p>
 
         <p>
           I spent four years as the founding engineer at <a href="/work/edvo/">Edvo</a>. There was
           no product when I joined. I built the web app, the browser extension and the desktop app
-          on one real-time data model, and brought interaction latency on large workspaces from over
+          on one real-time data model, wrote its canvas rendering engine in Rust and WebAssembly, and brought interaction latency on large workspaces from over
           {formatMs(LATENCY_MS.before)} to under {formatMs(LATENCY_MS.after)} at 120 fps.
         </p>
 

@@ -26,6 +26,18 @@ describe('terminal results command', () => {
     });
   });
 
+  // protects=results prints the three figures in the order edvo, salty, salty-ai with the values the home band shows;
+  // fails_when=the order changes, the salty row is not 60% → 90%, or a $150M row returns;
+  // no_claim=does not check the home page's Results band (tests/home.spec.ts does)
+  test('prints the quote success row second and no $150M row', () => {
+    const r = run('results');
+    expect(r.hrefs).toEqual(['/work/edvo/', '/work/salty/', '/work/salty-ai/']);
+    expect(splitRow(r.lines[0])?.[0]).toBe('1,000 ms → under 100 ms');
+    expect(splitRow(r.lines[1])?.[0]).toBe('60% → 90%');
+    expect(splitRow(r.lines[2])?.[0]).toBe('81 → 0');
+    expect(r.lines.join('\n')).not.toContain('$150M');
+  });
+
   // protects=two-column rows are tab-separated cells with no space padding, so no renderer can wrap mid-row;
   // fails_when=padRows pads with spaces again, or a row is not exactly left, one tab, right;
   // no_claim=does not check the widths a browser lays the cells out at

@@ -16,7 +16,7 @@ test('the home page has five sections in order', async ({ page }) => {
     .evaluateAll((sections) =>
       sections.map((s) => document.getElementById(s.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? ''),
     );
-  expect(labels).toEqual(['Product engineer for AI-native teams.', 'Results', 'Career', 'Case studies', 'Contact']);
+  expect(labels).toEqual(['I build products and measure whether they worked.', 'Results', 'Career', 'Case studies', 'Contact']);
   const cases = await page.locator('[data-case-study]').evaluateAll((els) => els.map((e) => e.getAttribute('data-case-study')));
   expect(cases).toEqual(['salty-ai', 'edvo', 'salty']);
   for (const id of cases) {
@@ -71,8 +71,8 @@ test('81 and 1,000 ms are not repeated outside the strip and one sentence', asyn
   }
 });
 
-// protects=each of the three numbers links to the case study it comes from, the sourced figure keeps its source note, and no tool count or skills list is on the home page (issue #282);
-// fails_when=a number links to the wrong entry, a value changes, the ~$150M note is dropped, a fourth figure returns, a 49 appears in the Results section, or the Stack list returns;
+// protects=each of the three numbers links to the case study it comes from, in the order edvo, salty, salty-ai, the Results section carries no $150M, and no tool count or skills list is on the home page (issue #282);
+// fails_when=a number links to the wrong entry, a value changes or reorders, the $150M or S&P note returns to the Results section, a fourth figure returns, a 49 appears in the Results section, or the Stack list returns;
 // no_claim=does not prove the numbers are true (scripts/home-figures.test.ts checks each against its work entry)
 test('the three numbers link to their case studies', async ({ page }) => {
   await page.goto('/');
@@ -83,13 +83,15 @@ test('the three numbers link to their case studies', async ({ page }) => {
   );
   expect(rows.map((r) => [r.entry, r.href])).toEqual([
     ['edvo', '/work/edvo/'],
-    ['salty-ai', '/work/salty-ai/'],
     ['salty', '/work/salty/'],
+    ['salty-ai', '/work/salty-ai/'],
   ]);
   expect(rows[0].text).toContain('1,000 ms → under 100 ms');
-  expect(rows[1].text).toContain('81 → 0');
-  expect(rows[2].text).toContain('~$150M');
-  expect(rows[2].text).toContain('S&P Capital IQ');
+  expect(rows[1].text).toContain('60% → 90%');
+  expect(rows[2].text).toContain('81 → 0');
+  const results = await page.locator('section[aria-labelledby="numbers-heading"]').innerText();
+  expect(results).not.toContain('$150M');
+  expect(results).not.toContain('S&P');
   await expect(page.locator('[data-figure="gavelup"]')).toHaveCount(0);
   expect(await page.locator('section[aria-labelledby="numbers-heading"]').innerText()).not.toContain('49');
   await expect(page.locator('[aria-label="Most used skills"]')).toHaveCount(0);
@@ -261,6 +263,20 @@ test.describe('portfolio pages carry no consulting text', () => {
       }
     });
   }
+});
+
+// protects=/about carries the 60% to 90% result and the Rust engine, and no longer calls the author a product engineer in its prose;
+// fails_when=the CDK sentence or the Rust and WebAssembly clause is missing, or "product engineer" is in the page body;
+// no_claim=does not check the page's meta description or the rest of the prose
+test('/about/ states the quote success result and the Rust engine', async ({ page }) => {
+  await page.goto('/about/');
+  const body = await page.locator('.about-prose').innerText();
+  expect(body).toContain('from 60% to 90% in two months');
+  expect(body).toContain('Rust and WebAssembly');
+  expect(body).toContain('a software engineer in California');
+  expect(body).toContain('were failing at carrier sites');
+  expect((await page.locator('#terminal-inert-siblings').innerText()).toLowerCase()).not.toContain('product engineer');
+  expect((await page.locator('body').innerText()).toLowerCase()).not.toContain('ai-native');
 });
 
 // protects=/about leads with the work (case-study links, a PDF résumé, an email link), stays at reading width, and /contact offers the résumé;
