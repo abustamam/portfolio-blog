@@ -8,6 +8,7 @@ endDate: 2019-12-31
 period: "2019"
 skills: [Expo, React Native]
 logo: ../../assets/work/logos/fyc-logo.svg
+logoDark: ../../assets/work/logos/fyc-logo-dark.svg
 badges: []
 featured: false
 order: 7

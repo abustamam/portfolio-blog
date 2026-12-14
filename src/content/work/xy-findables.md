@@ -8,7 +8,8 @@ endDate: 2019-05-01
 period: "Jul 2018 – May 2019 · 11 mos"
 location: "San Diego, CA · Remote"
 skills: [Leaflet, Solidity, Web3, Blockchain, NFT, React]
-logo: ../../assets/work/logos/xy-logo.svg
+logo: ../../assets/work/logos/xy-logo-light.svg
+logoDark: ../../assets/work/logos/xy-logo.svg
 badges: []
 featured: false
 order: 5

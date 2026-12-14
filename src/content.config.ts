@@ -68,7 +68,8 @@ const work = defineCollection({
 
 			// Branding
 			logo:     image().optional(),
-			darkLogo: z.boolean().default(false),
+			// Optional second picture for dark mode; same viewBox as `logo`, so the box does not move.
+			logoDark: image().optional(),
 
 			// Badges
 			badges: z.array(z.enum(['acquired', 'zeroToOne'])).default([]),

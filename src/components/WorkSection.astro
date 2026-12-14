@@ -29,7 +29,7 @@ const yearRange = (start: Date, end?: Date) => {
   </h2>
   <ol class="list-none m-0 p-0">
     {entries.map((entry) => {
-      const { company, projectName, role, startDate, endDate, logo, darkLogo, badges, type } = entry.data;
+      const { company, projectName, role, startDate, endDate, logo, logoDark, badges, type } = entry.data;
       return (
         <li class="border-b border-line-soft">
           <a
@@ -41,7 +41,7 @@ const yearRange = (start: Date, end?: Date) => {
             <span class="font-mono text-13 text-faint tracking-snug tabular-nums leading-5">{yearRange(startDate, endDate)}</span>
             <span class="h-5 flex items-center justify-end" data-logo-slot>
               {logo ? (
-                <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={SQUARE} rounded="rounded-sm" class="shrink-0" />
+                <WorkLogo logo={logo} logoDark={logoDark} company={company} square={SQUARE} rounded="rounded-sm" class="shrink-0" />
               ) : (
                 <span class="w-8 h-8 shrink-0 rounded-sm bg-accent-bg text-accent-ink font-sans text-12 font-semibold flex items-center justify-center">
                   {company.slice(0, 2).toUpperCase()}

@@ -6,8 +6,8 @@ startDate: 2025-01-01
 period: "2025"
 companyMission: "NUEMA is a digital village where parents find authentic connections and trusted wellness resources."
 skills: [Expo, Prisma, tRPC, AWS, Serverless, React Native]
-logo: ../../assets/work/logos/nuema-logo.svg
-darkLogo: true
+logo: ../../assets/work/logos/nuema-logo-light.svg
+logoDark: ../../assets/work/logos/nuema-logo.svg
 badges: []
 featured: false
 recent: true

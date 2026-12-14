@@ -45,7 +45,7 @@ const timeline = allWork
         Case studies
       </h2>
       {flagships.map((entry) => {
-        const { company, projectName, role, period, logo, darkLogo, outcome, metrics } = entry.data;
+        const { company, projectName, role, period, logo, logoDark, outcome, metrics } = entry.data;
         return (
           <article class="py-10 border-b border-line" data-flagship={entry.id}>
             <div>
@@ -53,7 +53,7 @@ const timeline = allWork
                 <header class="flex items-start gap-4 mb-4">
                   {logo && (
                     <div class="h-[calc(clamp(1.6rem,4vw,2.25rem)*1.25)] flex items-center shrink-0">
-                      <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={LOGO_SQUARE.flagship} rounded="rounded-md" class="shrink-0" />
+                      <WorkLogo logo={logo} logoDark={logoDark} company={company} square={LOGO_SQUARE.flagship} rounded="rounded-md" class="shrink-0" />
                     </div>
                   )}
                   <div class="min-w-0">
@@ -100,7 +100,7 @@ const timeline = allWork
         </h2>
         <ul class="list-none m-0 p-0">
           {recent.map((entry) => {
-            const { company, projectName, role, period, logo, darkLogo, summary } = entry.data;
+            const { company, projectName, role, period, logo, logoDark, summary } = entry.data;
             return (
               <li class="border-b border-line-soft">
                 <a
@@ -111,7 +111,7 @@ const timeline = allWork
                 >
                   <div class="h-7 flex items-center justify-end" data-logo-slot>
                     {logo && (
-                      <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={LOGO_SQUARE.recent} rounded="rounded" class="shrink-0" />
+                      <WorkLogo logo={logo} logoDark={logoDark} company={company} square={LOGO_SQUARE.recent} rounded="rounded" class="shrink-0" />
                     )}
                   </div>
                   <div class="min-w-0">

@@ -480,10 +480,10 @@ html.nav-open body {
   background-color: var(--color-code) !important;
 }
 
-/* Dark logo invert */
-.dark .work-logo.is-dark {
-  filter: invert(1) brightness(2);
-}
+/* A work logo with a dark-mode picture draws both; the theme shows one. */
+.dark .work-logo[data-logo-theme='light'] { display: none; }
+.work-logo[data-logo-theme='dark'] { display: none; }
+.dark .work-logo[data-logo-theme='dark'] { display: inline; }
 
 /* ── Dialog animation ─────────────────────────────── */
 dialog[open] {
