@@ -34,7 +34,7 @@ const { Content } = await render(entry);
 
 const {
   company, projectName, role, type, period, location,
-  companyMission, skills, logo, darkLogo, badges, additionalRoles,
+  companyMission, skills, logo, logoDark, badges, additionalRoles,
   flagship, problem, outcome, quote, metrics, url,
 } = entry.data;
 
@@ -58,7 +58,7 @@ const description = workDescription({ flagship, outcome, role, company, period, 
         <header class="flex items-start gap-4 mb-6">
           {logo && (
             <div class:list={['shrink-0 flex items-center', flagship ? 'h-[calc(clamp(1.9rem,5vw,2.75rem)*1.25)]' : 'h-[calc(clamp(1.5rem,4vw,2rem)*1.5)]']}>
-              <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={LOGO_SQUARE.caseStudy} rounded="rounded-md" />
+              <WorkLogo logo={logo} logoDark={logoDark} company={company} square={LOGO_SQUARE.caseStudy} rounded="rounded-md" />
             </div>
           )}
           <div>

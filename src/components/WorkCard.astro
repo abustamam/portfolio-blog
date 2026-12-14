@@ -15,7 +15,7 @@ interface Props {
 }
 
 const { entry } = Astro.props;
-const { company, projectName, role, period, badges, logo, darkLogo, location, outcome, summary } = entry.data;
+const { company, projectName, role, period, badges, logo, logoDark, location, outcome, summary } = entry.data;
 
 const facts = [role, period, location, ...badges.map((b) => badgeWords[b] ?? b)].filter(Boolean).join(' · ');
 // Lead with the result when the entry has one.
@@ -30,7 +30,7 @@ const blurb = outcome ?? summary;
 >
   <div class="h-7 flex items-center justify-end" data-logo-slot>
     {logo ? (
-      <WorkLogo logo={logo} darkLogo={darkLogo} company={company} square={SQUARE} rounded="rounded" class="shrink-0" />
+      <WorkLogo logo={logo} logoDark={logoDark} company={company} square={SQUARE} rounded="rounded" class="shrink-0" />
     ) : (
       <span class="w-10 h-10 shrink-0 rounded bg-accent-bg text-accent-ink font-sans text-13 font-semibold flex items-center justify-center">
         {company.slice(0, 2).toUpperCase()}

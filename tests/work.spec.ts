@@ -422,7 +422,7 @@ test.describe('work logos', () => {
 
   const logosOn = (page: Page) =>
     page.locator('img.work-logo').evaluateAll((imgs, squares) =>
-      imgs.map((el) => {
+      imgs.filter((el) => el.getBoundingClientRect().width > 0).map((el) => {
         const img = el as HTMLImageElement;
         const r = img.getBoundingClientRect();
         const sel = Object.keys(squares).find((s) => img.closest(s));
@@ -476,7 +476,7 @@ test.describe('work logos', () => {
       await page.goto(`/work/${id}/`);
       await page.waitForLoadState('load');
       const rows = await page.locator('article img.work-logo').evaluateAll((imgs) =>
-        imgs.map((el) => {
+        imgs.filter((el) => el.getBoundingClientRect().width > 0).map((el) => {
           const img = el as HTMLImageElement;
           const r = img.getBoundingClientRect();
           return { alt: img.alt, w: r.width, h: r.height, nw: img.naturalWidth, nh: img.naturalHeight, square: 0 };
@@ -485,6 +485,51 @@ test.describe('work logos', () => {
       expectSized(rows.map((l) => ({ ...l, square: LOGO_SQUARE.caseStudy })));
     });
   }
+
+  // protects=a work entry with a dark-mode picture shows exactly one logo per theme, the right file, unfiltered, in the same box;
+  // fails_when=FullStack Labs, XY or Nuema shows both pictures, the wrong file, a CSS filter, or a box that moves with the theme;
+  // no_claim=does not check the other entries or how the picture looks
+  const THEMED: Record<string, { light: RegExp; dark: RegExp }> = {
+    'FullStack Labs': { light: /fullstack-logo\.[^/]*\.svg/, dark: /fullstack-logo-dark\.[^/]*\.svg/ },
+    'XY | The Findables Company': { light: /xy-logo-light\.[^/]*\.svg/, dark: /xy-logo\.[^/]*\.svg/ },
+    Nuema: { light: /nuema-logo-light\.[^/]*\.svg/, dark: /nuema-logo\.[^/]*\.svg/ },
+    'FYC Labs': { light: /fyc-logo\.[^/]*\.svg/, dark: /fyc-logo-dark\.[^/]*\.svg/ },
+    Udacity: { light: /udacity\.[^/]*\.svg/, dark: /udacity-dark\.[^/]*\.svg/ },
+  };
+  for (const [company, files] of Object.entries(THEMED)) {
+    test(`${company} shows one unfiltered logo per theme, in one box`, async ({ page }) => {
+      await page.goto('/work/');
+      const visible = () => page.locator(`img.work-logo[alt="${company} logo"]`).evaluateAll((imgs) =>
+        imgs.filter((el) => el.getBoundingClientRect().width > 0).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { src: el.getAttribute('src') ?? '', filter: getComputedStyle(el).filter, w: r.width, h: r.height, x: r.left, y: r.top };
+        }));
+      const light = await visible();
+      await page.evaluate(() => document.documentElement.classList.add('dark'));
+      const dark = await visible();
+      expect(light).toHaveLength(1);
+      expect(dark).toHaveLength(1);
+      expect(light[0].src).toMatch(files.light);
+      expect(dark[0].src).toMatch(files.dark);
+      expect(light[0].filter).toBe('none');
+      expect(dark[0].filter).toBe('none');
+      expect([dark[0].w, dark[0].h, dark[0].x, dark[0].y]).toEqual([light[0].w, light[0].h, light[0].x, light[0].y]);
+    });
+  }
+
+  // protects=toggling the theme moves no timeline row: the title column keeps its x and the rows keep their y;
+  // fails_when=a dark-mode logo changes its box, so a company name or a row shifts between themes;
+  // no_claim=does not check the year column or the right-hand badges
+  test('toggling the theme moves no timeline title column', async ({ page }) => {
+    await page.goto('/work/');
+    const pos = () => page.locator('[data-timeline-row] [data-work-company]').evaluateAll((els) =>
+      els.map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top]; }));
+    const light = await pos();
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    const dark = await pos();
+    expect(light.length).toBeGreaterThan(5);
+    expect(dark).toEqual(light);
+  });
 
   for (const width of [1280, 390]) {
     // protects=every timeline row's title column starts at one x, whatever the logo's width;

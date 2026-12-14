@@ -7,6 +7,7 @@ endDate: 2019-04-01
 period: "Jul 2015 – Apr 2019 · 3 yrs 10 mos"
 skills: [Knockout.js, Javascript, HTML, CSS, Code Review, Mentoring]
 logo: ../../assets/work/logos/udacity.svg
+logoDark: ../../assets/work/logos/udacity-dark.svg
 badges: []
 featured: false
 order: 9

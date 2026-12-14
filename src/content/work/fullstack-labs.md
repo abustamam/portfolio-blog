@@ -9,6 +9,7 @@ location: "Granite Bay, CA · Remote"
 companyMission: "FullStack Labs is a software consulting firm providing custom software solutions and staff augmentation to companies of all sizes."
 skills: [React Native, Shopify, Ruby on Rails, Team Leadership, Project Management]
 logo: ../../assets/work/logos/fullstack-logo.svg
+logoDark: ../../assets/work/logos/fullstack-logo-dark.svg
 badges: []
 featured: false
 order: 4
