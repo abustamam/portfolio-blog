@@ -231,6 +231,25 @@ test.describe('projects', () => {
   });
 });
 
+test.describe('flagship sidebar summary', () => {
+  // protects=a flagship case study's sidebar summary prints the period and badges but not the engagement type;
+  // fails_when=the text differs from the expected line, or contains consulting or employment in any case;
+  // no_claim=non-flagship entries still show their type (the GavelUp test above)
+  const EXPECTED: Record<string, string> = {
+    edvo: 'Aug 2020 – Jul 2024 · 4 yrs · zero to one',
+    'salty-ai': 'Aug 2023 – Present',
+    salty: 'Sep 2021 – Jul 2023 · acquired',
+  };
+  for (const [slug, text] of Object.entries(EXPECTED)) {
+    test(`/work/${slug}/ summary has no type word`, async ({ page }) => {
+      await page.goto(`/work/${slug}/`);
+      const summary = (await page.locator('[data-work-summary]').innerText()).trim();
+      expect(summary).toBe(text);
+      expect(summary).not.toMatch(/consulting|employment/i);
+    });
+  }
+});
+
 test.describe('work entry sidebar', () => {
   const WORK_DIR = join(process.cwd(), 'src/content/work');
   const unquote = (s: string) => s.trim().replace(/^["']|["']$/g, '');
@@ -318,15 +337,16 @@ test.describe('work entry sidebar', () => {
   }
 
   for (const e of ENTRIES) {
-    test(`${e.id}: one line carries the period, the type and the badge words`, async ({ page }) => {
+    test(`${e.id}: one line carries the period, the type (not on flagships) and the badge words`, async ({ page }) => {
       // protects: "<period> · <type> · <badge words>" on the one summary line of every entry, the
-      //   values read from the entry's frontmatter and the words from lib/work-badges.ts.
+      //   values read from the entry's frontmatter and the words from lib/work-badges.ts; a flagship
+      //   entry omits the type (issue #296), the rest of the line unchanged.
       // fails_when: an entry's period, type or any badge word leaves that line, or a ` · `
       //   separator changes (the text is compared exactly, trimmed at the ends only).
       // no_claim: capitalization (CSS controls it; textContent is read), or the other rows.
       await page.goto(`/work/${e.id}/`);
       const line = ((await page.locator('[data-work-summary]').textContent()) ?? '').trim();
-      const expected = [e.period, e.type, ...e.badges.map((b) => badgeWords[b] ?? b)].join(' · ');
+      const expected = [e.period, ...(e.flagship ? [] : [e.type]), ...e.badges.map((b) => badgeWords[b] ?? b)].join(' · ');
       expect(line).toBe(expected);
     });
   }
