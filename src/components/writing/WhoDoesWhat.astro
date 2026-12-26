@@ -1,0 +1,42 @@
+---
+// The chess tool from explain-your-own-app: which step the AI does, which step
+// the engine does, and what can go wrong at each.
+const steps = [
+	{ who: 'You', does: 'Send a screenshot of the puzzle', risk: '' },
+	{ who: 'Claude', does: 'Reads the board from the picture', risk: 'Can misread a piece. Check this one.' },
+	{ who: 'Chess engine', does: 'Works out which moves are legal, and which are best', risk: 'Reliable, if the board it was given is right.', solid: true },
+	{ who: 'Claude', does: 'Turns the answer into a hint', risk: 'Can explain a good move badly.' },
+];
+---
+
+<figure class="who-does">
+	<ol role="list">
+		{steps.map((s) => (
+			<li class:list={{ 'is-solid': s.solid }}>
+				<span class="who-does__who">{s.who}</span>
+				<span class="who-does__does">{s.does}{s.risk && <span class="who-does__risk">{s.risk}</span>}</span>
+			</li>
+		))}
+	</ol>
+	<figcaption>Who does what in my chess tool, and where it can go wrong.</figcaption>
+</figure>
+
+<style>
+	.who-does { margin: 28px 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+	.who-does ol { list-style: none; margin: 0; padding: 0; }
+	.who-does li {
+		position: relative; display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 16px;
+		margin: 0 0 22px; padding: 12px 14px;
+		background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px;
+	}
+	.who-does li.is-solid { background: var(--color-accent-bg); border-color: var(--color-accent); }
+	.who-does li:last-child { margin-bottom: 0; }
+	.who-does li:not(:last-child)::after {
+		content: ''; position: absolute; left: 24px; top: 100%; height: 22px; width: 1px; background: var(--color-mute);
+	}
+	.who-does__who { font-weight: 600; }
+	.who-does__risk { display: block; color: var(--color-mute); font-size: 14px; }
+	.is-solid .who-does__risk { color: var(--color-accent-ink); }
+	.who-does figcaption { margin-top: 10px; font-size: 14px; color: var(--color-mute); }
+	@media (max-width: 480px) { .who-does li { grid-template-columns: 1fr; } }
+</style>

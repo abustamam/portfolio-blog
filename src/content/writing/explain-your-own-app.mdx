@@ -1,0 +1,144 @@
+---
+title: "Could You Explain Your Own App?"
+description: "You've never coded and you want to build software with AI. Build one thing you want, and make the AI teach you how it works along the way."
+pubDate: '2026-12-26'
+dek: "AI can build your first app in an afternoon. Here's how to understand it too, from someone who once shipped an app he couldn't explain."
+tag: "AI"
+audience: "general"
+kind: "Essay"
+---
+
+import OneList from '../../components/writing/OneList.astro';
+import WhoDoesWhat from '../../components/writing/WhoDoesWhat.astro';
+
+My mom desperately wanted me to move out.
+
+This was before 2015. I was a part-time manager at a learning center. It was fun, fulfilling work, and it didn't pay enough for me to get a place of my own.
+
+My dad was a software engineer, and he made good money. So I asked him how to learn, and he showed me [freeCodeCamp](https://www.freecodecamp.org/).
+
+That was a real head start. I had someone in the family who knew the field and could tell me where to begin. Most people don't, and I'll come back to that.
+
+## The app I couldn't explain
+
+From there I took Udacity's front-end program. My big project was a neighborhood map: fun places to go, pinned on Google Maps, that you could click around and explore. I built it with a framework called Knockout.js. The whole point of the project was to learn how to use a framework and how to model data.
+
+It worked. I put it on my résumé, and interviewers asked about it.
+
+Every time, it was obvious that I didn't understand the data model of my own app.
+
+A **data model** is the answer to a boring-sounding question: what does this app keep track of, and what does it work out from that? I had a working map and no good answer. And I had built the thing myself, years before an AI could have done it for me.
+
+My worst interview wasn't even about the map. It went like this:
+
+> "How would you do a database migration?"
+>
+> "Easy. `rails generate migration`."
+>
+> "No, but how would you do that with just PostgreSQL?"
+>
+> "What's that?"
+>
+> "Okay, I'm not sure how to continue this interview, because this has never happened before."
+
+If you didn't follow that, here's the joke. A migration is a change to how a database stores its information. Rails is a framework with a command that sets one up for you. PostgreSQL is a database. I knew the command, and I had never heard of the thing on the other end of it.
+
+It was the same problem as the map. A tool had done the work, and I'd never asked what it was doing.
+
+The interview that turned it around was at a company called CoNarrative. My interviewer noticed the same gap everyone else had, but they did something different about it. They told me that my app's logic belonged in what Knockout calls *computed observables*. Then they asked: given that, how would you add a new feature?
+
+That's all it took. It clicked, right there in the interview. I got the job, too.
+
+## The idea that clicked
+
+Here it is without the jargon. Keep **one** list of facts. Everything else on the screen gets worked out from that list.
+
+Try it. This is a tiny made-up version, not my old project. Pick a filter and watch what changes and what doesn't.
+
+<OneList />
+
+Filtering never changes the list of facts. "Places to show" is the computed part: a rule that looks at the list and your filter, and works out an answer. The sidebar and the map both read that answer, so they can't disagree with each other.
+
+Now try my interviewer's question. How would you add an "open now" button?
+
+If you said that each place needs opening hours, and the rule needs to check them against the clock, you just designed a feature. You didn't touch the map or the sidebar, and you didn't need to know any JavaScript.
+
+## Get the AI to interview you
+
+Look at what my interviewer did. They gave me one idea, and then they made me use it on my own app. They didn't fix the code for me.
+
+You can ask an AI to do the same thing for you.
+
+First, pick something you want to exist. It could be a game, a to-do list or a chore tracker. It doesn't need to be fancy.
+
+Then slow the AI down, because it won't quiz you by default. Claude will happily go a million miles an hour if you let it, and you'll end up where I was: a working app and no idea why it works. You'll just get there in an afternoon.
+
+So when you're learning, change what you ask for.
+
+**Before it builds anything:**
+
+> I want to build a to-do list app, and I've never coded before. Don't write any code yet. Explain the architecture you'd choose in plain language, why you'd choose it, and one simpler option you decided against.
+
+**Once something works:**
+
+> What are the facts this app stores, and what does it work out from them? Show me where each one lives in the code.
+
+**Before you add a feature:**
+
+> I want to add due dates. Don't write the code. Ask me how I'd do it, then tell me what I missed.
+
+That last one is my CoNarrative interview, on demand. In 2015 I had a dad in the business and one very good interviewer. You have something you can ask "but why?" forty times without annoying it.
+
+It can be wrong, of course, so ask it to show you. If it says that the due date is saved in a certain file, open the file and look.
+
+This is also my answer to "which language should I learn?" Pick the project first, then ask the AI which language it would use and why. The answer will mean more to you when it's about something you want.
+
+## A quick word on the tools
+
+[Claude Code](https://claude.com/product/claude-code), [Codex](https://openai.com/codex/) and [Cursor](https://cursor.com/) come up a lot, and the names don't tell you much. They're tools, not programming languages. You describe what you want, and they write and change the code. Claude Code is from Anthropic, Codex is from OpenAI (the ChatGPT people), and Cursor is a code editor with AI built in.
+
+Any of them will do for a first project. How you use it matters more than which one you pick.
+
+## What this looks like for me now
+
+I play chess casually, and I do a few puzzles a day. I wanted to send Claude a screenshot of a puzzle and get a hint.
+
+It went badly. Claude kept misreading the board, or suggesting moves that were impossible.
+
+So I had it use a chess engine, which is a separate program that works out the moves properly. My first version was a single sentence in my project's instructions: "use a chess solver engine." It worked, but it was slow, so later I set up my own engine that Claude can call directly.
+
+<WhoDoesWhat />
+
+Claude is good at the parts that involve language: looking at a messy screenshot, and explaining an idea to me. The engine is good at the part with a right answer. Splitting the work that way was my idea, and it's the most important decision in the whole tool.
+
+It isn't foolproof. If Claude misreads the screenshot, the engine will give me an excellent answer about the wrong board. But I know where the weak spot is, so I know what to check.
+
+## Your field is the head start
+
+I didn't need to know how to write a chess engine to make that call. I needed to know enough chess to see that the moves were impossible.
+
+That's the part you already have, in your own field. A bookkeeper can tell when a total is off. A teacher can spot a quiz question with two right answers. A network engineer will wince at a firewall rule that looks fine to me. I'd ship it. They'd catch it.
+
+So build something close to what you know. A tool that flags expenses that look out of place. A quiz maker for the unit you're teaching. A page that explains a firewall rule in plain English. You'll know when the answer is wrong, and that's the hardest thing to teach a beginner.
+
+(Use made-up data while you're learning, not your employer's. I have a short guide on [what never to paste](https://ai.bustamam.tech/ai-guides/never-paste/).)
+
+And be honest with yourself about where your knowledge stops. I use these tools a lot at work, and it takes a lot of experience to know when to trust them. A tool that only you use is a great place to be wrong. Before other people depend on it, have someone experienced look at it.
+
+## Is there still room?
+
+It's a hard time to break into software, even with a formal education. I got in sideways, but that was 2015, and I won't tell you that the same door is still open.
+
+I do think there's a lot of prosperity to be had, though, and my wife is one reason why.
+
+She isn't technical. With AI, she could build something cool anyway. She just has no desire to sit and chat with an AI, and I think a lot of people feel the same way. Even the ones who'd enjoy building something mostly don't want to maintain it: keep it running, keep it backed up, fix it when something goes wrong.
+
+So there's still a place for people who do want to build things, for the people who don't.
+
+## Start here
+
+Pick one thing you want to exist. Make it small enough that you'd be a little embarrassed to call it an app.
+
+Build it with AI, and ask why the whole way through. Then pretend I'm interviewing you. What does it keep track of? What does it work out from that? How would you add one more feature?
+
+If you can answer, you're learning to build software. If you can't, you're where I was in 2015, and the next step is one good question.

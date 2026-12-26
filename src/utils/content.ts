@@ -18,3 +18,25 @@ export function readingStats(entry: {
 	const readMin = entry.data.readMin ?? Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
 	return { words, readMin };
 }
+
+/**
+ * A post's source as the terminal prints it. An .mdx body carries import lines
+ * and component tags that mean nothing as text, so outside code fences the
+ * imports go and a component on its own line becomes a pointer to the page.
+ */
+export function terminalBody(entry: { body?: string; filePath?: string }): string {
+	const body = entry.body ?? '';
+	if (!entry.filePath?.endsWith('.mdx')) return body;
+	let fenced = false;
+	return body
+		.split('\n')
+		.flatMap((line) => {
+			if (/^\s*```/.test(line)) fenced = !fenced;
+			if (fenced) return [line];
+			if (/^import\s.+\sfrom\s+['"].+['"];?$/.test(line)) return [];
+			if (/^<[A-Z]\w*(\s[^>]*)?\/>$/.test(line)) return ['[Figure: open the post in the browser to see it]'];
+			return [line];
+		})
+		.join('\n')
+		.trimStart();
+}

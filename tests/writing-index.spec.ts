@@ -6,14 +6,14 @@ import { test, expect } from '@playwright/test';
 
 const COHORT = '/writing/hands-on-ai-cohort/';
 
-// protects=the writing index omits an unlisted post, keeps the General audience divider and lists the 6 published posts;
-// fails_when=the index links the cohort post, loses the divider or its general post, or the post count is not 6 (5 engineering, 1 general);
+// protects=the writing index omits an unlisted post, keeps the General audience divider and lists the 7 published posts;
+// fails_when=the index links the cohort post, loses the divider or its general post, or the post count is not 7 (5 engineering, 2 general);
 // no_claim=the order of the rows, or the tag filters.
 test('/writing/ omits the cohort post and keeps the general-audience divider', async ({ page }) => {
   await page.goto('/writing/');
   await expect(page.locator(`a[href="${COHORT}"]`)).toHaveCount(0);
   await expect(page.getByText('General audience', { exact: true })).toBeVisible();
-  await expect(page.locator('a.post-row')).toHaveCount(6);
+  await expect(page.locator('a.post-row')).toHaveCount(7);
   await expect(
     page.locator('a.post-row[href^="/writing/ai-literacy"]'),
   ).toHaveCount(1);

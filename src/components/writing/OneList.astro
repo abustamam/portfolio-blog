@@ -1,0 +1,118 @@
+---
+// One list of places feeding a sidebar and a map: the "computed observable" idea
+// from explain-your-own-app. Without JavaScript it shows every place.
+const places = [
+	{ n: 1, name: 'Corner Coffee', kind: 'coffee', x: 22, y: 30 },
+	{ n: 2, name: 'River Park', kind: 'park', x: 70, y: 22 },
+	{ n: 3, name: 'Taco Truck', kind: 'food', x: 45, y: 56 },
+	{ n: 4, name: 'Book Cafe', kind: 'coffee', x: 80, y: 66 },
+	{ n: 5, name: 'Dog Park', kind: 'park', x: 20, y: 78 },
+];
+const filters = [
+	{ id: 'all', label: 'All', rule: 'Every place' },
+	{ id: 'coffee', label: 'Coffee', rule: 'Only coffee' },
+	{ id: 'park', label: 'Parks', rule: 'Only parks' },
+	{ id: 'food', label: 'Food', rule: 'Only food' },
+];
+---
+
+<figure class="one-list" data-one-list>
+	<div class="one-list__filters" role="group" aria-label="Filter the places">
+		{filters.map((f) => (
+			<button type="button" data-filter={f.id} data-rule-text={f.rule} aria-pressed={f.id === 'all' ? 'true' : 'false'}>{f.label}</button>
+		))}
+	</div>
+	<div class="one-list__flow">
+		<div class="one-list__box">
+			<p class="one-list__title">The facts</p>
+			<p class="one-list__note">Filters don't change this</p>
+			<ul role="list">
+				{places.map((p) => <li>{p.n}. {p.name} <span>({p.kind})</span></li>)}
+			</ul>
+		</div>
+		<div class="one-list__arrow" aria-hidden="true"></div>
+		<div class="one-list__box one-list__box--rule">
+			<p class="one-list__title">Places to show</p>
+			<p class="one-list__note">Worked out by a rule</p>
+			<p class="one-list__rule" aria-live="polite" aria-atomic="true"><span data-rule>{filters[0].rule}</span>: <strong data-count>{places.length}</strong> of {places.length}</p>
+		</div>
+		<div class="one-list__arrow" aria-hidden="true"></div>
+		<div class="one-list__screen">
+			<div class="one-list__box">
+				<p class="one-list__title">Sidebar</p>
+				<ul role="list">
+					{places.map((p) => <li data-kind={p.kind}>{p.n}. {p.name}</li>)}
+				</ul>
+			</div>
+			<div class="one-list__box" aria-hidden="true">
+				<p class="one-list__title">Map</p>
+				<div class="one-list__map">
+					{places.map((p) => <span data-kind={p.kind} style={`left:${p.x}%;top:${p.y}%`}>{p.n}</span>)}
+				</div>
+			</div>
+		</div>
+	</div>
+	<figcaption>One list, one rule, two views of the answer.</figcaption>
+</figure>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>('[data-one-list]')) {
+		const buttons = root.querySelectorAll<HTMLButtonElement>('[data-filter]');
+		for (const button of buttons) {
+			button.addEventListener('click', () => {
+				const filter = button.dataset.filter ?? 'all';
+				for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+				for (const el of root.querySelectorAll<HTMLElement>('[data-kind]')) {
+					el.hidden = filter !== 'all' && el.dataset.kind !== filter;
+				}
+				root.querySelector('[data-rule]')!.textContent = button.dataset.ruleText ?? '';
+				root.querySelector('[data-count]')!.textContent = String(
+					root.querySelectorAll('li[data-kind]:not([hidden])').length,
+				);
+			});
+		}
+	}
+</script>
+
+<style>
+	.one-list { margin: 28px 0; font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
+	.one-list [hidden] { display: none; }
+	.one-list__filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+	.one-list__filters button {
+		min-height: 40px; padding: 0 16px; cursor: pointer;
+		font: inherit; color: var(--color-ink);
+		background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px;
+	}
+	.one-list__filters button[aria-pressed='true'] {
+		background: var(--color-accent-bg); border-color: var(--color-accent); color: var(--color-accent-ink);
+	}
+	.one-list__box { padding: 12px 14px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 6px; }
+	.one-list__box--rule { border-color: var(--color-accent); }
+	.one-list .one-list__box p { margin: 0; }
+	.one-list .one-list__title { font-weight: 600; }
+	.one-list .one-list__note { color: var(--color-mute); font-size: 13px; }
+	.one-list .one-list__rule { margin-top: 8px; }
+	.one-list .one-list__box ul { list-style: none; margin: 8px 0 0; padding: 0; }
+	.one-list .one-list__box li { margin: 0 0 3px; }
+	.one-list li span { color: var(--color-mute); }
+	.one-list__screen { display: grid; gap: 10px; }
+	.one-list__screen ul { min-height: 120px; }
+	.one-list__map { position: relative; height: 130px; margin-top: 8px; background: var(--color-code); border-radius: 4px; }
+	.one-list__map span {
+		position: absolute; transform: translate(-50%, -50%);
+		width: 24px; height: 24px; border-radius: 50%;
+		display: grid; place-items: center; font-size: 12px; font-weight: 600;
+		background: var(--color-accent); color: var(--color-bg);
+	}
+	.one-list__arrow { width: 1px; height: 22px; margin: 0 auto; background: var(--color-mute); position: relative; }
+	.one-list__arrow::after {
+		content: ''; position: absolute; left: -3.5px; bottom: 0; width: 7px; height: 7px;
+		border-right: 1px solid var(--color-mute); border-bottom: 1px solid var(--color-mute); transform: rotate(45deg);
+	}
+	.one-list figcaption { margin-top: 10px; color: var(--color-mute); }
+	@media (min-width: 640px) {
+		.one-list__flow { display: grid; grid-template-columns: 1.15fr 24px 1fr 24px 1.1fr; align-items: center; }
+		.one-list__arrow { width: 24px; height: 1px; }
+		.one-list__arrow::after { left: auto; right: 0; bottom: -3px; transform: rotate(-45deg); }
+	}
+</style>
