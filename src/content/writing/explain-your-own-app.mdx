@@ -30,7 +30,23 @@ Every time, it was obvious that I didn't understand the data model of my own app
 
 A **data model** is the answer to a boring-sounding question: what does this app keep track of, and what does it work out from that? I had a working map and no good answer. And I had built the thing myself, years before an AI could have done it for me.
 
-Then I interviewed at a company called CoNarrative. My interviewer noticed the same gap everyone else had, but they did something different about it. They told me that my app's logic belonged in what Knockout calls *computed observables*. Then they asked: given that, how would you add a new feature?
+My worst interview wasn't even about the map. It went like this:
+
+> "How would you do a database migration?"
+>
+> "Easy. `rails generate migration`."
+>
+> "No, but how would you do that with just PostgreSQL?"
+>
+> "What's that?"
+>
+> "Okay, I'm not sure how to continue this interview, because this has never happened before."
+
+If you didn't follow that, here's the joke. A migration is a change to how a database stores its information. Rails is a framework with a command that sets one up for you. PostgreSQL is a database. I knew the command, and I had never heard of the thing on the other end of it.
+
+It was the same problem as the map. A tool had done the work, and I'd never asked what it was doing.
+
+The interview that turned it around was at a company called CoNarrative. My interviewer noticed the same gap everyone else had, but they did something different about it. They told me that my app's logic belonged in what Knockout calls *computed observables*. Then they asked: given that, how would you add a new feature?
 
 That's all it took. It clicked, right there in the interview. I got the job, too.
 
