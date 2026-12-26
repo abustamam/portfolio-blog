@@ -301,6 +301,8 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
     e.preventDefault();
     const p = payload();
     contactError.hidden = true;
+    status.textContent = '';
+    delete status.dataset.state;
     const gaps = missing(p);
     if (gaps.length) {
       const list = gaps.length > 1 ? `${gaps.slice(0, -1).join(', ')} and ${gaps[gaps.length - 1]}` : gaps[0];

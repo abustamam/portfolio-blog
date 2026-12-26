@@ -79,7 +79,8 @@ rules as the quiz:
   (`recordingConsent: true`) are required.
 - The contact must be one email address or one phone number (the rule below,
   under "Cohort waitlist"). A rejected form is a 400, logged as `intake rejected`
-  with the parser's fixed error and nothing the visitor typed.
+  with the parser's fixed error and nothing the visitor typed. (MEASURED
+  2026-12-26, `bun test`)
 - People pick the track they reserved on `/ai-training/` (Everyday AI, Connect,
   Build). Connect also asks which email/calendar (Google, Microsoft) and whether
   it's a work account; Build asks which computer, how much code they've written,
@@ -105,14 +106,18 @@ the quiz and the intake form. Each row goes in `cohort_waitlist` and sends a
 Telegram message with the name and note, never the contact details. Failures
 are logged as `waitlist insert failed` and `waitlist notify failed`, and a form
 that fails validation as `waitlist rejected` (the parser's fixed error only,
-never the contact or other submitted text).
+never the contact or other submitted text). (MEASURED 2026-12-26, `bun test`)
 
 The contact must be one email address or one phone number: `isContact` in
-`waitlist.ts` accepts an email with no spaces and a dot in the domain, or 8 to
-15 digits with an optional leading `+`, spaces, parentheses, dots and dashes (no
-country code needed; invisible characters that phones paste are ignored). Every
-contact field on the site runs the same check before it posts. The quiz's last
-step runs it in the browser only, so a bad value there never costs the quiz row.
+`waitlist.ts` accepts an email with no spaces or `, ; : < > ( ) /`, a dot in the
+domain and a letter in its last label (one trailing period is tolerated), or 8 to
+15 digits with spaces, parentheses, dots and dashes and an optional `+` at the
+start or just inside an opening parenthesis there (no country code needed;
+invisible characters that phones paste are ignored). (MEASURED 2026-12-26,
+`bun test`) Every email-or-phone field on the site runs the same check before it
+posts. (MEASURED 2026-12-26, Playwright, faked endpoints) The quiz's last step
+runs it in the browser only, so a bad value there never costs the quiz row.
+(MEASURED 2026-12-26, `bun test` and Playwright)
 
 Rules live
 in `services/ai-quiz-intake/src/waitlist.ts`; browser tests in
@@ -147,8 +152,9 @@ The guides hub (`/ai-guides/`, under "When you want more") and the call to
 action under every guide (`src/components/guides/GuideCta.astro`) carry one
 optional field: email or WhatsApp number. The form is
 `src/components/guides/NotifyForm.astro`; `/ai-training/` uses it too, while
-sign-ups are closed. The build fails if a page gives it a `source` the service
-does not accept. It is titled "Not ready to reserve?"
+sign-ups are closed (MEASURED 2026-12-26, Playwright). The build fails if a page
+gives it a `source` the service does not accept (MEASURED 2026-12-26, a build
+with a bad `source`). It is titled "Not ready to reserve?"
 and first says that reserving is open now, with the first slot from
 `TRAINING.slots` and a link to the tracks. It then says what the contact is for
 (one message when the next cohort has dates, nothing else), and the guides read
@@ -157,7 +163,8 @@ the same without it, so "Free · no sign-up" stays true.
 It POSTs `{ contact, source, website }` to the cohort waitlist endpoint
 (`POST /api/ai-quiz/waitlist`), with the same honeypot, body limit and per-IP
 rate limit. `source` is `guides-hub`, `guide:<id>` or `training` (capped at 60 characters
-and checked against that pattern in `services/ai-quiz-intake/src/waitlist.ts`).
+and checked against that pattern in `services/ai-quiz-intake/src/waitlist.ts`;
+MEASURED 2026-12-26, `bun test`).
 With a source the name is optional; without one (the `/ai-cohort/waitlist`
 form) it is still required. Each row goes in `cohort_waitlist` with its
 `source`, and the Telegram message names the source, never the contact. The

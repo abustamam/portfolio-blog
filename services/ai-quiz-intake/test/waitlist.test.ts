@@ -74,6 +74,10 @@ describe('isContact', () => {
     'name@example.com\u200B',
     '55501000', // 8 digits
     '+555010055501000', // 15 digits
+    '(+1) 916 555 0100',
+    '(+44) 20 5550 0100',
+    'name@example.com.', // phones add the period on a double space
+    '916\u2212555\u22120100', // minus signs
   ])('accepts %j', (v) => {
     expect(isContact(v)).toBe(true);
   });
@@ -95,6 +99,13 @@ describe('isContact', () => {
     '5550100555010055', // 16 digits
     '916+5550100',
     '((((((((',
+    'WhatsApp@916.555.0100',
+    'WhatsApp@+1.916.555.0100',
+    'WhatsApp:number@5550100.com',
+    '9165550100/name@example.com',
+    'name@example.com,',
+    '<name@example.com>',
+    'mailto:name@example.com',
   ])('rejects %j', (v) => {
     expect(isContact(v)).toBe(false);
   });

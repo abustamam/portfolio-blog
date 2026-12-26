@@ -110,6 +110,8 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
     e.preventDefault();
     const p = payload();
     contactError.hidden = true;
+    status.textContent = '';
+    delete status.dataset.state;
     const gaps = [
       [p.name, 'your name'],
       [p.contact, 'how to reach you'],

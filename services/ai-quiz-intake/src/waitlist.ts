@@ -4,8 +4,8 @@
 // next cohort opens" form on the free guides and on /ai-training/ (contact only,
 // plus a `source` naming the page), and the same ask on the /ai-quiz result
 // screen (optional name, contact, and `quiz:<track>`). No imports: the pages and
-// the service both load this file, and every page with a contact field takes its
-// format check and messages from here.
+// the service both load this file, and every page with an email-or-phone field
+// takes its format check and messages from here.
 
 export const WAITLIST_LIMITS = { name: 120, contact: 160, note: 400, source: 60 } as const;
 
@@ -21,13 +21,15 @@ export const SOURCE = /^(guides-hub|training|guide:[a-z0-9-]{1,50}|quiz:(everyda
 /**
  * Whether a contact field holds one email address or one phone number (8 to 15
  * digits, country code optional). Invisible format characters, which phones add
- * when a number is pasted, are ignored.
+ * when a number is pasted, are ignored, as is one period after an address.
  */
 export function isContact(value: string): boolean {
   const s = value.replace(/\p{Cf}/gu, '').trim();
-  if (/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(s)) return true;
-  const phone = s.replace(/\p{Pd}/gu, '-');
-  if (!/^\+?[\d\s().-]+$/.test(phone)) return false;
+  const address = s.replace(/\.$/, '');
+  // The last label needs a letter, or "word@916.555.0100" passes as an address.
+  if (/^[^\s@,;:<>()/]+@[^\s@.,;:<>()/]+(\.[^\s@.,;:<>()/]+)+$/.test(address)) return /\p{L}[^.]*$/u.test(address);
+  const phone = s.replace(/[\p{Pd}\u2212]/gu, '-');
+  if (!/^(\(?\+)?[\d\s().-]+$/.test(phone)) return false;
   const digits = phone.replace(/\D/g, '').length;
   return digits >= 8 && digits <= 15;
 }

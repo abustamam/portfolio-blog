@@ -234,6 +234,29 @@ test.describe('why it did not send', () => {
   }
 });
 
+test.describe('after a failed send, a malformed contact', () => {
+  for (const [name, endpoint, id] of [
+    ['the cohort waitlist', WAITLIST, '#waitlist-status'],
+    ['the cohort intake', INTAKE, '#intake-status'],
+  ]) {
+    test(`${name}: drops the old "didn't send" text`, async ({ page }) => {
+      await page.route(endpoint, (route) =>
+        route.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false,"error":"x"}' }),
+      );
+      const { input, submit, message } = await FIELDS.find((f) => f.name === name)!.open(page);
+      const status = page.locator(id);
+      await input.fill('name@example.com');
+      await submit.click();
+      await expect(status).toHaveAttribute('data-state', 'error');
+      await input.fill(MALFORMED);
+      await submit.click();
+      await expect(message).toHaveText(HINT);
+      await expect(status).toHaveText('');
+      await expect(status).not.toHaveAttribute('data-state');
+    });
+  }
+});
+
 // The cohort forms keep their Send button stuck to the bottom of a phone screen.
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } });
