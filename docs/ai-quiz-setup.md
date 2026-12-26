@@ -77,6 +77,9 @@ rules as the quiz:
   Text is length-capped (name 120, contact 160, task 600, private-files note
   400). Name, contact, task, time taken, track, and recording consent
   (`recordingConsent: true`) are required.
+- The contact must be one email address or one phone number (the rule below,
+  under "Cohort waitlist"). A rejected form is a 400, logged as `intake rejected`
+  with the parser's fixed error and nothing the visitor typed.
 - People pick the track they reserved on `/ai-training/` (Everyday AI, Connect,
   Build). Connect also asks which email/calendar (Google, Microsoft) and whether
   it's a work account; Build asks which computer, how much code they've written,
@@ -100,7 +103,18 @@ It asks for name and contact (both required) and an optional note (capped at
 Caddy route, same honeypot and body limit, and the same per-IP rate limit as
 the quiz and the intake form. Each row goes in `cohort_waitlist` and sends a
 Telegram message with the name and note, never the contact details. Failures
-are logged as `waitlist insert failed` and `waitlist notify failed`. Rules live
+are logged as `waitlist insert failed` and `waitlist notify failed`, and a form
+that fails validation as `waitlist rejected` (the parser's fixed error only,
+never the contact or other submitted text).
+
+The contact must be one email address or one phone number: `isContact` in
+`waitlist.ts` accepts an email with no spaces and a dot in the domain, or 8 to
+15 digits with an optional leading `+`, spaces, parentheses, dots and dashes (no
+country code needed; invisible characters that phones paste are ignored). Every
+contact field on the site runs the same check before it posts. The quiz's last
+step runs it in the browser only, so a bad value there never costs the quiz row.
+
+Rules live
 in `services/ai-quiz-intake/src/waitlist.ts`; browser tests in
 `tests/ai-cohort-waitlist.spec.ts`.
 
@@ -127,12 +141,14 @@ sends `X-Robots-Tag: noindex`, and is a 404 until `WHATSAPP_NUMBER` is set in
 keeps it out of the page source and away from scrapers that don't follow
 redirects.
 
-## Guides: "tell me when the next cohort opens"
+## Guides and training: "tell me when the next cohort opens"
 
 The guides hub (`/ai-guides/`, under "When you want more") and the call to
 action under every guide (`src/components/guides/GuideCta.astro`) carry one
 optional field: email or WhatsApp number. The form is
-`src/components/guides/NotifyForm.astro`. It is titled "Not ready to reserve?"
+`src/components/guides/NotifyForm.astro`; `/ai-training/` uses it too, while
+sign-ups are closed. The build fails if a page gives it a `source` the service
+does not accept. It is titled "Not ready to reserve?"
 and first says that reserving is open now, with the first slot from
 `TRAINING.slots` and a link to the tracks. It then says what the contact is for
 (one message when the next cohort has dates, nothing else), and the guides read
@@ -140,7 +156,7 @@ the same without it, so "Free · no sign-up" stays true.
 
 It POSTs `{ contact, source, website }` to the cohort waitlist endpoint
 (`POST /api/ai-quiz/waitlist`), with the same honeypot, body limit and per-IP
-rate limit. `source` is `guides-hub` or `guide:<id>` (capped at 60 characters
+rate limit. `source` is `guides-hub`, `guide:<id>` or `training` (capped at 60 characters
 and checked against that pattern in `services/ai-quiz-intake/src/waitlist.ts`).
 With a source the name is optional; without one (the `/ai-cohort/waitlist`
 form) it is still required. Each row goes in `cohort_waitlist` with its

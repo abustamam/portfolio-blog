@@ -21,6 +21,15 @@ const valid = {
 const connectAnswers = { platform: 'microsoft', account: 'work' };
 const buildAnswers = { os: 'mac', coding: 'some', buildIdea: 'A bot that sorts my inbox' };
 
+describe('contact rule', () => {
+  test('rejects a contact that is neither an email nor a phone number', () => {
+    for (const contact of ['asdf', 'WhatsApp number@5550100']) {
+      expect(parseIntake({ ...valid, contact })).toEqual({ kind: 'invalid', error: 'bad contact' });
+    }
+    expect(parseIntake({ ...valid, contact: 'name@example.com' }).kind).toBe('ok');
+  });
+});
+
 describe('track-specific questions', () => {
   test('Connect requires platform and account, and keeps them', () => {
     expect(parseIntake({ ...valid, track: 'connect' })).toEqual({ kind: 'invalid', error: 'missing platform' });

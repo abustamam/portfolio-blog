@@ -1,7 +1,9 @@
 // Turns an untrusted /api/ai-quiz/intake POST body (the pre-session form at
 // /ai-cohort/intake, for whichever track someone reserved) into a row to store. The page renders its choices
 // from INTAKE_OPTIONS, so the whitelist below and the form can't drift apart.
-// No imports: the page and the service both load this file.
+// The page and the service both load this file; its one import is the shared contact check.
+
+import { isContact } from './waitlist';
 
 export const INTAKE_OPTIONS = {
   timeTaken: [
@@ -154,6 +156,7 @@ export function parseIntake(raw: unknown): ParsedIntake {
     if (!name) throw new Error('missing name');
     const contact = text(b.contact, 'contact', INTAKE_LIMITS.contact);
     if (!contact) throw new Error('missing contact');
+    if (!isContact(contact)) throw new Error('bad contact');
     const weeklyTask = text(b.weeklyTask, 'weeklyTask', INTAKE_LIMITS.weeklyTask);
     if (!weeklyTask) throw new Error('missing weeklyTask');
 

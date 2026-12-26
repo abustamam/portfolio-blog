@@ -252,7 +252,11 @@ export function createHandler(deps: Deps) {
     const parsed = form.parse(body);
     // Pretend success to bots so they don't adapt.
     if (parsed.kind === 'spam') return json(200, { ok: true });
-    if (parsed.kind === 'invalid') return json(400, { ok: false, error: parsed.error });
+    if (parsed.kind === 'invalid') {
+      // The parser's errors are fixed strings, so nothing the visitor typed is logged.
+      log(`${form.label} rejected`, { error: parsed.error });
+      return json(400, { ok: false, error: parsed.error });
+    }
 
     try {
       await form.insert(parsed.row, userAgent);
