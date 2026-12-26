@@ -3,6 +3,13 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const POST = '/writing/explain-your-own-app/';
+const FACTS = [
+  '1. Corner Coffee (coffee)',
+  '2. River Park (park)',
+  '3. Taco Truck (food)',
+  '4. Book Cafe (coffee)',
+  '5. Dog Park (park)',
+];
 
 // protects=the figure's claim that one filter drives both views while the facts stay put;
 // fails_when=a filter leaves the sidebar and map showing different places, the count disagrees, or the facts list changes;
@@ -26,7 +33,8 @@ test('one filter updates the sidebar and the map together', async ({ page }) => 
     await expect(pins).toHaveText([...numbers]);
     await expect(sidebar).toHaveText(numbers.map((n) => new RegExp(`^${n}\\. `)));
     await expect(figure.locator('[data-count]')).toHaveText(String(numbers.length));
-    await expect(facts).toHaveCount(5);
+    await expect(facts).toHaveText(FACTS);
+    for (const fact of await facts.all()) await expect(fact).toBeVisible();
   }
 });
 

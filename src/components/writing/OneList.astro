@@ -9,24 +9,24 @@ const places = [
 	{ n: 5, name: 'Dog Park', kind: 'park', x: 20, y: 78 },
 ];
 const filters = [
-	{ id: 'all', label: 'All' },
-	{ id: 'coffee', label: 'Coffee' },
-	{ id: 'park', label: 'Parks' },
-	{ id: 'food', label: 'Food' },
+	{ id: 'all', label: 'All', rule: 'Every place' },
+	{ id: 'coffee', label: 'Coffee', rule: 'Only coffee' },
+	{ id: 'park', label: 'Parks', rule: 'Only parks' },
+	{ id: 'food', label: 'Food', rule: 'Only food' },
 ];
 ---
 
 <figure class="one-list" data-one-list>
 	<div class="one-list__filters" role="group" aria-label="Filter the places">
 		{filters.map((f) => (
-			<button type="button" data-filter={f.id} aria-pressed={f.id === 'all' ? 'true' : 'false'}>{f.label}</button>
+			<button type="button" data-filter={f.id} data-rule-text={f.rule} aria-pressed={f.id === 'all' ? 'true' : 'false'}>{f.label}</button>
 		))}
 	</div>
 	<div class="one-list__flow">
 		<div class="one-list__box">
 			<p class="one-list__title">The facts</p>
-			<p class="one-list__note">Never changes</p>
-			<ul>
+			<p class="one-list__note">Filters don't change this</p>
+			<ul role="list">
 				{places.map((p) => <li>{p.n}. {p.name} <span>({p.kind})</span></li>)}
 			</ul>
 		</div>
@@ -34,19 +34,19 @@ const filters = [
 		<div class="one-list__box one-list__box--rule">
 			<p class="one-list__title">Places to show</p>
 			<p class="one-list__note">Worked out by a rule</p>
-			<p class="one-list__rule" aria-live="polite"><span data-rule>Every place</span>: <strong data-count>{places.length}</strong> of {places.length}</p>
+			<p class="one-list__rule" aria-live="polite" aria-atomic="true"><span data-rule>{filters[0].rule}</span>: <strong data-count>{places.length}</strong> of {places.length}</p>
 		</div>
 		<div class="one-list__arrow" aria-hidden="true"></div>
 		<div class="one-list__screen">
 			<div class="one-list__box">
 				<p class="one-list__title">Sidebar</p>
-				<ul>
+				<ul role="list">
 					{places.map((p) => <li data-kind={p.kind}>{p.n}. {p.name}</li>)}
 				</ul>
 			</div>
-			<div class="one-list__box">
+			<div class="one-list__box" aria-hidden="true">
 				<p class="one-list__title">Map</p>
-				<div class="one-list__map" aria-hidden="true">
+				<div class="one-list__map">
 					{places.map((p) => <span data-kind={p.kind} style={`left:${p.x}%;top:${p.y}%`}>{p.n}</span>)}
 				</div>
 			</div>
@@ -56,12 +56,6 @@ const filters = [
 </figure>
 
 <script>
-	const labels: Record<string, string> = {
-		all: 'Every place',
-		coffee: 'Only coffee',
-		park: 'Only parks',
-		food: 'Only food',
-	};
 	for (const root of document.querySelectorAll<HTMLElement>('[data-one-list]')) {
 		const buttons = root.querySelectorAll<HTMLButtonElement>('[data-filter]');
 		for (const button of buttons) {
@@ -71,7 +65,7 @@ const filters = [
 				for (const el of root.querySelectorAll<HTMLElement>('[data-kind]')) {
 					el.hidden = filter !== 'all' && el.dataset.kind !== filter;
 				}
-				root.querySelector('[data-rule]')!.textContent = labels[filter];
+				root.querySelector('[data-rule]')!.textContent = button.dataset.ruleText ?? '';
 				root.querySelector('[data-count]')!.textContent = String(
 					root.querySelectorAll('li[data-kind]:not([hidden])').length,
 				);
