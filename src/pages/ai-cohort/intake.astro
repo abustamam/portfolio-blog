@@ -47,7 +47,8 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
       <fieldset class="quiz-step">
         <legend class="quiz-legend">How should I reach you?</legend>
         <p class="quiz-hint">Your email or WhatsApp number.</p>
-        <input type="text" name="contact" autocomplete="email" required maxlength={INTAKE_LIMITS.contact} class="quiz-input" />
+        <input type="text" name="contact" autocomplete="email" required maxlength={INTAKE_LIMITS.contact} class="quiz-input" aria-describedby="intake-contact-error" />
+        <p id="intake-contact-error" class="quiz-error" role="alert" hidden></p>
       </fieldset>
 
       <fieldset class="quiz-step">
@@ -228,6 +229,8 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
 </BaseLayout>
 
 <script>
+  import { CONTACT_HINT, isContact } from '../../../services/ai-quiz-intake/src/waitlist';
+
   const form = document.getElementById('cohort-intake') as HTMLFormElement;
   const error = document.getElementById('intake-error')!;
   const status = document.getElementById('intake-status')!;
@@ -290,9 +293,16 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
     return out;
   }
 
+  const contactInput = form.querySelector<HTMLInputElement>('input[name="contact"]')!;
+  const contactError = document.getElementById('intake-contact-error')!;
+  contactInput.addEventListener('input', () => contactInput.removeAttribute('aria-invalid'));
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const p = payload();
+    contactError.hidden = true;
+    status.textContent = '';
+    delete status.dataset.state;
     const gaps = missing(p);
     if (gaps.length) {
       const list = gaps.length > 1 ? `${gaps.slice(0, -1).join(', ')} and ${gaps[gaps.length - 1]}` : gaps[0];
@@ -301,6 +311,15 @@ const requiredExtras = JSON.stringify(Object.fromEntries(Object.entries(TRACK_EX
       return;
     }
     error.hidden = true;
+    if (!isContact(p.contact)) {
+      contactError.textContent = CONTACT_HINT;
+      contactError.hidden = false;
+      contactInput.setAttribute('aria-invalid', 'true');
+      contactInput.focus({ preventScroll: true });
+      // Centered, so the stuck Send bar on a phone doesn't cover the message under the field.
+      contactInput.scrollIntoView({ block: 'center' });
+      return;
+    }
 
     const endpoint = (form.dataset.endpoint ?? '').trim();
     if (!endpoint) {

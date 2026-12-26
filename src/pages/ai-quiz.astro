@@ -450,6 +450,8 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
 
 <script>
   import { scoreQuiz, skillScores, suggestGuides, resultCopy, SKILL_LABELS, MAX_PER_SKILL, type QuizAnswers } from '../utils/aiQuiz';
+  import { CONTACT_EMAIL } from '../consts/aiCohort';
+  import { CONTACT_HINT, isContact, serverFailure } from '../../services/ai-quiz-intake/src/waitlist';
 
   const form = document.getElementById('ai-quiz') as HTMLFormElement;
   const steps = Array.from(form.querySelectorAll<HTMLFieldSetElement>('.quiz-step'));
@@ -677,10 +679,18 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       contactInput.focus();
       return;
     }
+    if (!isContact(contactInput.value.trim())) {
+      error.textContent = CONTACT_HINT;
+      error.hidden = false;
+      contactInput.setAttribute('aria-invalid', 'true');
+      contactInput.focus();
+      return;
+    }
     showResult();
   });
   skip.addEventListener('click', () => {
     contactInput.value = '';
+    contactInput.removeAttribute('aria-invalid');
     nameInput.value = '';
     showResult();
   });
@@ -691,6 +701,10 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
   const notifyStatus = document.getElementById('result-notify-status')!;
   const notifyFields = notify.querySelector<HTMLElement>('[data-notify-fields]')!;
   const notifyButton = notify.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const notifyContact = notify.querySelector<HTMLInputElement>('input[name="contact"]')!;
+  for (const input of [contactInput, notifyContact]) {
+    input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+  }
   const say = (text: string, state: string) => {
     notifyStatus.textContent = text;
     notifyStatus.dataset.state = state;
@@ -702,7 +716,13 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     const contact = field('contact');
     if (!contact) {
       say('Please add your email or WhatsApp number.', 'error');
-      notify.querySelector<HTMLInputElement>('input[name="contact"]')!.focus();
+      notifyContact.focus();
+      return;
+    }
+    if (!isContact(contact)) {
+      say(CONTACT_HINT, 'error');
+      notifyContact.setAttribute('aria-invalid', 'true');
+      notifyContact.focus();
       return;
     }
     const endpoint = (notify.dataset.endpoint ?? '').trim();
@@ -712,12 +732,14 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
     }
     notifyButton.disabled = true;
     say('Sending…', 'pending');
+    let answered = 0; // the HTTP status, once the server has answered
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: field('name'), contact, source: notify.dataset.source, website: fd.get('website') ?? '' }),
       });
+      answered = res.status;
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
       notifyFields.hidden = true;
@@ -729,7 +751,7 @@ const steps = 10; // 6 skill + goal + free text + privacy + logistics
       );
     } catch (err) {
       console.error('quiz notify sign-up failed', err);
-      say("That didn't send. Check your connection and try again.", 'error');
+      say(serverFailure(answered, CONTACT_EMAIL) ?? "That didn't send. Check your connection and try again.", 'error');
       notifyButton.textContent = 'Try again';
     } finally {
       notifyButton.disabled = false;

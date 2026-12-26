@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createHandler, INTAKE_PATH, PATH, WAITLIST_PATH } from '../src/app';
-import { parseWaitlist, type WaitlistRow } from '../src/waitlist';
+import { isContact, parseWaitlist, type WaitlistRow } from '../src/waitlist';
 import { createWaitlistNotifier, formatWaitlistNotification } from '../src/notify';
 import type { IntakeRow } from '../src/intake';
 
@@ -57,6 +57,94 @@ describe('parseWaitlist', () => {
 
   test('flags the honeypot as spam', () => {
     expect(parseWaitlist({ ...valid, website: 'http://spam' }).kind).toBe('spam');
+  });
+});
+
+describe('isContact', () => {
+  test.each([
+    'name@example.com',
+    'first.last+tag@mail.example.co.uk',
+    '  name@example.com  ',
+    '+1 (916) 555-0100',
+    '9165550100',
+    '916.555.0100',
+    '+44 20 5550 0100',
+    '\u202A+1 916 555 0100\u202C', // the invisible marks phones paste around a number
+    '+1\u00A0916\u2011555\u20130100', // no-break space and Unicode dashes
+    'name@example.com\u200B',
+    '55501000', // 8 digits
+    '+555010055501000', // 15 digits
+    '(+1) 916 555 0100',
+    '(+44) 20 5550 0100',
+    'name@example.com.', // phones add the period on a double space
+    '916\u2212555\u22120100', // minus signs
+  ])('accepts %j', (v) => {
+    expect(isContact(v)).toBe(true);
+  });
+
+  test.each([
+    '',
+    '   ',
+    'asdf',
+    'WhatsApp number@5550100',
+    'call me 9165550100',
+    '9165550100 name@example.com',
+    'name@example',
+    'name@.com',
+    'name@example.',
+    'name@@example.com',
+    'name@exa mple.com',
+    '@example.com',
+    '5550100', // 7 digits
+    '5550100555010055', // 16 digits
+    '916+5550100',
+    '((((((((',
+    'WhatsApp@916.555.0100',
+    'WhatsApp@+1.916.555.0100',
+    'WhatsApp:number@5550100.com',
+    '9165550100/name@example.com',
+    'name@example.com,',
+    '<name@example.com>',
+    'mailto:name@example.com',
+  ])('rejects %j', (v) => {
+    expect(isContact(v)).toBe(false);
+  });
+});
+
+describe('contact and source rules on the waitlist', () => {
+  test('accepts a sign-up from the training page', () => {
+    const p = parseWaitlist({ contact: 'name@example.com', source: 'training' });
+    expect(p).toEqual({ kind: 'ok', row: { name: null, contact: 'name@example.com', note: null, source: 'training' } });
+  });
+
+  test('rejects a malformed contact with a fixed error that does not echo it', () => {
+    expect(parseWaitlist({ ...valid, contact: 'WhatsApp number@5550100' })).toEqual({ kind: 'invalid', error: 'bad contact' });
+    expect(parseWaitlist({ contact: 'asdf', source: 'training' })).toEqual({ kind: 'invalid', error: 'bad contact' });
+  });
+
+  test('logs a rejected form without any submitted text', async () => {
+    const logged: unknown[] = [];
+    const rows: unknown[] = [];
+    const handle = createHandler({
+      insert: async () => {},
+      insertIntake: async (r) => void rows.push(r),
+      insertWaitlist: async (r) => void rows.push(r),
+      ping: async () => {},
+      log: (msg, extra) => void logged.push([msg, extra]),
+    });
+    const post = (path: string, body: unknown) =>
+      handle(new Request(`http://x${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+
+    const res = await post(WAITLIST_PATH, { name: 'Secret Name', contact: 'secret words@5550100', note: 'secret note' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ ok: false, error: 'bad contact' });
+    await post(INTAKE_PATH, { name: 'Secret Name' });
+    expect(logged).toEqual([
+      ['waitlist rejected', { error: 'bad contact' }],
+      ['intake rejected', { error: 'missing contact' }],
+    ]);
+    expect(JSON.stringify(logged)).not.toMatch(/secret/i);
+    expect(rows).toHaveLength(0);
   });
 });
 

@@ -92,6 +92,12 @@ describe('handler', () => {
     expect(rows).toHaveLength(1);
   });
 
+  test('saves a submission whose contact is malformed', async () => {
+    const { rows, post } = setup();
+    expect((await post({ ...valid, contact: 'WhatsApp number@5550100' })).status).toBe(200);
+    expect(rows.map((r) => r.contact)).toEqual(['WhatsApp number@5550100']);
+  });
+
   test('answers bots with ok but stores nothing', async () => {
     const { rows, post } = setup();
     const res = await post({ ...valid, website: 'x' });

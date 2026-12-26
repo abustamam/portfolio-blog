@@ -51,7 +51,8 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
       <fieldset class="quiz-step">
         <legend class="quiz-legend">How should I reach you?</legend>
         <p class="quiz-hint">Your email or WhatsApp number.</p>
-        <input type="text" name="contact" autocomplete="email" required maxlength={WAITLIST_LIMITS.contact} class="quiz-input" />
+        <input type="text" name="contact" autocomplete="email" required maxlength={WAITLIST_LIMITS.contact} class="quiz-input" aria-describedby="waitlist-contact-error" />
+        <p id="waitlist-contact-error" class="quiz-error" role="alert" hidden></p>
       </fieldset>
 
       <fieldset class="quiz-step">
@@ -87,6 +88,9 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
 </BaseLayout>
 
 <script>
+  import { CONTACT_EMAIL } from '../../consts/aiCohort';
+  import { CONTACT_HINT, isContact, serverFailure } from '../../../services/ai-quiz-intake/src/waitlist';
+
   const form = document.getElementById('cohort-waitlist') as HTMLFormElement;
   const error = document.getElementById('waitlist-error')!;
   const status = document.getElementById('waitlist-status')!;
@@ -98,9 +102,16 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
     return { name: one('name'), contact: one('contact'), note: one('note'), website: (fd.get('website') as string | null) ?? '' };
   }
 
+  const contactInput = form.querySelector<HTMLInputElement>('input[name="contact"]')!;
+  const contactError = document.getElementById('waitlist-contact-error')!;
+  contactInput.addEventListener('input', () => contactInput.removeAttribute('aria-invalid'));
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const p = payload();
+    contactError.hidden = true;
+    status.textContent = '';
+    delete status.dataset.state;
     const gaps = [
       [p.name, 'your name'],
       [p.contact, 'how to reach you'],
@@ -111,6 +122,15 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
       return;
     }
     error.hidden = true;
+    if (!isContact(p.contact)) {
+      contactError.textContent = CONTACT_HINT;
+      contactError.hidden = false;
+      contactInput.setAttribute('aria-invalid', 'true');
+      contactInput.focus({ preventScroll: true });
+      // Centered, so the stuck Send bar on a phone doesn't cover the message under the field.
+      contactInput.scrollIntoView({ block: 'center' });
+      return;
+    }
 
     const endpoint = (form.dataset.endpoint ?? '').trim();
     if (!endpoint) {
@@ -122,12 +142,14 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
     submit.disabled = true;
     status.textContent = 'Sending…';
     status.dataset.state = 'pending';
+    let answered = 0; // the HTTP status, once the server has answered
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(p),
       });
+      answered = res.status;
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
       form.hidden = true;
@@ -136,7 +158,8 @@ const endpoint = AI_QUIZ_ENDPOINT ? `${AI_QUIZ_ENDPOINT.replace(/\/$/, '')}/wait
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('cohort waitlist submit failed', err);
-      status.textContent = "That didn't send. Check your connection and try again, or message me on WhatsApp.";
+      status.textContent =
+        serverFailure(answered, CONTACT_EMAIL) ?? "That didn't send. Check your connection and try again, or message me on WhatsApp.";
       status.dataset.state = 'error';
       submit.textContent = 'Try again';
     } finally {
