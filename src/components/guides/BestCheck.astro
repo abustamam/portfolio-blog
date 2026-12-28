@@ -1,0 +1,69 @@
+---
+// "Fix the typo": two ways to show a personal best, side by side. One app
+// saves the best as its own number; the other works it out from the entries.
+// Correcting an entry leaves the first one wrong. Made-up numbers.
+const ENTRIES = [
+  { day: 'Mon', reps: 12 },
+  { day: 'Wed', reps: 15 },
+  { day: 'Fri', reps: 140 },
+];
+const TYPO = 2;
+const FIXED = 14;
+const best = Math.max(...ENTRIES.map((e) => e.reps));
+---
+
+<figure class="best-check" data-best-check data-typo={ENTRIES[TYPO].reps} data-fixed={FIXED}>
+  <p class="bc-head">Push-ups. Friday was {FIXED}, but I typed {ENTRIES[TYPO].reps}.</p>
+  <ul class="bc-list" role="list">
+    {ENTRIES.map((e, i) => (
+      <li>{e.day}: <b data-entry={i === TYPO ? 'typo' : undefined}>{e.reps}</b></li>
+    ))}
+  </ul>
+  <button type="button" class="bc-btn" data-fix>Fix Friday’s entry</button>
+  <div class="bc-grid" aria-live="polite">
+    <div class="bc-app">
+      <p class="bc-label">Best is saved as its own number</p>
+      <p class="bc-num" data-saved-best>{best}</p>
+      <p class="bc-note" data-saved-note>Matches the list, for now.</p>
+    </div>
+    <div class="bc-app">
+      <p class="bc-label">Best is worked out from the list</p>
+      <p class="bc-num" data-worked-best>{best}</p>
+      <p class="bc-note" data-worked-note>Matches the list.</p>
+    </div>
+  </div>
+  <figcaption>Made-up numbers. The first app only changes its best when you beat it.</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-best-check]').forEach((root) => {
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const entries = () => [...root.querySelectorAll('.bc-list b')].map((b) => Number(b.textContent));
+    const btn = q('[data-fix]');
+    let fixed = false;
+    btn.addEventListener('click', () => {
+      fixed = !fixed;
+      q('[data-entry="typo"]').textContent = (fixed ? root.dataset.fixed : root.dataset.typo)!;
+      // The saved best is never touched here. That is the bug being shown.
+      q('[data-worked-best]').textContent = String(Math.max(...entries()));
+      q('[data-saved-note]').textContent = fixed ? 'Still wrong. Nothing told it to change.' : 'Matches the list, for now.';
+      q('[data-worked-note]').textContent = fixed ? 'Corrected itself.' : 'Matches the list.';
+      btn.textContent = fixed ? 'Put the typo back' : 'Fix Friday’s entry';
+    });
+  });
+</script>
+
+<style>
+  .best-check { margin: 2rem 0 2.5rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); }
+  .best-check p { margin: 0; }
+  .bc-head { font-weight: 600; color: var(--color-ink); }
+  .bc-list { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; padding: 0; list-style: none; }
+  .bc-list li { margin: 0; padding: .35rem .75rem; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-bg); }
+  .bc-btn { min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--color-ink); border-radius: 8px; background: var(--color-ink); color: var(--color-bg); font: inherit; font-weight: 600; cursor: pointer; }
+  .bc-btn:focus-visible { outline: 3px solid var(--color-accent, currentColor); outline-offset: 2px; }
+  .bc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .bc-app { padding: .75rem; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-bg); }
+  .bc-label, .bc-note { font-size: 14px; line-height: 1.4; color: var(--color-mute); }
+  .bc-num { font-size: 2rem; font-weight: 700; line-height: 1.3; color: var(--color-ink); }
+  .best-check figcaption { margin-top: .75rem; font-size: 14px; color: var(--color-mute); }
+</style>

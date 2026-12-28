@@ -1,0 +1,140 @@
+---
+title: "Build your first app with AI, and understand it"
+description: "Build a small workout log with Claude, no code. Then add personal bests and weights, and learn to explain what your own app saves and what it works out."
+lead: "You'll build a small workout log you can use on your phone, without writing code. The AI does the building. Your job is to be able to explain it, and that turns out to be the part that matters when you want to change something."
+step: 6.5
+minutes: 12
+tool: "Fix the typo"
+ctaLine: "The Build track goes from a small app like this to an agent that gathers, decides and acts, and stops for your approval before anything goes out."
+updatedDate: '2026-12-28'
+draft: true
+---
+import Term from '../../components/guides/Term.astro';
+import { Image } from 'astro:assets';
+import BestCheck from '../../components/guides/BestCheck.astro';
+import workoutHistory from '../../assets/guides/first-app/workout-history.png';
+
+{/*
+Draft, 2026-12-28.
+MEASURED:
+- The author's app: read from its source, 2026-12-28. Old workouts hold one number per exercise; new ones hold a list of sets (round, reps, weight). It reads both. "Best pull-ups" is the highest total in one workout. The screenshot is from the author's Android phone, same day: saved workouts show there.
+- Artifact storage: Pro, Max, Ultra, Team and Enterprise, "on Claude on the web and Claude Desktop"; new artifacts don't need publishing to store data. Creating artifacts is on Free too. Anthropic's Help Center, read 2026-12-28.
+Still to check before removing `draft: true`:
+- NOT RUN: the prompts below, as one conversation in the Claude app. Record what it got wrong and add screenshots.
+- ASSUMED: that a new artifact built this way saves on a phone. The Help Center names only web and desktop.
+- What a free account sees when the app tries to save.
+*/}
+
+I wanted a 15-minute workout I could do at home to keep in shape. I also have a toddler, so I had to assume that some of those 15 minutes wouldn't be mine.
+
+So I had Claude build me an app. The first version was crude. It had one timer that kept going, the name of the current exercise, and a single box for reps. It couldn't tell me what was coming next, and there was no way to pause. One of my two saved workouts just says "Interrupted".
+
+It's better now, because I kept using it and asking for changes. You'll do the same thing here with a smaller app: build it, use it, change it. At each step you'll also answer a question about how it works.
+
+## What you need
+
+<p class="ai-label" data-last-checked="2026-12-28">Last checked <time datetime="2026-12-28">December 28, 2026</time> on [Anthropic's help page](https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them).</p>
+
+Claude, on a <Term id="plan">paid plan</Term>. Claude can build a small app and open it right beside the <Term id="conversation">chat</Term>. It calls that an **artifact**. Free accounts can make artifacts too, but Anthropic lists saving data between visits only for paid plans, and a workout log that forgets your workouts isn't much use.
+
+You don't need to install anything or know any code.
+
+## 1. Ask for a plan first
+
+Start a new chat and send this <Term>prompt</Term>:
+
+<pre><code>{`I want to build a small workout app, and I've never coded before. I'll use it on my phone while I work out at home. In the first version I pick an exercise, type how many reps I did, save it, and see a list of what I've done.
+
+Don't build it yet. Tell me in plain language what facts the app will save, what it will work out from those facts, and one simpler option you decided against.`}</code></pre>
+
+"Don't build it yet" matters. Otherwise you'll probably get a finished app before you've had a chance to disagree with it.
+
+Read the answer and look for two lists: what it **saves**, and what it **works out**. The saved facts should be short, something like the exercise, the reps and the date. If it wants to save more than you asked for, ask why.
+
+## 2. Build the small version
+
+<pre><code>{`Build that first version. Keep it to one page, and make sure my saved workouts are still there when I close it and come back.`}</code></pre>
+
+Now test the part that's easy to miss. Save one set of push-ups. Close the app completely, open it again, and see if the entry is there. Then try the same thing on your phone. My own app shows my saved workouts on my phone, but Anthropic's page only promises saving on the web and in the desktop app, so check yours before you rely on it.
+
+If something looks wrong, say what you did, what you expected and what you saw. "I saved 12 push-ups, closed it, and the list was empty" is a perfectly good bug report.
+
+## 3. Ask what it saves
+
+<pre><code>{`What facts does this app save, and what does it work out from them? Show me one saved entry exactly as it's stored, and explain each part.`}</code></pre>
+
+You should see something close to this:
+
+<pre><code>{`exercise: push-ups
+reps: 12
+date: 2026-12-28`}</code></pre>
+
+That's the whole app, really. The list on the screen is a way of showing those entries. The buttons are ways of adding and changing them.
+
+## 4. Add your personal best
+
+This time, get the <Term>AI</Term> to quiz you before it builds:
+
+<pre><code>{`I want to see my best for each exercise. Don't build it yet. Ask me how I'd do it, then wait for my answer and tell me what I missed.`}</code></pre>
+
+Have a go before you read on. How would you do it?
+
+A sensible first answer is "save my best number, and replace it whenever I beat it." It works until you make a typo. Try it:
+
+<BestCheck />
+
+The entries are the facts. The best is an answer you can work out from them any time, so there's no need to save it. If you do save it, you have two things that can disagree.
+
+<pre><code>{`Build it so my best is always worked out from my entries, so it stays right when I fix or delete one.`}</code></pre>
+
+Then break it on purpose. Save a set of 500 push-ups, watch your best jump, and fix the entry. Your best should come back down to earth.
+
+## 5. Add weights
+
+My first version was bodyweight only. Then I wanted to use dumbbells, and the app had nowhere to put a pound.
+
+This is a different kind of change. Adding a pause button changes the screen. Adding weight changes **the facts you save**, and you already have entries saved without it. So ask first:
+
+<pre><code>{`I'm going to start using dumbbells, so I want to record weight too. Don't build it yet. First ask me what new fact we need to save, what should happen to the workouts I've already saved, and what "best" should mean now.`}</code></pre>
+
+There are three decisions here, and they're yours:
+
+- **What's the new fact?** The weight, saved with each entry.
+- **What about the old entries?** Leave them alone. They have no weight, and that isn't the same as 0 pounds.
+- **What does "best" mean now?** The most reps, or the heaviest weight? The AI can't look that up. In my app it's reps for pull-ups and push-ups, and weight for goblet squats.
+
+Once you've answered, tell it to build.
+
+### Then look at your oldest entry
+
+When I added weights, I didn't ask Claude about the workouts I'd already saved. It kept them working, and I only found out when Claude asked me about it while we were working on this guide. I had never checked.
+
+<figure class="guide-shot guide-shot-phone">
+  <Image src={workoutHistory} alt="The history in my workout app. Best pull-ups 13, best push-ups 48, and a dash for top goblet squat and top Romanian deadlift weight. Below, two workouts from December 22 and December 15 list pull-ups, push-ups, air squats and dead bugs. The December 15 one is marked Interrupted." width={360} />
+  <figcaption>My app. Both workouts are from before I added weights, so the two weight boxes show a dash, not a zero.</figcaption>
+</figure>
+
+I got lucky. After any change to what your app saves, open your oldest entry and see if it still looks right.
+
+Programmers call this kind of change a **migration**. I once [fumbled an interview question about migrations](https://bustamam.tech/writing/explain-your-own-app/) because I knew the command and not the problem. You've just handled the problem without knowing the command, which is the better way around.
+
+## 6. Explain it to someone
+
+My app says "13 best pull-ups". Is that 13 in one set?
+
+It isn't. It's the total for a whole workout. And it has to be, because my first version had a single box for reps, so my old workouts only have a total. **You can always add sets up later, but you can't split a total back apart.** If you think you'll want the detail someday, save the detail.
+
+Now it's your turn. Show your app to a friend, or ask the AI to play one, and answer these without looking:
+
+1. What does it save?
+2. Pick a number on the screen. Where does it come from?
+3. What happens to that number when you fix an old entry?
+4. How would you add one more thing?
+
+If you get stuck on one, that's the next question to ask the AI.
+
+## Keep going
+
+Pick your next change from something that annoyed you while you were using the app. Mine were a pause button and seeing what's next. Yours might be a timer, or a note for each workout.
+
+Before each one, ask yourself: does this change the screen, or does it change what I save? If it's only the screen, go ahead. If it changes what you save, go back to step 5.
